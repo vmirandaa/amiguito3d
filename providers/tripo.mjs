@@ -84,7 +84,7 @@ async function call(path, { method = 'GET', json, form } = {}) {
 // photo.filename ya trae la extensión correcta (lib/previews.mjs lo arma con el tipo de la foto).
 async function upload(photo) {
   const form = new FormData();
-  form.append('file', new Blob([photo.bytes], { type: photo.type }), photo.filename);
+  form.append('file', photo.blob, photo.filename);
   const data = await call('/files', { method: 'POST', form });
   if (!data?.file_token) throw new ProviderError('Tripo /files no devolvió file_token');
   return data.file_token;

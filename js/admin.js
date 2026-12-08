@@ -2,7 +2,7 @@ import { formatPrice, figureText, SPECIES_LABELS, STATE_LABELS, STATUS_MAIL, ANG
 import { request, requestJson } from './api.js';
 import { loadViewer, viewerMaterials, paintMaterials } from './viewer.js';
 import { el } from './dom.js';
-import { toCsv } from './csv.js';
+import { toCsv, csvDate } from './csv.js';
 
 const loginBox = document.querySelector('#admin-login');
 const loginMessage = document.querySelector('#login-message');
@@ -629,8 +629,7 @@ async function loadOrders() {
 // --- Exportar a CSV: las reservas que se ven con el filtro y la búsqueda actuales ---
 const CSV_COLUMNS = [
   ['Código', (order) => order.code],
-  // Fecha y hora locales en el formato que Excel reconoce como fecha (2026-11-26 15:00).
-  ['Fecha', (order) => new Date(order.createdAt).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' })],
+  ['Fecha', (order) => csvDate(order.createdAt)],
   ['Estado', (order) => STATE_LABELS[order.status] || order.status],
   ['Cliente', (order) => order.name],
   ['Correo', (order) => order.email],

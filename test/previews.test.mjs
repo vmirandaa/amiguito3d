@@ -1,6 +1,7 @@
 // Prueba del tope diario de vistas previas, que protege los créditos del servicio 3D. Se corre con: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import http from 'node:http';
 import { Readable } from 'node:stream';
 
 // Un servicio 3D "configurado" que apunta a una dirección donde no hay nada: nunca gasta créditos reales.
@@ -12,9 +13,9 @@ const { handleGenerate } = await import('../lib/previews.mjs');
 const { issuePass } = await import('../lib/pass.mjs');
 
 // Una solicitud de vista previa con una foto, como la que envía el creador.
-async function generate(type = 'image/jpeg') {
+async function generate(type = 'image/jpeg', photo = 'foto') {
   const form = new FormData();
-  form.append('images', new Blob(['foto'], { type }), 'foto.jpg');
+  form.append('images', new Blob([photo], { type }), 'foto.jpg');
   form.append('image_label', 'Front');
   form.append('tail', 'visible');
   const encoded = new Request('http://prueba/', { method: 'POST', body: form });
@@ -45,4 +46,38 @@ test('un envío rechazado (formato malo, servicio caído) devuelve el cupo', asy
 test('con el servicio 3D caído (sin respuesta) se responde 502 con un mensaje para el cliente, no 500', async () => {
   // TRIPO_API_BASE apunta a un puerto donde no hay nada: fetch falla antes de recibir respuesta.
   assert.equal(await generate(), 502);
+});
+
+test('una foto de más de 5 MB se rechaza con 413; una de 4 MB pasa el límite de peso', async () => {
+  assert.equal(await generate('image/jpeg', Buffer.alloc(6 * 1024 * 1024)), 413);
+  // Llega hasta el servicio 3D (caído en esta prueba): 502, no 413.
+  assert.equal(await generate('image/jpeg', Buffer.alloc(4 * 1024 * 1024)), 502);
+});
+
+test('se procesan como máximo 3 subidas a la vez; las demás esperan su turno y también empiezan', async () => {
+  // Un servicio 3D de prueba que cuenta cuántas fotos recibe al mismo tiempo y tarda un poco en cada una.
+  let now = 0;
+  let most = 0;
+  const service = http.createServer(async (request, response) => {
+    for await (const chunk of request) void chunk;
+    now += 1;
+    most = Math.max(most, now);
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    now -= 1;
+    const data = request.url.endsWith('/files') ? { file_token: 'f' } : { task_id: 't' };
+    response.end(JSON.stringify({ code: 0, data }));
+  });
+  await new Promise((resolve) => service.listen(0, '127.0.0.1', resolve));
+  Object.assign(process.env, {
+    TRIPO_API_BASE: 'http://127.0.0.1:' + service.address().port,
+    PREVIEW_DAILY_BUDGET: '0'
+  });
+  try {
+    const statuses = await Promise.all(Array.from({ length: 7 }, () => generate()));
+    assert.deepEqual(statuses, Array(7).fill(202));
+    assert.ok(most <= 3, 'llegaron ' + most + ' a la vez');
+  } finally {
+    Object.assign(process.env, { TRIPO_API_BASE: 'http://127.0.0.1:9', PREVIEW_DAILY_BUDGET: '1' });
+    service.close();
+  }
 });

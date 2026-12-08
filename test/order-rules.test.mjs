@@ -86,3 +86,14 @@ test('buildOrder calcula el precio en el servidor y rechaza lo que no correspond
   assert.match(buildOrder(catalog, { ...body, name: ' ' }, task).error, /nombre/);
   assert.match(buildOrder(catalog, { ...body, email: 'a@b.cl?subject=x' }, task).error, /correo/);
 });
+
+test('un campo que llega como objeto (por ejemplo {"toString":1}) se rechaza con un mensaje, sin lanzar', () => {
+  const task = { petName: 'Luna', species: 'perro', provider: 'tripo', ref: 't1' };
+  const trap = { toString: 1 };
+  const body = { size: catalog.tallas[0].id, name: 'Ana', email: 'ana@correo.cl' };
+  assert.match(buildOrder(catalog, { ...body, name: trap }, task).error, /nombre/);
+  assert.match(buildOrder(catalog, { ...body, email: trap }, task).error, /correo/);
+  assert.match(buildOrder(catalog, { ...body, quantity: trap }, task).error, /cantidad/);
+  assert.equal(buildOrder(catalog, { ...body, notes: trap, giftTo: trap, gift: true }, task).order.notes, '');
+  assert.equal(cleanNote(trap, 10), '');
+});

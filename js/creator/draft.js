@@ -22,6 +22,8 @@ function openDb() {
           open.result.close();
           dbPromise = null;
         };
+        // El navegador también puede cerrarla por su cuenta (al borrar los datos del sitio con la página abierta).
+        open.result.onclose = () => (dbPromise = null);
         resolve(open.result);
       };
       open.onerror = () => fail(open.error);
@@ -36,7 +38,14 @@ function openDb() {
 async function run(mode, action) {
   const db = await openDb();
   return new Promise((resolve, reject) => {
-    const transaction = db.transaction(STORE, mode);
+    let transaction;
+    try {
+      transaction = db.transaction(STORE, mode);
+    } catch (error) {
+      // Conexión cerrada sin aviso: la próxima vez se abre una nueva en vez de fallar para siempre.
+      dbPromise = null;
+      throw error;
+    }
     const result = action(transaction.objectStore(STORE));
     transaction.oncomplete = () => resolve(result.result);
     transaction.onerror = transaction.onabort = () => reject(transaction.error);

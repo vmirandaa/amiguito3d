@@ -14,7 +14,7 @@ function setTheme(isDark, savePreference = false) {
   // La barra del navegador en el celular toma el color de fondo del modo elegido.
   const themeColor = document.querySelector('meta[name="theme-color"]');
   if (themeColor) themeColor.content = isDark ? '#171b18' : '#f6f4ee';
-  themeButton.setAttribute('aria-pressed', String(isDark));
+  // Sin aria-pressed: la etiqueta dice a qué modo cambia, y "Modo claro, presionado" se leía al revés.
   themeLabel.textContent = isDark ? 'Modo claro' : 'Modo oscuro';
   if (savePreference) {
     try {

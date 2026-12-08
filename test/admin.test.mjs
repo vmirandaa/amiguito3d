@@ -51,10 +51,14 @@ after(() => {
 });
 
 const CODE = 'F-0000AAAA';
+const CODE_2 = 'F-0000CCCC';
+const CODE_3 = 'F-0000DDDD';
 fs.mkdirSync(process.env.ORDERS_DIR);
 fs.writeFileSync(
   path.join(process.env.ORDERS_DIR, 'pedidos.jsonl'),
-  JSON.stringify({ code: CODE, name: 'Ana', email: 'ana@prueba.test', measure: '8 cm', petName: 'Luna' }) + '\n'
+  [CODE, CODE_2, CODE_3]
+    .map((code) => JSON.stringify({ code, name: 'Ana', email: 'ana@prueba.test', measure: '8 cm', petName: 'Luna' }))
+    .join('\n') + '\n'
 );
 
 // Llama a una ruta como lo haría el servidor y devuelve { status, body, cookie }.
@@ -99,7 +103,7 @@ test('una nota con un cuerpo que no la trae se rechaza y no borra la guardada', 
   for (const body of ['"hola"', '[]', '{}', '{"notes":5}'])
     assert.equal((await admin(orderPath('notes'), { body })).status, 400, body);
   const { body } = await admin('/api/admin/orders', { method: 'GET' });
-  assert.equal(body.orders[0].internalNotes, 'Llamar el lunes');
+  assert.equal(body.orders.find((order) => order.code === CODE).internalNotes, 'Llamar el lunes');
 });
 
 test('"enviada" sin número no avisa; el primer número avisa con él; editar la empresa después no avisa otra vez', async () => {
@@ -123,14 +127,39 @@ test('"enviada" sin número no avisa; el primer número avisa con él; editar la
   await admin(orderPath('status'), { body: { status: 'enviada' } });
   await settle();
   assert.equal(mails.length, 1, 'ni editar el envío ni repetir el estado vuelven a avisar');
+
+  // Borrar el número por error y volver a escribirlo no manda un segundo "va en camino".
+  await admin(orderPath('shipping'), { body: { carrier: 'Chilexpress', number: '' } });
+  await admin(orderPath('shipping'), { body: { carrier: 'Chilexpress', number: 'ST-999' } });
+  // Volver a "pagada" y otra vez a "enviada" tampoco.
+  await admin(orderPath('status'), { body: { status: 'pagada' } });
+  await settle();
+  mails.length = 0; // el de "pagada" sí sale; lo que se prueba es el de "enviada"
+  await admin(orderPath('status'), { body: { status: 'enviada' } });
+  await settle();
+  assert.equal(mails.length, 0, 'el aviso de "va en camino" sale una sola vez');
+});
+
+test('dos guardados del primer número casi juntos mandan un solo aviso', async () => {
+  mails.length = 0;
+  const shipPath = '/api/admin/orders/' + CODE_2 + '/shipping';
+  await admin('/api/admin/orders/' + CODE_2 + '/status', { body: { status: 'enviada' } });
+  await Promise.all([
+    admin(shipPath, { body: { carrier: 'Starken', number: 'ST-1' } }),
+    admin(shipPath, { body: { carrier: 'Starken', number: 'ST-1' } })
+  ]);
+  await settle();
+  assert.equal(mails.length, 1);
 });
 
 test('"enviada" con el número ya guardado avisa una vez, al cambiar el estado', async () => {
-  await admin(orderPath('status'), { body: { status: 'pagada' } });
+  const statusPath = '/api/admin/orders/' + CODE_3 + '/status';
+  await admin('/api/admin/orders/' + CODE_3 + '/shipping', { body: { carrier: 'Starken', number: 'ST-777' } });
+  await admin(statusPath, { body: { status: 'pagada' } });
   await settle();
   mails.length = 0;
-  await admin(orderPath('status'), { body: { status: 'enviada' } });
+  await admin(statusPath, { body: { status: 'enviada' } });
   await settle();
   assert.equal(mails.length, 1);
-  assert.match(mails[0], /ST-999/);
+  assert.match(mails[0], /ST-777/);
 });

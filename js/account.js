@@ -182,6 +182,8 @@ document.querySelector('#tracking-another').addEventListener('click', () => {
 // La figura (y el visor) se cargan solo si el cliente la pide, para no descargarlos sin necesidad.
 trackViewButton.addEventListener('click', async () => {
   if (!tracked) return;
+  // Si mientras descarga se busca otra reserva, esta descarga ya no es de la que se ve y se descarta.
+  const asked = tracked;
   trackViewButton.disabled = true;
   trackViewButton.textContent = 'Cargando la figura…';
   setAccountMessage(figureMessage, ''); // el error de un intento anterior ya no aplica
@@ -189,12 +191,14 @@ trackViewButton.addEventListener('click', async () => {
     const [response] = await Promise.all([
       request(
         '/api/tracking/model',
-        { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(tracked) },
+        { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(asked) },
         'No pudimos cargar la figura.'
       ),
       loadViewer()
     ]);
-    modelUrl = URL.createObjectURL(await response.blob());
+    const blob = await response.blob();
+    if (tracked !== asked) return;
+    modelUrl = URL.createObjectURL(blob);
     const viewer = document.createElement('model-viewer');
     viewer.setAttribute('camera-controls', '');
     viewer.setAttribute('touch-action', 'pan-y');
@@ -212,6 +216,7 @@ trackViewButton.addEventListener('click', async () => {
     // solo en su parte interna); desde ahí, Tab entra al visor, que se gira con las flechas.
     trackViewerBox.focus({ preventScroll: true });
   } catch (error) {
+    if (tracked !== asked) return;
     trackViewButton.disabled = false;
     trackViewButton.textContent = 'Ver su figura en 3D';
     // El formulario está oculto mientras se ve el resultado: el error va junto al botón, donde se ve y se anuncia.

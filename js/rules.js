@@ -4,7 +4,7 @@
 // Fotos de la mascota: una en "Foto suelta" o hasta cuatro por ángulos (frente, costados y espalda).
 // El límite de peso es para la foto ya achicada por el navegador, que es la que se envía.
 export const MAX_PHOTOS = 4;
-export const MAX_PHOTO_MB = 10;
+export const MAX_PHOTO_MB = 5; // el navegador las deja en 4 MB o menos; con más, 4 subidas juntas ocupan mucha memoria
 export const MAX_PHOTO_BYTES = MAX_PHOTO_MB * 1024 * 1024;
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 

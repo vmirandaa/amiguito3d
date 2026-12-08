@@ -331,3 +331,23 @@ test('si el panel reactiva una reserva mientras la retención la revisa, sus fot
   assert.equal(listed.photosDeletedAt, null);
   assert.equal(listed.photos.length, 1);
 });
+
+test('si la reserva no se puede anotar, no quedan copias sueltas del modelo ni de las fotos', async () => {
+  tasks.set('tarea-disco-lleno', { ...tasks.get('tarea'), orderCode: undefined });
+  const files = () => fs.readdirSync(path.join(dir, 'pedidos')).sort();
+  const before = files();
+  const full = Object.assign(new Error('ENOSPC: no queda espacio'), { code: 'ENOSPC' });
+  const spy = mock.method(fs.promises, 'appendFile', async () => {
+    throw full;
+  });
+  const request = Readable.from([Buffer.from(JSON.stringify({ ...valid, taskId: 'tarea-disco-lleno' }))]);
+  request.headers = {};
+  try {
+    await assert.rejects(handleOrder(request, { writeHead() {}, end() {} }), /ENOSPC/);
+  } finally {
+    spy.mock.restore();
+  }
+  assert.deepEqual(files(), before);
+  // La vista previa sigue disponible para reintentar.
+  assert.equal((await order({ ...valid, taskId: 'tarea-disco-lleno' })).status, 201);
+});
