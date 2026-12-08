@@ -5,20 +5,24 @@
 //   admin.mjs           ingreso y panel de reservas
 //   static.mjs          páginas, estilos e imágenes
 import http from 'node:http';
-import { HOST, PORT, provider } from './lib/config.mjs';
+import fs from 'node:fs';
+import { HOST, PORT, HOUR, PHOTO_TMP, provider } from './lib/config.mjs';
 import { mailConfig } from './mailer.mjs';
 import { ProviderError } from './providers/shared.mjs';
 import { sendJson } from './lib/http.mjs';
 import { issuePass } from './lib/pass.mjs';
 import { handleGenerate, handleStatus, handleModel } from './lib/previews.mjs';
-import { handleOrder, handleTracking, handleTrackingModel } from './lib/orders.mjs';
+import { handleOrder, handleTracking, handleTrackingModel, purgeOldPhotos } from './lib/orders.mjs';
 import { handleAdminLogin, handleAdminLogout, handleAdmin } from './lib/admin.mjs';
 import { serveStatic } from './lib/static.mjs';
+import { handleContact } from './lib/contact.mjs';
+import { handleHealth } from './lib/health.mjs';
 
 // Rutas fijas de la API: "MÉTODO /ruta" → función que la atiende.
 const ROUTES = {
   'GET /api/pass': (request, response) => sendJson(response, 200, { pass: issuePass() }),
-  'GET /api/health': (request, response) => sendJson(response, 200, { ready: provider.configured() }),
+  'GET /api/health': handleHealth,
+  'POST /api/contact': handleContact,
   'POST /api/generate': handleGenerate,
   'POST /api/order': handleOrder,
   'POST /api/tracking': handleTracking,
@@ -28,7 +32,8 @@ const ROUTES = {
 };
 
 async function route(request, response) {
-  const { pathname } = new URL(request.url, 'http://' + HOST + ':' + PORT);
+  // Una dirección como "//x" se lee como otro servidor y no se puede armar: se trata como página que no existe.
+  const pathname = URL.parse(request.url, 'http://' + HOST + ':' + PORT)?.pathname ?? '/404';
   const fixed = ROUTES[request.method + ' ' + pathname];
   if (fixed) return await fixed(request, response);
   if (pathname.startsWith('/api/admin/')) return await handleAdmin(request, response, pathname);
@@ -39,18 +44,21 @@ async function route(request, response) {
   if (request.method !== 'GET' && request.method !== 'HEAD')
     return sendJson(response, 405, { error: 'Método no permitido.' });
   const wantsHtml = String(request.headers.accept || '').includes('text/html') && !pathname.startsWith('/api/');
-  return await serveStatic(pathname, response, wantsHtml);
+  return await serveStatic(pathname, response, wantsHtml, request.headers['if-modified-since']);
 }
 
 const server = http.createServer(async (request, response) => {
   try {
     await route(request, response);
   } catch (error) {
-    // Un error del servicio 3D trae un mensaje apto para el cliente; el detalle técnico queda en la consola.
-    if (error instanceof ProviderError) console.error(provider.name + ': ' + error.message);
-    const message = error instanceof ProviderError ? error.userMessage : error.message;
+    // Al cliente solo le llega un mensaje pensado para él: el del servicio 3D o uno de los nuestros (con status).
+    // Lo demás (rutas del disco, errores de Node en inglés) queda en la consola con un texto genérico para el cliente.
+    const fromProvider = error instanceof ProviderError;
+    console.error((fromProvider ? provider.name + ': ' : 'Error en ' + request.url + ': ') + error.message);
+    const status = fromProvider ? (error.status === 429 ? 429 : 502) : error.status || 500;
+    const message = fromProvider ? error.userMessage : error.status && error.message;
     if (!response.headersSent)
-      sendJson(response, error.status || 502, { error: message || 'Error al procesar la solicitud.' });
+      sendJson(response, status, { error: message || 'No pudimos procesar la solicitud. Inténtalo de nuevo.' });
     else response.destroy();
   }
 });
@@ -69,3 +77,26 @@ server.listen(PORT, HOST, () => {
       : 'Avisos por correo desactivados: faltan SMTP_HOST, SMTP_USER o SMTP_PASS.'
   );
 });
+
+// Fotos de reservas canceladas o enviadas hace tiempo: se revisan al arrancar y luego cada hora.
+async function runPhotoRetention() {
+  try {
+    for (const item of await purgeOldPhotos())
+      console.log(
+        'Retención de fotos: se borraron ' +
+          item.photos +
+          ' foto(s) de la reserva ' +
+          item.code +
+          ' (' +
+          item.status +
+          ').'
+      );
+  } catch (error) {
+    console.error('Retención de fotos: no se pudo revisar. ' + error.message);
+  }
+}
+runPhotoRetention();
+// Fotos temporales de un arranque anterior: sus vistas previas vivían en memoria y ya no existen.
+// Va aquí y no al importar lib/previews.mjs: las pruebas lo importan en paralelo y se borraban las fotos entre ellas.
+fs.rmSync(PHOTO_TMP, { recursive: true, force: true });
+setInterval(runPhotoRetention, HOUR).unref();

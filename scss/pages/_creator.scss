@@ -231,9 +231,6 @@
   }
 }
 
-// Campo trampa: fuera de la pantalla, no oculto con display (algunos programas se saltan los ocultos)
-.hp-field { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
-
 // --- Pantalla de espera mientras se genera ---
 .generation-progress {
   display: flex;
@@ -355,6 +352,10 @@
   h2 { font-size: var(--text-xl); }
   > p { color: var(--color-ink-2); font-size: var(--text-sm); }
 }
+// Aviso del borrador recuperado: el texto y el botón "Empezar de cero" en una fila (bajan juntos si no caben).
+.draft-notice { margin-top: var(--space-md); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); &[hidden] { display: none; } }
+// Campos del regalo: aparecen con la casilla y mantienen el mismo espacio entre campos que el resto del formulario.
+.gift-fields { display: flex; flex-direction: column; gap: var(--space-lg); &[hidden] { display: none; } }
 .finish-note { grid-column: 1 / -1; font-size: var(--text-sm); color: var(--color-ink-2); }
 .order-total {
   display: flex;
@@ -421,7 +422,7 @@
   }
 }
 
-// --- Creador por pasos en celular (js/creator.js agrega .wizard bajo 700 px) ---
+// --- Creador por pasos en celular (js/creator/wizard.js agrega .wizard bajo 700 px) ---
 .wizard-head, .wizard-nav { display: none; }
 .studio-form.wizard[data-wizard-current="1"] [data-wizard-step]:not([data-wizard-step="1"]),
 .studio-form.wizard[data-wizard-current="2"] [data-wizard-step]:not([data-wizard-step="2"]),
@@ -475,10 +476,9 @@
   &:active { transform: translateY(1px); }
 }
 .wizard-hint { flex-basis: 100%; font-size: var(--text-sm); color: var(--color-error); text-align: right; &:empty { display: none; } }
-.wizard-nav [hidden] { display: none !important; }
 
 // --- Pantallas medianas y chicas ---
-@media (max-width: 60rem) {
+@include tablet {
   .studio-form, .view-layout { grid-template-columns: minmax(0, 1fr); }
   .studio-rail, .edit-sidebar { position: static; }
   .studio-tab small { display: none; }

@@ -9,6 +9,9 @@ A customer types their order code and email on `ingresar.html` and sees the orde
 - `track-not-found` shows the not-found message for a wrong email or code.
 - `track-figure` loads the 3D model with `Ver su figura en 3D`.
 - `track-another` returns to the empty form with `Buscar otra reserva`.
+- `track-gift` shows `Regalo para …` and `Dedicatoria` in the details when the order is a gift.
+- `track-shipping` shows `Empresa de envío` and `Número de seguimiento` once the admin saved them.
+- `track-dates` shows the date each stage was reached under its step, and the cancel date in `#tracking-cancelled`.
 - `track-lockout` blocks lookups after 20 failures in 15 minutes from one connection.
 
 ## How to get to it (user POV)

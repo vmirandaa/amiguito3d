@@ -7,6 +7,7 @@
 .admin-login { max-width: 34rem; align-items: flex-start; padding-block: var(--space-2xl); }
 .admin-login h1, .admin-heading h1 { font-size: var(--text-display-s); }
 .admin-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-md); }
+.admin-heading-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-xs); }
 .admin-message { font-size: var(--text-sm); color: var(--color-ink-2); &:empty { display: none; } &.error { color: var(--color-error); } }
 .admin-count { font-size: var(--text-sm); color: var(--color-muted); &:empty { display: none; } }
 
@@ -22,7 +23,9 @@
   gap: var(--space-2xs);
   padding: var(--space-lg);
   border-left: var(--rule-hair) solid var(--color-rule);
-  &:first-child { border-left: 0; padding-left: 0; }
+  // Tres por fila: la primera de cada fila va sin línea a la izquierda, y las filas siguientes llevan línea arriba.
+  &:nth-child(3n + 1) { border-left: 0; padding-left: 0; }
+  &:nth-child(n + 4) { border-top: var(--rule-hair) solid var(--color-rule); }
   span { font-size: var(--text-sm); color: var(--color-ink-2); }
   strong { font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-2xl); line-height: 1.1; font-variant-numeric: tabular-nums; }
   small { font-size: var(--text-sm); color: var(--color-muted); }
@@ -66,6 +69,8 @@
 // Una fila por reserva: datos en columnas, acciones a la derecha, notas y fotos debajo
 .admin-orders { display: flex; flex-direction: column; border-top: var(--rule-hair) solid var(--color-edge); }
 .admin-empty { padding-block: var(--space-xl); color: var(--color-ink-2); }
+// Mensajes de contacto: se respetan los saltos de línea que escribió el cliente.
+.contact-text dd { white-space: pre-line; }
 .order-card {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 13rem);
@@ -108,6 +113,14 @@
 .order-card[data-status="enviada"] select { border-left-color: var(--color-st-enviada); }
 .order-card[data-status="cancelada"] { opacity: 0.7; select { border-left-color: var(--color-st-cancelada); } }
 
+// Envío y notas internas: campos en fila con su botón al final (bajan si no caben).
+.order-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-sm);
+  .field-block { flex: 1 1 14rem; }
+}
 .photo-strip { display: flex; flex-wrap: wrap; gap: var(--space-xs); &[hidden] { display: none; } }
 .photo-thumb {
   position: relative;
@@ -217,14 +230,24 @@
   &:disabled { opacity: 0.55; cursor: not-allowed; }
 }
 
-@media (max-width: 60rem) {
+@include tablet {
   .order-card { grid-template-columns: repeat(2, minmax(0, 1fr)); .order-notes { grid-column: 1 / -1; } }
   .order-actions { grid-row: auto; grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; > * { flex: 1 1 10rem; } }
 }
 @include phone {
-  .admin-stats { grid-template-columns: minmax(0, 1fr); }
-  .admin-stat { border-left: 0; border-top: var(--rule-hair) solid var(--color-rule); padding-inline: 0; &:first-child { border-top: 0; } }
-  .admin-heading { align-items: center; }
+  // Dos cifras por fila y más compactas: la lista de reservas debe asomar en la primera pantalla.
+  .admin-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-stat {
+    padding: var(--space-sm);
+    border-left: 0;
+    &:nth-child(n) { border-top: 0; }
+    &:nth-child(odd) { padding-left: 0; }
+    &:nth-child(even) { padding-left: var(--space-sm); }
+    &:nth-child(n + 3) { border-top: var(--rule-hair) solid var(--color-rule); }
+    strong { font-size: var(--text-xl); }
+  }
+  // El título no se parte ("Reser-vas"): los botones bajan a otra fila si no caben.
+  .admin-heading { flex-wrap: wrap; align-items: center; }
   .order-card { grid-template-columns: minmax(0, 1fr); }
   .admin-search { max-width: none; }
   // 16 px en celular, como el resto de los campos (design.md): con menos, Safari en iPhone acerca la página al tocarlos.

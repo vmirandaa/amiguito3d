@@ -1,8 +1,8 @@
 // Creador por pasos en celular.
 // En pantallas chicas el formulario se muestra en tres pantallas (fotos, su mascota, confirmar).
 // No se mueven elementos: cada uno lleva su número de paso y el CSS oculta los de los otros pasos.
-import { el } from '../dom.js';
-import { form, selectedFiles, state, showState, stateIsSuccess, tailChoice, tailReady } from './shared.js';
+import { el, PHONE_QUERY } from '../dom.js';
+import { form, state, showState, stateIsSuccess, missingSteps } from './shared.js';
 
 const WIZARD_STEPS = [
   {
@@ -23,7 +23,7 @@ const WIZARD_STEPS = [
     parts: ['.consent-row', '#generate-model', '#generate-hint', '#generation-progress', '.privacy-message']
   }
 ];
-const wizardQuery = window.matchMedia('(max-width: 700px)');
+const wizardQuery = window.matchMedia(PHONE_QUERY);
 // tabIndex -1: recibe el foco al cambiar de paso (ver renderWizard), pero no es una parada de Tab.
 const wizardHead = el('div', { className: 'wizard-head', tabIndex: -1 });
 const wizardBack = el('button', { type: 'button', className: 'wizard-back' }, 'Atrás');
@@ -45,15 +45,8 @@ form.prepend(wizardHead);
 form.append(wizardNav);
 
 function wizardBlocker(step) {
-  if (step === 1) {
-    if (state.preparingPhotos) return 'Espera a que se preparen las fotos.';
-    if (!selectedFiles.length) return 'Sube al menos una foto para seguir.';
-  }
-  if (step === 2) {
-    if (!tailChoice()) return 'Cuéntanos si se ve su cola en las fotos.';
-    if (!tailReady()) return 'Describe brevemente su cola.';
-  }
-  return '';
+  const blocker = missingSteps().find((item) => item.step === step);
+  return blocker ? 'Falta ' + blocker.text + ' para seguir.' : '';
 }
 function renderWizard(scroll) {
   const active = wizardQuery.matches;

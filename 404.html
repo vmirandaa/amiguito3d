@@ -22,13 +22,10 @@
     })();
   </script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600&family=Fraunces:opsz,wght@9..144,500&family=Manrope:wght@800&display=swap" rel="stylesheet">
 </head>
 <body id="top" class="error-page">
   <!-- Aplica el modo oscuro antes de dibujar la página, para que no se vea un destello claro al abrirla (js/main.js lo mantiene después). -->
-  <script>(function () { document.documentElement.classList.add('js'); var saved = null; try { saved = localStorage.getItem('forma-theme'); } catch (e) {} if (saved === 'dark' || (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)) { document.documentElement.dataset.mode = 'dark'; var meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = '#171b18'; } })();</script>
+  <script src="js/theme-boot.js"></script>
 
   <header class="header">
     <div class="container header-inner">
@@ -69,6 +66,8 @@
       </div>
       <nav class="footer-links" aria-label="Pie de página">
         <a href="index.html">Ir al inicio</a>
+        <a href="terminos.html">Términos</a>
+        <a href="privacidad.html">Privacidad</a>
         <a href="mailto:hola@forma3d.cl">hola@forma3d.cl</a>
       </nav>
       <div class="footer-legal">

@@ -222,7 +222,7 @@
 }
 
 // --- Navegación en pantallas medianas y chicas: menú desplegable ---
-@media (max-width: 60rem) {
+@include tablet {
   .menu-toggle { display: inline-flex; }
   .nav {
     display: none;

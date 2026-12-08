@@ -1,3 +1,6 @@
+// Ancho de celular: el mismo que $phone-max en scss/_mixins.scss.
+export const PHONE_QUERY = '(max-width: 700px)';
+
 // Ayudante para armar elementos de la página sin repetir createElement, className y textContent.
 //
 //   el('button', { type: 'button', className: 'boton', 'aria-label': 'Cerrar' }, '×')

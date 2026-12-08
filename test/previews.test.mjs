@@ -12,9 +12,9 @@ const { handleGenerate } = await import('../lib/previews.mjs');
 const { issuePass } = await import('../lib/pass.mjs');
 
 // Una solicitud de vista previa con una foto, como la que envía el creador.
-async function generate() {
+async function generate(type = 'image/jpeg') {
   const form = new FormData();
-  form.append('images', new Blob(['foto'], { type: 'image/jpeg' }), 'foto.jpg');
+  form.append('images', new Blob(['foto'], { type }), 'foto.jpg');
   form.append('image_label', 'Front');
   form.append('tail', 'visible');
   const encoded = new Request('http://prueba/', { method: 'POST', body: form });
@@ -33,4 +33,16 @@ async function generate() {
 test('con el tope en 1, de dos solicitudes simultáneas solo una pasa', async () => {
   const statuses = await Promise.all([generate(), generate()]);
   assert.equal(statuses.filter((status) => status === 429).length, 1);
+});
+
+test('un envío rechazado (formato malo, servicio caído) devuelve el cupo', async () => {
+  // Con el tope en 1: si el rechazo gastara cupo, la siguiente sería 429.
+  assert.equal(await generate('text/plain'), 400);
+  assert.notEqual(await generate(), 429);
+  assert.notEqual(await generate(), 429, 'el servicio no respondió: tampoco gasta cupo');
+});
+
+test('con el servicio 3D caído (sin respuesta) se responde 502 con un mensaje para el cliente, no 500', async () => {
+  // TRIPO_API_BASE apunta a un puerto donde no hay nada: fetch falla antes de recibir respuesta.
+  assert.equal(await generate(), 502);
 });

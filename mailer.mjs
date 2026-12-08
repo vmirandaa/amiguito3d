@@ -54,6 +54,10 @@ function plain(title, rows, closing) {
   return title + '\n\n' + rows.map(([label, value]) => label + ': ' + value).join('\n') + '\n\n' + closing + '\n';
 }
 
+function giftLine(order) {
+  return order.giftTo ? 'Regalo para ' + order.giftTo : 'Es un regalo';
+}
+
 // Devuelve los dos mensajes listos para enviar: [aviso al taller, confirmación al cliente].
 export function buildOrderEmails(order, config) {
   const from = { name: 'FORMA', address: config.from };
@@ -74,6 +78,8 @@ export function buildOrderEmails(order, config) {
   if (quantity > 1) shopRows.push(['Cantidad', quantity + ' figuras iguales']);
   if (order.baseName) shopRows.push(['Nombre en la base', order.baseName]);
   if (order.notes) shopRows.push(['Comentarios', order.notes]);
+  if (order.gift) shopRows.push(['Regalo', giftLine(order)]);
+  if (order.gift && order.giftMessage) shopRows.push(['Dedicatoria', order.giftMessage]);
   shopRows.push(['Modelo', order.modelFile ? 'Guardado como ' + order.modelFile : 'No se pudo guardar una copia']);
   const shopTitle = 'Nueva reserva ' + order.code;
   const shopClosing =
@@ -112,24 +118,161 @@ export function buildOrderEmails(order, config) {
   ];
 }
 
-// Nunca lanza: una falla de correo no debe afectar a la reserva, que ya quedó guardada.
-export async function sendOrderEmails(order) {
-  const config = mailConfig();
-  if (!config) return { configured: false, shop: false, customer: false };
+const STATUS_TEXT = {
+  pagada: {
+    subject: 'Confirmamos el pago de tu reserva',
+    title: 'Recibimos tu pago',
+    text: 'Tu figura entra a impresión. Te avisaremos cuando salga del taller.'
+  },
+  enviada: {
+    subject: 'Tu figura va en camino',
+    title: 'Tu figura va en camino',
+    text: 'Tu figura ya salió del taller.'
+  },
+  cancelada: {
+    subject: 'Tu reserva fue cancelada',
+    title: 'Tu reserva fue cancelada',
+    text: 'Si no esperabas este cambio o quieres retomarla, responde este correo y lo vemos contigo.'
+  }
+};
+
+// Aviso al cliente de un cambio de estado. Devuelve null para los estados que no se avisan.
+// Lleva solo datos que el cliente ya conoce (nunca las notas internas del panel).
+export function buildStatusEmail(order, status, config) {
+  const copy = STATUS_TEXT[status];
+  if (!copy) return null;
+  const rows = [
+    ['Código de reserva', order.code],
+    ['Figura', (order.petName ? 'La figura de ' + order.petName : 'Tu figura') + ', ' + order.measure]
+  ];
+  if (status === 'enviada' && order.shipping?.carrier) rows.push(['Empresa de envío', order.shipping.carrier]);
+  if (status === 'enviada' && order.shipping?.number) rows.push(['Número de seguimiento', order.shipping.number]);
+  const title = 'Hola ' + order.name + ', ' + copy.title.charAt(0).toLowerCase() + copy.title.slice(1);
+  const closing =
+    copy.text +
+    ' Puedes revisar en qué etapa va en la sección "Mi pedido" del sitio, con tu código y tu correo. Si tienes alguna duda, responde este correo.';
+  return {
+    from: { name: 'FORMA', address: config.from },
+    to: { name: order.name, address: order.email },
+    replyTo: config.notifyTo,
+    subject: copy.subject + ' ' + order.code + ' · FORMA',
+    text: plain(title, rows, closing),
+    html: layout(title, rows, closing)
+  };
+}
+
+function createTransport(nodemailer, config) {
+  return nodemailer.createTransport({
+    host: config.host,
+    port: config.port,
+    secure: config.secure,
+    auth: { user: config.user, pass: config.pass }
+  });
+}
+
+// Los envíos se llaman sin esperar (después de responder): si armar un mensaje lanzara, la promesa rechazada sin
+// manejar botaría el servidor. Así nunca lanzan: devuelven `fallback` con el error.
+function neverThrows(send, fallback) {
+  return async (...args) => {
+    try {
+      return await send(...args);
+    } catch (error) {
+      return { ...fallback, error: error.message };
+    }
+  };
+}
+// Envía los mensajes a la vez (sin "pool", cada uno abre su conexión). `transport` permite probarlo sin enviar nada.
+// Nunca lanza: devuelve cuáles salieron y el primer error.
+async function sendMessages(messages, config, transport) {
   try {
-    const { default: nodemailer } = await import('nodemailer');
-    const transport = nodemailer.createTransport({
-      host: config.host,
-      port: config.port,
-      secure: config.secure,
-      auth: { user: config.user, pass: config.pass }
-    });
-    const [shop, customer] = await Promise.allSettled(
-      buildOrderEmails(order, config).map((message) => transport.sendMail(message))
-    );
-    const error = [shop, customer].find((result) => result.status === 'rejected')?.reason?.message;
-    return { configured: true, shop: shop.status === 'fulfilled', customer: customer.status === 'fulfilled', error };
+    const sender = transport || createTransport((await import('nodemailer')).default, config);
+    const results = await Promise.allSettled(messages.map((message) => sender.sendMail(message)));
+    const error = results.find((result) => result.status === 'rejected')?.reason?.message;
+    return { sent: results.map((result) => result.status === 'fulfilled'), error };
   } catch (error) {
-    return { configured: true, shop: false, customer: false, error: error.message };
+    return { sent: messages.map(() => false), error: error.message };
   }
 }
+export const sendStatusEmail = neverThrows(
+  async (order, status, { config = mailConfig(), transport } = {}) => {
+    if (!config) return { configured: false, sent: false };
+    const message = buildStatusEmail(order, status, config);
+    if (!message) return { configured: true, sent: false };
+    const { sent, error } = await sendMessages([message], config, transport);
+    return { configured: true, sent: sent[0], ...(error && { error }) };
+  },
+  { configured: true, sent: false }
+);
+// --- Alerta al taller cuando el servicio 3D deja de responder por la cuenta (sin créditos o clave inválida) ---
+const ALERT_TEXT = {
+  'sin-creditos': {
+    subject: 'Tripo se quedó sin créditos',
+    text: 'Las vistas previas están detenidas: la cuenta de Tripo no tiene créditos. Recarga créditos en el panel de Tripo; mientras tanto, los clientes ven el mensaje "La vista previa no está disponible".'
+  },
+  'clave-invalida': {
+    subject: 'Tripo rechazó la clave',
+    text: 'Las vistas previas están detenidas: Tripo no aceptó la clave. Revisa TRIPO_API_KEY en el archivo .env del servidor y reinícialo; mientras tanto, los clientes ven el mensaje "La vista previa no está disponible".'
+  }
+};
+export function buildProviderAlertEmail(kind, detail, config) {
+  const copy = ALERT_TEXT[kind];
+  if (!copy) return null;
+  const title = 'Aviso del sitio: ' + copy.subject.charAt(0).toLowerCase() + copy.subject.slice(1);
+  const rows = [
+    ['Fecha', new Date().toLocaleString('es-CL')],
+    ['Detalle técnico', detail || '']
+  ];
+  return {
+    from: { name: 'FORMA', address: config.from },
+    to: config.notifyTo,
+    subject: copy.subject + ' · FORMA',
+    text: plain(title, rows, copy.text),
+    html: layout(title, rows, copy.text)
+  };
+}
+export const sendProviderAlert = neverThrows(
+  async (kind, detail, { config = mailConfig(), transport } = {}) => {
+    if (!config) return { configured: false, sent: false };
+    const message = buildProviderAlertEmail(kind, detail, config);
+    if (!message) return { configured: true, sent: false };
+    const { sent, error } = await sendMessages([message], config, transport);
+    return { configured: true, sent: sent[0], ...(error && { error }) };
+  },
+  { configured: true, sent: false }
+);
+
+// --- Mensaje del formulario de contacto: llega al taller y se responde directo al cliente ---
+export function buildContactEmail(contact, config) {
+  const title = 'Mensaje de ' + contact.name;
+  const rows = [
+    ['Nombre', contact.name],
+    ['Correo', contact.email],
+    ['Mensaje', contact.message]
+  ];
+  return {
+    from: { name: 'FORMA', address: config.from },
+    to: config.notifyTo,
+    replyTo: { name: contact.name, address: contact.email },
+    subject: 'Mensaje de contacto de ' + contact.name + ' · FORMA',
+    text: plain(title, rows, 'Responde este correo para escribirle directamente. También quedó en el panel.'),
+    html: layout(title, rows, 'Responde este correo para escribirle directamente. También quedó en el panel.')
+  };
+}
+export const sendContactEmail = neverThrows(
+  async (contact, { config = mailConfig(), transport } = {}) => {
+    if (!config) return { configured: false, sent: false };
+    const { sent, error } = await sendMessages([buildContactEmail(contact, config)], config, transport);
+    return { configured: true, sent: sent[0], ...(error && { error }) };
+  },
+  { configured: true, sent: false }
+);
+
+export const sendOrderEmails = neverThrows(
+  async (order) => {
+    const config = mailConfig();
+    if (!config) return { configured: false, shop: false, customer: false };
+    const { sent, error } = await sendMessages(buildOrderEmails(order, config), config);
+    return { configured: true, shop: sent[0], customer: sent[1], error };
+  },
+  { configured: true, shop: false, customer: false }
+);

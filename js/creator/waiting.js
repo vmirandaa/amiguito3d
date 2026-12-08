@@ -25,14 +25,13 @@ const WAIT_TIPS = [
   'Los detalles muy finos, como bigotes o pelos sueltos, se simplifican para que la figura se pueda imprimir.'
 ];
 const PAGE_TITLE = document.title;
-const waitState = { started: 0, step: '', clock: null, tipIndex: 0, realProgress: 0 };
+const waitState = { started: 0, clock: null, tipIndex: 0, realProgress: 0 };
 
 function formatElapsed(ms) {
   const seconds = Math.max(0, Math.floor(ms / 1000));
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 }
 export function setWaitStep(step) {
-  waitState.step = step;
   const order = Object.keys(WAIT_STEPS);
   const current = order.indexOf(step);
   waitSteps.querySelectorAll('li').forEach((item) => {
@@ -94,10 +93,23 @@ document.addEventListener('visibilitychange', () => {
 export async function pollTask(id) {
   const deadline = Date.now() + 20 * 60 * 1000;
   let delay = 4000;
+  let failures = 0;
   while (Date.now() < deadline) {
     await wait(delay);
-    const result = await requestJson('/api/status/' + encodeURIComponent(id), {}, 'No se pudo consultar el avance.');
-    if (result.status === 'failed') throw new Error(result.error || 'No pudimos crear la figura con esta foto.');
+    let result;
+    try {
+      result = await requestJson('/api/status/' + encodeURIComponent(id), {}, 'No se pudo consultar el avance.');
+      failures = 0;
+    } catch (error) {
+      // Un corte de red o un tropiezo del servidor no pierde la vista previa (ya costó créditos): se sigue esperando.
+      // Solo se rinde si el servidor ya no la tiene (404) o tras varios fallos seguidos.
+      failures += 1;
+      if (error.status === 404 || failures >= 6) throw error;
+      delay = Math.min(delay + 2000, 15000);
+      continue;
+    }
+    if (result.status === 'failed')
+      throw Object.assign(new Error(result.error || 'No pudimos crear la figura con esta foto.'), { final: true });
     if (result.status === 'done') return result;
     if (Number(result.progress) > 0) waitState.realProgress = Number(result.progress);
     if (result.status === 'generating' || result.status === 'downloading') {
@@ -105,5 +117,7 @@ export async function pollTask(id) {
     }
     delay = Math.min(delay + 2000, 15000);
   }
-  throw new Error('La vista previa está tardando más de lo esperado. Inténtalo nuevamente más tarde.');
+  throw Object.assign(new Error('La vista previa está tardando más de lo esperado. Inténtalo nuevamente más tarde.'), {
+    final: true
+  });
 }

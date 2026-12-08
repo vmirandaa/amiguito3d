@@ -1,5 +1,6 @@
 // Tokens del sistema de FORMA. Todo color y toda familia tipográfica del sitio pasa por aquí.
 // Escala de espacios, tipos, movimiento y capas: la del andamiaje de Hallmark. Colores y fuentes: los de la marca.
+@use 'mixins' as *;
 
 :root {
   color-scheme: light;
@@ -108,7 +109,7 @@
   --shadow-card: none;
 }
 
-@media (max-width: 60rem) {
+@include tablet {
   :root { --gutter: 24px; --section-gap-s: 80px; --section-gap: 96px; --section-gap-l: 120px; --nav-height: 64px; }
 }
 @media (max-width: 40rem) {

@@ -35,14 +35,23 @@ function technicalNote(code) {
 }
 
 // Llama a la API con reintentos ante 429 (ocupado) y, en las consultas, ante errores del servicio.
+// Hasta 5 intentos: el quinto (attempt 4) ya no reintenta, así que siempre devuelve o lanza.
 async function call(path, { method = 'GET', json, form } = {}) {
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    const response = await fetch(apiBase() + path, {
-      method,
-      headers: { authorization: 'Bearer ' + apiKey(), ...(json ? { 'content-type': 'application/json' } : {}) },
-      body: json ? JSON.stringify(json) : form,
-      signal: AbortSignal.timeout(90_000)
-    });
+  for (let attempt = 0; ; attempt += 1) {
+    let response;
+    try {
+      response = await fetch(apiBase() + path, {
+        method,
+        headers: { authorization: 'Bearer ' + apiKey(), ...(json ? { 'content-type': 'application/json' } : {}) },
+        body: json ? JSON.stringify(json) : form,
+        signal: AbortSignal.timeout(90_000)
+      });
+    } catch (error) {
+      // Sin respuesta (servicio caído, sin red o más de 90 s): el cliente recibe un mensaje en vez de un error 500.
+      throw new ProviderError('Tripo ' + method + ' ' + path + ': sin respuesta · ' + error.message, {
+        userMessage: BUSY
+      });
+    }
     // Ante un 5xx solo se repiten las consultas: un pedido de generación pudo crearse igual, y repetirlo se cobra dos veces.
     if ((response.status === 429 || (response.status >= 500 && method === 'GET')) && attempt < 4) {
       await wait(retryDelay(response, attempt));
@@ -63,23 +72,19 @@ async function call(path, { method = 'GET', json, form } = {}) {
           technicalNote(code),
         {
           status: response.status >= 400 ? response.status : 502,
-          userMessage: userMessageFor(code)
+          userMessage: userMessageFor(code),
+          code
         }
       );
     }
     return result.data;
   }
-  throw new ProviderError('Tripo ocupado tras varios reintentos', { status: 429, userMessage: BUSY });
 }
 
-async function upload(photo, index) {
+// photo.filename ya trae la extensión correcta (lib/previews.mjs lo arma con el tipo de la foto).
+async function upload(photo) {
   const form = new FormData();
-  const extension = photo.type === 'image/png' ? 'png' : 'jpg';
-  form.append(
-    'file',
-    new Blob([photo.bytes], { type: photo.type }),
-    photo.filename || 'foto-' + (index + 1) + '.' + extension
-  );
+  form.append('file', new Blob([photo.bytes], { type: photo.type }), photo.filename);
   const data = await call('/files', { method: 'POST', form });
   if (!data?.file_token) throw new ProviderError('Tripo /files no devolvió file_token');
   return data.file_token;
@@ -90,6 +95,8 @@ export const tripo = {
   name: 'Tripo',
   keyName: 'TRIPO_API_KEY',
   configured: () => Boolean(apiKey()),
+  // Créditos aproximados por vista previa, según la tarifa publicada: 30 con colores, 20 sin ellos.
+  creditsPerPreview: () => (withTexture() ? 30 : 20),
 
   async start({ photos }) {
     const options = { model: model(), texture: withTexture(), pbr: false };
@@ -100,15 +107,17 @@ export const tripo = {
       if (view && !byView[view]) byView[view] = photo;
     });
     if (byView.front && Object.keys(byView).length >= 2) {
-      const inputs = [];
-      for (const [view, photo] of Object.entries(byView)) inputs.push({ [view]: await upload(photo, inputs.length) });
+      // Las fotos suben a la vez: con 4 fotos y datos lentos, la espera es la de la más pesada, no la suma.
+      const inputs = await Promise.all(
+        Object.entries(byView).map(async ([view, photo]) => ({ [view]: await upload(photo) }))
+      );
       const data = await call('/generation/multiview-to-model', { method: 'POST', json: { inputs, ...options } });
       return { taskId: data.task_id, mode: 'multivista', views: Object.keys(byView) };
     }
     const main = byView.front || photos[0];
     const data = await call('/generation/image-to-model', {
       method: 'POST',
-      json: { input: await upload(main, 0), ...options }
+      json: { input: await upload(main), ...options }
     });
     return { taskId: data.task_id, mode: 'una foto' };
   },

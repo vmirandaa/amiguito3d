@@ -2,13 +2,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cleanText, tailSummary, readOrderExtras } from '../lib/order-rules.mjs';
+import { cleanText, cleanNote, tailSummary, readOrderExtras, buildOrder } from '../lib/order-rules.mjs';
 
 // Se usa el catálogo real del sitio: si alguien cambia precios u opciones, las pruebas lo leen tal cual.
 const catalog = JSON.parse(readFileSync(new URL('../data/catalog.json', import.meta.url), 'utf8'));
 const extras = catalog.extras;
 const byId = (list, id) => list.find((item) => item.id === id);
 
+test('cleanNote conserva los saltos de línea y quita el resto de caracteres de control', () => {
+  assert.equal(cleanNote('  1) lijar\r\n2) pintar\u0000 \t', 100), '1) lijar\n2) pintar');
+  assert.equal(cleanNote('abc', 2), 'ab');
+});
 test('cleanText quita caracteres de control, junta espacios y recorta', () => {
   assert.equal(cleanText('  Luna\n\tla   corgi\u0000 ', 100), 'Luna la corgi');
   assert.equal(cleanText('abcdef', 3), 'abc');
@@ -68,4 +72,17 @@ test('el resumen de la cola para el panel', () => {
   assert.equal(tailSummary('not-visible', ''), 'Cola (no se ve en las fotos): sin descripción');
   assert.equal(tailSummary('no-tail', ''), 'No tiene cola o es muy corta');
   assert.equal(tailSummary('visible', ''), '');
+});
+
+test('buildOrder calcula el precio en el servidor y rechaza lo que no corresponde', () => {
+  const task = { petName: 'Luna', species: 'perro', provider: 'tripo', ref: 't1' };
+  const size = catalog.tallas.find((item) => Number(item.pintada) > 0);
+  const body = { size: size.id, finish: 'pintada', quantity: 2, name: 'Ana', email: 'ana@correo.cl', price: 1 };
+  const { order } = buildOrder(catalog, body, task);
+  assert.equal(order.price, (size.precio + Number(size.pintada)) * 2, 'ignora el precio que manda el navegador');
+  assert.equal(order.petName, 'Luna');
+  assert.equal(order.giftTo, '', 'sin regalo no guarda destinatario');
+  assert.match(buildOrder(catalog, { ...body, size: 'no-existe' }, task).error, /tamaño/);
+  assert.match(buildOrder(catalog, { ...body, name: ' ' }, task).error, /nombre/);
+  assert.match(buildOrder(catalog, { ...body, email: 'a@b.cl?subject=x' }, task).error, /correo/);
 });

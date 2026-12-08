@@ -1,4 +1,5 @@
 // Página no encontrada (404.html): la foto real a un lado y el camino de vuelta al otro.
+@use '../mixins' as *;
 
 .error-main { padding-block: var(--space-2xl) var(--space-3xl); }
 .error-inner {
@@ -23,7 +24,7 @@
 }
 .error-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); margin-top: var(--space-xs); }
 
-@media (max-width: 60rem) {
+@include tablet {
   .error-inner { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .error-art { max-width: 20rem; }
 }

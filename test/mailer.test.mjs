@@ -1,7 +1,7 @@
 // Pruebas de los correos de cada reserva (sin enviar nada). Se corren con: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mailConfig, buildOrderEmails } from '../mailer.mjs';
+import { mailConfig, buildOrderEmails, buildStatusEmail, sendStatusEmail } from '../mailer.mjs';
 
 const config = mailConfig({ SMTP_HOST: 'smtp.prueba.test', SMTP_USER: 'taller@prueba.test', SMTP_PASS: 'x' });
 const order = {
@@ -55,4 +55,59 @@ test('los datos del cliente se escapan en la versión HTML', () => {
   const [shop] = buildOrderEmails({ ...order, name: '<script>x</script>' }, config);
   assert.doesNotMatch(shop.html, /<script>/);
   assert.match(shop.html, /&lt;script&gt;/);
+});
+
+test('un regalo aparece en el aviso al taller con su dedicatoria, escapada en HTML', () => {
+  const gift = { ...order, gift: true, giftTo: '<b>Javiera</b>', giftMessage: '¡Feliz cumpleaños!' };
+  const [shop] = buildOrderEmails(gift, config);
+  assert.match(shop.text, /Regalo: Regalo para <b>Javiera<\/b>/);
+  assert.match(shop.text, /Dedicatoria: ¡Feliz cumpleaños!/);
+  assert.doesNotMatch(shop.html, /<b>Javiera/);
+  assert.match(shop.html, /&lt;b&gt;Javiera&lt;\/b&gt;/);
+  const [plainShop] = buildOrderEmails({ ...order, gift: true }, config);
+  assert.match(plainShop.text, /Regalo: Es un regalo/);
+  assert.doesNotMatch(buildOrderEmails(order, config)[0].text, /Regalo/);
+});
+
+test('el aviso de estado sale solo para pagada, enviada y cancelada, al cliente y sin notas internas', () => {
+  const withSecrets = { ...order, internalNotes: 'NOTA-SECRETA', notes: 'comentario' };
+  for (const status of ['nueva', 'contactada']) assert.equal(buildStatusEmail(withSecrets, status, config), null);
+  const paid = buildStatusEmail(withSecrets, 'pagada', config);
+  assert.deepEqual(paid.to, { name: 'Ana', address: 'ana@prueba.test' });
+  assert.equal(paid.subject, 'Confirmamos el pago de tu reserva F-ABCDEF12 · FORMA');
+  assert.match(paid.text, /recibimos tu pago/);
+  assert.match(paid.text, /Mi pedido/);
+  const cancelled = buildStatusEmail(withSecrets, 'cancelada', config);
+  assert.equal(cancelled.subject, 'Tu reserva fue cancelada F-ABCDEF12 · FORMA');
+  assert.match(cancelled.text, /Mi pedido/);
+  for (const message of [paid, cancelled]) assert.doesNotMatch(message.text + message.html, /NOTA-SECRETA/);
+});
+
+test('el aviso de envío incluye la empresa y el número de seguimiento cuando existen', () => {
+  const shipping = { carrier: 'Starken', number: 'ST-123<b>' };
+  const shipped = buildStatusEmail({ ...order, shipping }, 'enviada', config);
+  assert.equal(shipped.subject, 'Tu figura va en camino F-ABCDEF12 · FORMA');
+  assert.match(shipped.text, /Empresa de envío: Starken/);
+  assert.match(shipped.text, /Número de seguimiento: ST-123<b>/);
+  assert.match(shipped.html, /ST-123&lt;b&gt;/);
+  assert.match(shipped.text, /Mi pedido/);
+  assert.doesNotMatch(buildStatusEmail(order, 'enviada', config).text, /seguimiento:/);
+});
+
+test('sendStatusEmail usa el transporte que se le pase y nunca lanza', async () => {
+  const sent = [];
+  const transport = { sendMail: async (message) => sent.push(message) };
+  assert.deepEqual(await sendStatusEmail(order, 'pagada', { config, transport }), { configured: true, sent: true });
+  assert.equal(sent.length, 1);
+  const failing = { sendMail: async () => Promise.reject(new Error('sin red')) };
+  assert.deepEqual(await sendStatusEmail(order, 'pagada', { config, transport: failing }), {
+    configured: true,
+    sent: false,
+    error: 'sin red'
+  });
+  assert.deepEqual(await sendStatusEmail(order, 'pagada', { config: null }), { configured: false, sent: false });
+  // Si armar el mensaje falla (reserva dañada), tampoco lanza: se llama sin esperar y botaría el servidor.
+  const broken = await sendStatusEmail(null, 'pagada', { config, transport });
+  assert.equal(broken.sent, false);
+  assert.ok(broken.error);
 });

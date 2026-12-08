@@ -1,6 +1,6 @@
 // Página "Mi pedido": seguimiento para clientes (código + correo) e ingreso de administrador.
-import { VIEWER_SCRIPT, SAMPLE_WHITE, viewerMaterials, paintMaterials } from './viewer.js';
-import { ORDER_CODE, formatPrice, SPECIES_LABELS } from './rules.js';
+import { loadViewer, SAMPLE_WHITE, viewerMaterials, paintMaterials } from './viewer.js';
+import { ORDER_CODE, formatPrice, figureText, SPECIES_LABELS } from './rules.js';
 import { request, requestJson } from './api.js';
 import { el } from './dom.js';
 
@@ -22,6 +22,7 @@ const trackDetails = document.querySelector('#tracking-details');
 const trackFigure = document.querySelector('#tracking-figure');
 const trackViewerBox = document.querySelector('#tracking-viewer');
 const trackViewButton = document.querySelector('#tracking-view-figure');
+const figureMessage = document.querySelector('#tracking-figure-message');
 const adminForm = document.querySelector('#admin-form');
 const adminUser = document.querySelector('#admin-user');
 const adminPassword = document.querySelector('#admin-password');
@@ -33,6 +34,8 @@ const STEPS = [
   { status: 'enviada', title: 'En camino', text: 'Tu figura ya salió del taller.' }
 ];
 let tracked = null;
+// Enlace temporal del modelo que se está viendo: se libera al buscar otra reserva.
+let modelUrl = '';
 
 function setAccountMessage(box, text, isError) {
   box.textContent = text || '';
@@ -76,10 +79,21 @@ function renderTracking(order) {
   const cancelled = order.status === 'cancelada';
   document.querySelector('#tracking-cancelled').hidden = !cancelled;
   const current = STEPS.findIndex((step) => step.status === order.status);
+  // Fecha de cada paso: la reserva, o la última vez que el taller la pasó a ese estado.
+  // Las reservas anteriores al historial no lo traen: sus pasos se muestran sin fecha.
+  const history = Array.isArray(order.history) ? order.history : [];
+  const reachedAt = (status) =>
+    status === 'nueva' ? order.createdAt : history.findLast((entry) => entry.status === status)?.at;
+  if (cancelled) {
+    const at = reachedAt('cancelada');
+    document.querySelector('#tracking-cancelled').textContent =
+      'Esta reserva fue cancelada' + (at ? ' el ' + formatDate(at) : '') + '. Si crees que es un error, escríbenos.';
+  }
   trackSteps.replaceChildren();
   trackSteps.classList.toggle('cancelled', cancelled);
   STEPS.forEach((step, index) => {
     const isCurrent = !cancelled && index === current;
+    const at = !cancelled && index <= current ? reachedAt(step.status) : null;
     trackSteps.append(
       el(
         'li',
@@ -92,30 +106,37 @@ function renderTracking(order) {
           { className: 'step-mark', 'aria-hidden': 'true' },
           !cancelled && index < current ? '✓' : String(index + 1)
         ),
-        el('span', {}, el('strong', step.title), el('small', step.text))
+        el('span', {}, el('strong', step.title), el('small', step.text), at && el('small', formatDate(at)))
       )
     );
   });
   const updated = order.statusUpdatedAt ? formatDate(order.statusUpdatedAt, true) : '';
   document.querySelector('#tracking-updated').textContent = updated ? 'Última actualización: ' + updated + '.' : '';
   trackDetails.replaceChildren(
-    detail(
-      'Figura',
-      (Number(order.quantity) > 1 ? order.quantity + ' × ' : '') +
-        order.measure +
-        (order.finish === 'pintada' ? ', pintada' : ', en blanco') +
-        (order.extrasText ? ', ' + order.extrasText : '')
-    ),
+    detail('Figura', figureText(order) + (order.extrasText ? ', ' + order.extrasText : '')),
     detail('Mascota', [order.petName || 'Sin nombre', SPECIES_LABELS[order.species]].filter(Boolean).join(', ')),
     detail('Precio', formatPrice(order.price) + ' más envío')
   );
+  // Solo en enviada: si la reserva vuelve a un estado anterior, el envío guardado no se muestra.
+  const shipping = order.status === 'enviada' ? order.shipping : null;
+  if (shipping?.carrier) trackDetails.append(detail('Empresa de envío', shipping.carrier));
+  if (shipping?.number) trackDetails.append(detail('Número de seguimiento', shipping.number));
+  if (order.gift)
+    trackDetails.append(
+      detail('Regalo', order.giftTo ? 'Regalo para ' + order.giftTo : 'Es un regalo'),
+      ...(order.giftMessage ? [detail('Dedicatoria', order.giftMessage)] : [])
+    );
   document.querySelector('#tracking-contact').href =
     'mailto:hola@forma3d.cl?subject=' + encodeURIComponent('Mi pedido ' + order.code);
   trackFigure.hidden = !order.hasModel;
   trackViewerBox.hidden = true;
   trackViewerBox.replaceChildren();
+  if (modelUrl) URL.revokeObjectURL(modelUrl);
+  modelUrl = '';
   trackViewButton.hidden = false;
   trackViewButton.disabled = false;
+  trackViewButton.textContent = 'Ver su figura en 3D';
+  setAccountMessage(figureMessage, '');
   trackForm.hidden = true;
   trackResult.hidden = false;
   trackResult.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -158,22 +179,12 @@ document.querySelector('#tracking-another').addEventListener('click', () => {
   trackCode.focus();
 });
 
-// La figura se carga solo si el cliente la pide, para no descargar el visor sin necesidad.
-function loadViewerScript() {
-  if (customElements.get('model-viewer')) return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.type = 'module';
-    script.src = VIEWER_SCRIPT;
-    script.onerror = () => reject(new Error('No se pudo cargar el visor 3D.'));
-    document.head.append(script);
-    customElements.whenDefined('model-viewer').then(resolve);
-  });
-}
+// La figura (y el visor) se cargan solo si el cliente la pide, para no descargarlos sin necesidad.
 trackViewButton.addEventListener('click', async () => {
   if (!tracked) return;
   trackViewButton.disabled = true;
   trackViewButton.textContent = 'Cargando la figura…';
+  setAccountMessage(figureMessage, ''); // el error de un intento anterior ya no aplica
   try {
     const [response] = await Promise.all([
       request(
@@ -181,9 +192,9 @@ trackViewButton.addEventListener('click', async () => {
         { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(tracked) },
         'No pudimos cargar la figura.'
       ),
-      loadViewerScript()
+      loadViewer()
     ]);
-    const url = URL.createObjectURL(await response.blob());
+    modelUrl = URL.createObjectURL(await response.blob());
     const viewer = document.createElement('model-viewer');
     viewer.setAttribute('camera-controls', '');
     viewer.setAttribute('touch-action', 'pan-y');
@@ -193,7 +204,7 @@ trackViewButton.addEventListener('click', async () => {
     viewer.setAttribute('exposure', '0.9');
     viewer.setAttribute('alt', 'Vista 3D de tu figura, en blanco como se imprime');
     viewer.addEventListener('load', () => paintMaterials(viewerMaterials(viewer), true, SAMPLE_WHITE), { once: true });
-    viewer.src = url;
+    viewer.src = modelUrl;
     trackViewerBox.replaceChildren(viewer);
     trackViewerBox.hidden = false;
     trackViewButton.hidden = true;
@@ -203,8 +214,8 @@ trackViewButton.addEventListener('click', async () => {
   } catch (error) {
     trackViewButton.disabled = false;
     trackViewButton.textContent = 'Ver su figura en 3D';
-    setAccountMessage(trackMessage, error.message, true);
-    trackForm.hidden = true;
+    // El formulario está oculto mientras se ve el resultado: el error va junto al botón, donde se ve y se anuncia.
+    setAccountMessage(figureMessage, error.message, true);
   }
 });
 

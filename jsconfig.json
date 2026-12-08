@@ -1,0 +1,10 @@
+{
+  "// ": "Solo para el editor (VS Code): revisa tipos en js/, lib/ y las pruebas sin instalar nada ni cambiar el código.",
+  "compilerOptions": {
+    "checkJs": true,
+    "module": "nodenext",
+    "target": "es2023",
+    "noEmit": true
+  },
+  "exclude": ["node_modules", "css", "pedidos", ".verify"]
+}

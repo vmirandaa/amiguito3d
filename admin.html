@@ -9,15 +9,11 @@
   <title>Reservas | FORMA</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/images/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600&family=Fraunces:opsz,wght@9..144,500&family=Manrope:wght@800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/main.css">
-  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.4.0/model-viewer.min.js"></script>
 </head>
 <body id="top" class="admin-page">
   <!-- Aplica el modo oscuro antes de dibujar la página, para que no se vea un destello claro al abrirla (js/main.js lo mantiene después). -->
-  <script>(function () { document.documentElement.classList.add('js'); var saved = null; try { saved = localStorage.getItem('forma-theme'); } catch (e) {} if (saved === 'dark' || (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)) { document.documentElement.dataset.mode = 'dark'; var meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = '#171b18'; } })();</script>
+  <script src="js/theme-boot.js"></script>
   <header class="header">
     <div class="container header-inner">
       <a class="wordmark" href="index.html" aria-label="FORMA, inicio"><span class="brand-symbol" aria-hidden="true">F</span>FORMA<span class="wordmark-dot">.</span></a>
@@ -39,7 +35,10 @@
       <section class="admin-board" id="admin-board" hidden>
         <div class="admin-heading">
           <h1>Reservas</h1>
-          <button class="button button-light" id="admin-refresh" type="button">Actualizar</button>
+          <div class="admin-heading-actions">
+            <button class="button button-light" id="admin-csv" type="button">Descargar CSV</button>
+            <button class="button button-light" id="admin-refresh" type="button">Actualizar</button>
+          </div>
         </div>
         <div class="admin-stats" id="admin-stats"></div>
         <div class="admin-tools">
@@ -49,6 +48,8 @@
         <p class="admin-message" id="board-message" role="status" aria-live="polite"></p>
         <p class="admin-count" id="admin-count"></p>
         <div class="admin-orders" id="admin-orders"></div>
+        <h2>Mensajes de contacto</h2>
+        <div class="admin-orders" id="admin-contacts"></div>
       </section>
     </div>
   </main>

@@ -11,6 +11,12 @@ The shop owner signs in on `ingresar.html#admin` and lands on `admin.html`, whic
 - `admin-search` filters cards by name, email, code or pet.
 - `admin-photos` opens the customer's photo.
 - `admin-model` opens the model dialog and downloads the `.glb`.
+- `admin-stats` shows `Reservas en <mes>`, `Reservas en 4 semanas` and `Vistas previas en <mes>` with approximate credits (from `pedidos/vistas-previas-<YYYY-MM>.jsonl`).
+- `admin-shipping` shows the `Envío` editor (`Empresa de envío`, `Número de seguimiento`, button `Guardar el envío de la reserva <code>`) on cards with status `pagada` or `enviada` (so it can be filled before the "va en camino" email).
+- `admin-notes` saves `Notas internas (solo las ves tú)` with button `Guardar la nota de la reserva <code>`; never shown to the customer.
+- `admin-csv` `Descargar CSV` downloads the visible (filtered + searched) orders as `reservas-forma-<fecha>.csv`; disabled when nothing is visible.
+- `admin-gift` shows a `Regalo` block on gift orders.
+- `admin-status-mail` a change to a state with a customer email (`STATUS_MAIL` in `js/rules.js`) sends a notice after replying; off in this instance (`SMTP_PASS` empty), so only check that the change still saves.
 - `admin-logout` ends the session with `Salir`.
 
 ## How to get to it (user POV)
@@ -30,6 +36,9 @@ Preconditions:
 - **Second view.** `curl /api/tracking` for the seed pair returns `"status":"contactada"`; `.verify/run-4180/pedidos/estados.json` has the code. Then set it back to `nueva`.
 - **Search.** Type `Toby` in `Buscar reservas`: one card. Type `zzz`: `No hay reservas que coincidan…`.
 - **Photos and model.** `find` "Ver foto 1" and click it: the photo shows. Click the card's view button (accessible name `Ver en 3D la reserva F-0000C0DE`): `#model-dialog` opens and `#model-dialog-status` has no error. The download button (`Descargar el modelo de la reserva F-0000C0DE`) triggers a `GET /api/admin/model/F-0000C0DE` 200.
+- **Shipping.** Set the seed to `pagada`: the card shows `Envío`. Fill `Empresa de envío` / `Número de seguimiento`, click `Guardar el envío de la reserva F-0000C0DE`: `#board-message` reads `Envío de la reserva F-0000C0DE guardado.`; `/api/tracking` now has `shipping` and Mi pedido shows both lines. Put the seed back to `nueva`.
+- **Notes.** Type in the card's notes box, click `Guardar la nota de la reserva F-0000C0DE`; reload the panel and the text is still there; `/api/tracking` does not contain it.
+- **CSV.** Click `Descargar CSV`. The browser pane saves it outside the repo and where depends on the run: it has landed on the user's Desktop as `reservas-forma-<fecha>.csv`, and also in `C:\Users\Admin\Downloads\` as a `<uuid>.tmp` that never got its name (a save dialog the tools cannot see). Look in both, read it as proof, copy it into the evidence folder, then delete it so the run leaves nothing behind.
 - **Proof.** Screenshot of the board before and after the state change, the curl second view, `estados.json` copy.
 
 ## Gotchas
@@ -37,4 +46,7 @@ Preconditions:
 - Without `ADMIN_USER`/`ADMIN_PASSWORD` the panel answers 503; `forma.sh start` always sets test ones, so a 503 means you are not on this skill's instance.
 - The session cookie lives in the browser pane. A run that starts while still signed in sees `Ya tienes una sesión activa` instead of the form; click `Salir` first to prove login.
 - The photo exists only if `fotos-prueba/corgi-800.jpg` was present at start (that folder is gitignored). Without it, `admin-photos` is reported as not verified.
-- Status changes persist in the run's `estados.json` until `stop`.
+- Status changes, shipping and notes persist in the run's `estados.json` until `stop`.
+- The server deletes photos of `cancelada`/`enviada` orders after a while (`purgeOldPhotos`, at start and hourly); the card then says `Sin fotos: se borraron el …`. A fresh seed is never old enough to trigger it.
+- Changing to `pagada`, `enviada` or `cancelada` first asks `window.confirm` ("Se avisará por correo al cliente…"); Cancel puts the combobox back and saves nothing. The native dialog blocks the browser tools: before `form_input`, replace `window.confirm` with a function that records the question and returns the answer you choose, and say so in the evidence.
+- Mi pedido shows the shipping lines only while the order is `enviada`.

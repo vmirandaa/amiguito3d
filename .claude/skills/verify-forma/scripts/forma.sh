@@ -81,9 +81,9 @@ case "$CMD" in
     health="$(curl -s --max-time 3 "$BASE/api/health" || true)"
     if [ -f "$RUN/mode" ]; then
       check "fake Tripo alive on port $FAKE_PORT" "[ -f '$RUN/fake.pid' ] && kill -0 \$(cat '$RUN/fake.pid') 2>/dev/null"
-      check "/api/health answers ready:true (key 'simulada' → fake Tripo, never the real one)" "[ '$health' = '{\"ready\":true}' ]"
+      check "/api/health answers ready:true (key 'simulada' → fake Tripo, never the real one)" "[ '$health' = '{\"ok\":true,\"ready\":true,\"writable\":true}' ]"
     else
-      check "/api/health answers ready:false (our keyless instance, not a paid one)" "[ '$health' = '{\"ready\":false}' ]"
+      check "/api/health answers ready:false (our keyless instance, not a paid one)" "[ '$health' = '{\"ok\":true,\"ready\":false,\"writable\":true}' ]"
     fi
     check "home page serves FORMA" "curl -s --max-time 3 '$BASE/' | grep -q 'FORMA'"
     check "running build matches git HEAD ($(cat "$RUN/rev" 2>/dev/null))" "[ \"\$(git -C '$REPO' rev-parse --short HEAD)\" = \"\$(cat '$RUN/rev' 2>/dev/null)\" ]"

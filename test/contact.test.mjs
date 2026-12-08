@@ -1,0 +1,127 @@
+// Pruebas del formulario de contacto, del aviso al taller cuando Tripo falla y de la ruta de salud.
+// Sin correos reales: SMTP vacío y transportes simulados. Se corren con: npm test
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { Readable } from 'node:stream';
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'forma-contacto-'));
+process.env.ORDERS_DIR = path.join(dir, 'pedidos');
+process.env.PORT = '0';
+process.env.SMTP_HOST = ' ';
+const { handleContact, readContacts } = await import('../lib/contact.mjs');
+const { issuePass } = await import('../lib/pass.mjs');
+const { alertShop } = await import('../lib/previews.mjs');
+const { canWrite } = await import('../lib/health.mjs');
+const { mailConfig, buildContactEmail, buildProviderAlertEmail } = await import('../mailer.mjs');
+after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+// Llama a handleContact como lo haría el servidor y devuelve { status, body }.
+function send(body, { pass = issuePass(Date.now() - 10_000), ip = '203.0.113.1' } = {}) {
+  const request = Readable.from([Buffer.from(typeof body === 'string' ? body : JSON.stringify(body))]);
+  request.headers = pass ? { 'x-forma-pass': pass } : {};
+  request.socket = { remoteAddress: ip };
+  return new Promise((resolve) => {
+    const response = {
+      writeHead: (status) => (response.status = status),
+      end: (text) => resolve({ status: response.status, body: JSON.parse(text) })
+    };
+    handleContact(request, response);
+  });
+}
+const valid = { name: 'Ana', email: 'ana@prueba.test', message: 'Tengo dos perros, ¿se puede?\nGracias.' };
+const saved = async () => (await readContacts()).length;
+
+test('un mensaje válido se guarda con sus saltos de línea', async () => {
+  const result = await send(valid);
+  assert.equal(result.status, 201);
+  const [first] = await readContacts();
+  assert.deepEqual({ ...first, at: undefined }, { ...valid, at: undefined });
+  assert.ok(first.at);
+});
+
+test('sin pase, con el pase usado, con el campo trampa o con datos malos no se guarda nada', async () => {
+  const before = await saved();
+  const used = issuePass(Date.now() - 10_000);
+  assert.equal((await send(valid, { pass: used, ip: '203.0.113.2' })).status, 201);
+  const after = before + 1;
+  const cases = [
+    [{ pass: '' }, valid, 403],
+    [{ pass: used }, valid, 403],
+    [{ pass: issuePass() }, valid, 403], // recién emitido: demasiado rápido
+    [{}, { ...valid, website: 'http://spam.test' }, 400],
+    [{}, { ...valid, email: 'sin-arroba' }, 400],
+    [{}, { ...valid, email: 'a@b.cl?subject=x' }, 400],
+    [{}, { ...valid, name: '   ' }, 400],
+    [{}, { ...valid, message: '  ' }, 400],
+    [{}, { ...valid, message: 'x'.repeat(1001) }, 400],
+    [{}, 'no es json', 400]
+  ];
+  for (const [options, body, status] of cases) {
+    const result = await send(body, { ip: '203.0.113.3', ...options });
+    assert.equal(result.status, status, JSON.stringify(body).slice(0, 60));
+    assert.ok(result.body.error);
+  }
+  assert.equal(await saved(), after);
+  // Justo 1000 letras sí pasa.
+  assert.equal((await send({ ...valid, message: 'á'.repeat(1000) }, { ip: '203.0.113.4' })).status, 201);
+});
+
+test('el sexto mensaje de la hora desde la misma conexión se rechaza', async () => {
+  for (let i = 0; i < 5; i += 1) assert.equal((await send(valid, { ip: '198.51.100.7' })).status, 201);
+  const before = await saved();
+  const sixth = await send(valid, { ip: '198.51.100.7' });
+  assert.equal(sixth.status, 429);
+  assert.match(sixth.body.error, /más tarde/);
+  assert.equal(await saved(), before);
+  assert.equal((await send(valid, { ip: '198.51.100.8' })).status, 201, 'otra conexión sigue pudiendo');
+});
+
+const config = mailConfig({ SMTP_HOST: 'smtp.prueba.test', SMTP_USER: 'taller@prueba.test', SMTP_PASS: 'x' });
+
+test('el correo de contacto va al taller, responde al cliente y escapa el HTML', () => {
+  const message = buildContactEmail({ ...valid, name: '<script>alert(1)</script>' }, config);
+  assert.equal(message.to, 'taller@prueba.test');
+  assert.deepEqual(message.replyTo, { name: '<script>alert(1)</script>', address: 'ana@prueba.test' });
+  assert.match(message.text, /Tengo dos perros/);
+  assert.doesNotMatch(message.html, /<script>/);
+  assert.match(message.html, /&lt;script&gt;/);
+});
+
+test('la alerta al taller nombra el problema y escapa el detalle', () => {
+  const noCredits = buildProviderAlertEmail('sin-creditos', 'código 2010 <b>', config);
+  assert.equal(noCredits.to, 'taller@prueba.test');
+  assert.equal(noCredits.subject, 'Tripo se quedó sin créditos · FORMA');
+  assert.match(noCredits.text, /Recarga créditos/);
+  assert.match(noCredits.html, /código 2010 &lt;b&gt;/);
+  assert.match(buildProviderAlertEmail('clave-invalida', '', config).text, /TRIPO_API_KEY/);
+  assert.equal(buildProviderAlertEmail('otro', '', config), null);
+});
+
+test('el aviso por Tripo sale una vez cada 6 horas por tipo y solo por créditos o clave', () => {
+  const kinds = [];
+  const fakeSend = async (kind) => {
+    kinds.push(kind);
+    return { configured: false };
+  };
+  const hour = 60 * 60 * 1000;
+  const start = Date.now() + 100 * hour; // lejos de cualquier aviso anterior de este proceso
+  assert.equal(alertShop({ code: 2010, message: 'x' }, start, fakeSend), true);
+  assert.equal(alertShop({ code: 2010, message: 'x' }, start + hour, fakeSend), false);
+  assert.equal(alertShop({ code: 1002, message: 'x' }, start + hour, fakeSend), true);
+  assert.equal(alertShop({ code: 2, message: 'x' }, start + 2 * hour, fakeSend), false);
+  assert.equal(alertShop({ code: 2008, message: 'fotos' }, start, fakeSend), false);
+  assert.equal(alertShop(new Error('otro'), start, fakeSend), false);
+  assert.equal(alertShop({ code: 2010, message: 'x' }, start + 6 * hour, fakeSend), true);
+  assert.deepEqual(kinds, ['sin-creditos', 'clave-invalida', 'sin-creditos']);
+});
+
+test('la ruta de salud detecta una carpeta donde no se puede escribir', async () => {
+  assert.equal(await canWrite(path.join(dir, 'escribible')), true);
+  const file = path.join(dir, 'soy-un-archivo');
+  fs.writeFileSync(file, 'x');
+  assert.equal(await canWrite(path.join(file, 'pedidos')), false);
+  assert.deepEqual(fs.readdirSync(path.join(dir, 'escribible')), [], 'no deja el archivo de prueba');
+});

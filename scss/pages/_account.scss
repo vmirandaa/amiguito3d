@@ -164,7 +164,7 @@
   &:hover { text-decoration-color: currentColor; }
 }
 
-@media (max-width: 60rem) {
+@include tablet {
   .account-layout { grid-template-columns: minmax(0, 1fr); }
   .account-hero { position: static; h1 { max-width: none; } }
 }

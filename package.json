@@ -4,11 +4,14 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=20.6"
+    "node": ">=22.1"
   },
   "scripts": {
     "start": "node server.mjs",
     "dev:fake": "node tools/fake-tripo.mjs --site",
+    "backup": "node tools/backup.mjs backup",
+    "restore": "node tools/backup.mjs restore",
+    "mail:test": "node tools/mail-check.mjs",
     "build:css": "sass scss/main.scss css/main.css --no-source-map --style=expanded",
     "watch:css": "sass scss/main.scss css/main.css --no-source-map --style=expanded --watch",
     "test": "node --test",

@@ -184,7 +184,7 @@
   p { grid-area: texto; color: var(--color-ink-2); font-size: var(--text-sm); }
   .size-price { grid-area: precio; justify-self: end; font-weight: 600; font-size: var(--text-lg); font-variant-numeric: tabular-nums; }
   .size-painted { grid-area: pintada; justify-self: end; font-size: var(--text-sm); color: var(--color-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .size-tag { grid-area: nombre; justify-self: end; font-size: var(--text-sm); color: var(--color-accent); font-weight: 600; }
+  .size-tag { display: inline-block; margin-left: var(--space-xs); font-size: var(--text-sm); color: var(--color-accent); font-weight: 600; }
 }
 .size-card.featured .size-measure { color: var(--color-accent); }
 .price-foot {
@@ -298,6 +298,15 @@
   gap: var(--space-lg);
   p { color: var(--color-ink-2); max-width: 32ch; }
 }
+// Formulario de contacto bajo la introducción: campos a lo ancho de la columna, botón a la izquierda.
+.contact-form {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-md);
+  .field-block { align-self: stretch; }
+}
 .faq-list {
   border-top: var(--rule-hair) solid var(--color-edge);
   details { border-bottom: var(--rule-hair) solid var(--color-rule); }
@@ -328,7 +337,7 @@
 @media (prefers-reduced-motion: reduce) { .js .reveal { opacity: 1; transform: none; } }
 
 // --- Pantallas medianas y chicas ---
-@media (max-width: 60rem) {
+@include tablet {
   .hero { min-height: 0; padding-block: var(--space-xl) var(--space-2xl); }
   .hero-inner { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); }
   .how-heading, .price-section .section-intro { grid-template-columns: minmax(0, 1fr); }

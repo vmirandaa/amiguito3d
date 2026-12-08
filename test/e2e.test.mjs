@@ -100,10 +100,12 @@ test('flujo completo: vista previa, reserva, seguimiento y panel', { timeout: 60
       });
     };
 
-    assert.deepEqual(await (await fetch(base + '/api/health')).json(), { ready: true });
-    // Dos pases: uno para la vista previa y otro para el caso sin créditos. No valen en sus primeros 4 segundos.
+    assert.deepEqual(await (await fetch(base + '/api/health')).json(), { ok: true, ready: true, writable: true });
+    // Tres pases: la vista previa que se reserva, una segunda (para el conteo del panel) y el caso sin créditos.
+    // No valen en sus primeros 4 segundos.
     const passes = [];
-    for (let i = 0; i < 2; i += 1) passes.push((await (await fetch(base + '/api/pass')).json()).pass);
+    // Tres más: el segundo "sin créditos", la clave mala y el formulario de contacto.
+    for (let i = 0; i < 6; i += 1) passes.push((await (await fetch(base + '/api/pass')).json()).pass);
     const passIssued = Date.now();
 
     // Casos negativos que no necesitan pase, mientras se cumplen los 4 segundos.
@@ -135,6 +137,7 @@ test('flujo completo: vista previa, reserva, seguimiento y panel', { timeout: 60
         .toString(),
       'glTF'
     );
+    assert.equal((await generate(passes[2])).status, 202, 'segunda vista previa');
 
     // Reserva: cantidad 11 se rechaza; la válida da un código.
     const order = {
@@ -147,7 +150,10 @@ test('flujo completo: vista previa, reserva, seguimiento y panel', { timeout: 60
       baseName: 'Toby',
       quantity: 2,
       name: 'Cliente Prueba',
-      email: 'cliente@example.test'
+      email: 'cliente@example.test',
+      gift: true,
+      giftTo: 'Abuela Rosa',
+      giftMessage: 'Con cariño'
     };
     assert.equal((await json('/api/order', { ...order, quantity: 11 })).status, 400, 'cantidad 11');
     const reserved = await json('/api/order', order);
@@ -179,6 +185,58 @@ test('flujo completo: vista previa, reserva, seguimiento y panel', { timeout: 60
     const after = await (await json('/api/tracking', { code, email: 'cliente@example.test' })).json();
     assert.equal(after.status, 'pagada');
     assert.ok(after.statusUpdatedAt);
+    assert.deepEqual([after.gift, after.giftTo, after.giftMessage], [true, 'Abuela Rosa', 'Con cariño']);
+
+    // Rutas nuevas del panel: sin sesión 401, reserva inexistente 404, cuerpo enorme rechazado.
+    const routes = ['shipping', 'notes'];
+    for (const route of routes) {
+      assert.equal((await json('/api/admin/orders/' + code + '/' + route, {})).status, 401, route + ' sin sesión');
+      const missing = await json('/api/admin/orders/F-00000000/' + route, { notes: 'x', carrier: 'x' }, { cookie });
+      assert.equal(missing.status, 404, route + ' inexistente');
+      const huge = await json('/api/admin/orders/' + code + '/' + route, { notes: 'x'.repeat(20_000) }, { cookie });
+      assert.equal(huge.status, 400, route + ' enorme');
+    }
+    assert.equal((await json('/api/admin/orders/f-bad/notes', { notes: 'x' }, { cookie })).status, 404, 'código mal');
+
+    // Envío, nota interna e historial: el seguimiento muestra el envío y las fechas, nunca la nota.
+    assert.equal((await json('/api/admin/orders/' + code + '/status', { status: 'enviada' }, { cookie })).status, 200);
+    const shipping = await json(
+      '/api/admin/orders/' + code + '/shipping',
+      { carrier: 'Starken', number: 'ST-998877' },
+      { cookie }
+    );
+    assert.equal(shipping.status, 200);
+    const note = await json(
+      '/api/admin/orders/' + code + '/notes',
+      { notes: 'NOTA-INTERNA ' + 'á'.repeat(990) },
+      { cookie }
+    );
+    assert.equal(note.status, 200);
+    assert.equal((await note.json()).notes.length, 1000);
+    // Repetir el mismo estado no agrega otra entrada al historial.
+    await json('/api/admin/orders/' + code + '/status', { status: 'enviada' }, { cookie });
+    const trackedRaw = await (await json('/api/tracking', { code, email: 'cliente@example.test' })).text();
+    assert.doesNotMatch(trackedRaw, /NOTA-INTERNA|internalNotes/);
+    const shipped = JSON.parse(trackedRaw);
+    assert.deepEqual(shipped.shipping, { carrier: 'Starken', number: 'ST-998877' });
+    assert.deepEqual(
+      shipped.history.map((entry) => entry.status),
+      ['pagada', 'enviada']
+    );
+    const panel = await (await fetch(base + '/api/admin/orders', { headers: { cookie } })).json();
+    const inPanel = panel.orders.find((item) => item.code === code);
+    assert.match(inPanel.internalNotes, /^NOTA-INTERNA/);
+    assert.equal(inPanel.giftTo, 'Abuela Rosa');
+
+    // Vistas previas del mes: las dos que empezaron, sin IP ni datos personales en el registro.
+    assert.equal(panel.previews.month, 2);
+    assert.ok([20, 30].includes(panel.previews.creditsEach));
+    const now = new Date();
+    const logName =
+      'vistas-previas-' + now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '.jsonl';
+    const previewLog = fs.readFileSync(path.join(ordersDir, logName), 'utf8').trim().split('\n');
+    assert.equal(previewLog.length, 2);
+    for (const line of previewLog) assert.deepEqual(Object.keys(JSON.parse(line)).sort(), ['at', 'mode']);
 
     // Sin créditos en Tripo: 502 con un mensaje para el cliente, sin códigos ni nombres técnicos.
     fake.forceKey = 'sin-creditos';
@@ -189,6 +247,33 @@ test('flujo completo: vista previa, reserva, seguimiento y panel', { timeout: 60
     assert.equal(error, 'La vista previa no está disponible en este momento. Escríbenos y te ayudamos.');
     assert.doesNotMatch(error, /tripo|2010|credit|crédito/i);
     assert.match(log, /SIN CRÉDITOS/, 'el motivo técnico queda en la consola');
+
+    // Aviso al taller: uno por tipo cada 6 horas. Un segundo "sin créditos" no arma otro; "clave mala" sí arma el suyo.
+    // (Sin SMTP, el aviso se anota en la consola en vez de enviarse.)
+    fake.forceKey = 'sin-creditos';
+    assert.equal((await generate(passes[3])).status, 502);
+    fake.forceKey = 'clave-mala';
+    const badKey = await generate(passes[4]);
+    fake.forceKey = '';
+    assert.equal(badKey.status, 502);
+    assert.equal((await badKey.json()).error, error);
+    await sleep(100);
+    assert.equal(log.match(/Aviso al taller \(sin-creditos\)/g)?.length, 1, 'un solo aviso por falta de créditos');
+    assert.equal(log.match(/Aviso al taller \(clave-invalida\)/g)?.length, 1, 'un aviso por clave inválida');
+
+    // Contacto: se guarda, el panel lo lista con sesión y sin sesión responde 401.
+    const contact = await fetch(base + '/api/contact', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-forma-pass': passes[5] },
+      body: JSON.stringify({ name: 'Rosa', email: 'rosa@example.test', message: '¿Hacen dos gatos juntos?' })
+    });
+    assert.equal(contact.status, 201);
+    assert.equal((await fetch(base + '/api/admin/contact')).status, 401);
+    const inbox = await (await fetch(base + '/api/admin/contact', { headers: { cookie } })).json();
+    assert.deepEqual(
+      inbox.contacts.map((item) => [item.name, item.email, item.message]),
+      [['Rosa', 'rosa@example.test', '¿Hacen dos gatos juntos?']]
+    );
   } finally {
     await stopAll();
   }

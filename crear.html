@@ -20,15 +20,11 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="La foto de una mascota y su figura 3D en blanco">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600&family=Fraunces:opsz,wght@9..144,500&family=Manrope:wght@800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/main.css">
-  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.4.0/model-viewer.min.js"></script>
 </head>
 <body id="top" class="studio-page">
   <!-- Aplica el modo oscuro antes de dibujar la página, para que no se vea un destello claro al abrirla (js/main.js lo mantiene después). -->
-  <script>(function () { document.documentElement.classList.add('js'); var saved = null; try { saved = localStorage.getItem('forma-theme'); } catch (e) {} if (saved === 'dark' || (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)) { document.documentElement.dataset.mode = 'dark'; var meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = '#171b18'; } })();</script>
+  <script src="js/theme-boot.js"></script>
   <header class="header">
     <div class="container header-inner">
       <a class="wordmark" href="index.html" aria-label="FORMA, inicio"><span class="brand-symbol" aria-hidden="true">F</span>FORMA<span class="wordmark-dot">.</span></a>
@@ -55,6 +51,11 @@
         <button class="studio-tab active" id="tab-prepare" type="button" role="tab" aria-selected="true" aria-controls="panel-prepare" tabindex="0"><span>1</span><span><strong>Sus fotos</strong><small>Sube fotos de tu mascota</small></span></button>
         <button class="studio-tab" id="tab-view" type="button" role="tab" aria-selected="false" aria-controls="panel-view" tabindex="-1"><span>2</span><span><strong>Su figura</strong><small>Revísala y elige el tamaño</small></span></button>
       </nav>
+      <!-- Fuera de las pestañas: se ve aunque el borrador abra directo en "Su figura". -->
+      <div class="more-angles nudge draft-notice" id="draft-notice" hidden>
+        <p id="draft-text" role="status"></p>
+        <button class="button button-light" id="draft-reset" type="button">Empezar de cero</button>
+      </div>
     </div>
     <section class="studio-workspace" aria-label="Creador de figuras">
       <div class="container">
@@ -122,7 +123,7 @@
                 </ul>
               </div>
               <div class="studio-action">
-                <label class="consent-row"><input id="consent" type="checkbox" required><span>Acepto que las fotos se envíen a un servicio externo de modelado 3D para crear la vista previa.</span></label>
+                <label class="consent-row"><input id="consent" type="checkbox" required><span>Acepto que las fotos se envíen a un servicio externo de modelado 3D para crear la vista previa (<a href="privacidad.html" target="_blank" rel="noopener">cómo cuidamos tus fotos</a>).</span></label>
                 <button class="button button-dark generate-model" id="generate-model" type="submit" disabled>Ver su figura en 3D</button>
                 <p class="generate-hint" id="generate-hint"></p>
                 <div class="generation-state" id="generation-state" role="status" aria-live="polite"></div>
@@ -182,9 +183,22 @@
                 </div>
                 <div class="field-block">
                   <label for="order-notes">Comentarios <span>(opcional)</span></label>
-                  <textarea id="order-notes" maxlength="400" rows="2" placeholder="Ej.: es un regalo, la necesito antes del 20."></textarea>
+                  <textarea id="order-notes" maxlength="400" rows="2" placeholder="Ej.: la necesito antes del 20."></textarea>
+                </div>
+                <label class="consent-row"><input id="order-gift" type="checkbox" aria-controls="gift-fields" aria-expanded="false"><span>Es un regalo</span></label>
+                <div class="gift-fields" id="gift-fields" hidden>
+                  <div class="field-block">
+                    <label for="gift-to">Para quién <span>(opcional)</span></label>
+                    <input id="gift-to" type="text" maxlength="80" autocomplete="off" placeholder="Ej.: mi hermana Javiera">
+                  </div>
+                  <div class="field-block">
+                    <label for="gift-message">Dedicatoria <span>(opcional)</span></label>
+                    <textarea id="gift-message" maxlength="200" rows="2" placeholder="Ej.: ¡Feliz cumpleaños!"></textarea>
+                    <small>No cambia el precio. La dirección de entrega la coordinamos por correo.</small>
+                  </div>
                 </div>
                 <button class="button button-dark order-submit" id="order-submit" type="submit" disabled>Reservar mi figura</button>
+                <p class="privacy-message">Al reservar aceptas los <a href="terminos.html" target="_blank" rel="noopener">términos</a> y la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</p>
                 <p class="order-status" id="order-status" role="status" aria-live="polite">Primero genera la vista previa de tu mascota.</p>
               </form>
             </aside>
@@ -202,6 +216,8 @@
       <nav class="footer-links" aria-label="Pie de página">
         <a href="index.html">Inicio</a>
         <a href="ingresar.html">Mi pedido</a>
+        <a href="terminos.html">Términos</a>
+        <a href="privacidad.html">Privacidad</a>
         <a href="mailto:hola@forma3d.cl">hola@forma3d.cl</a>
         <a href="#top">Volver arriba</a>
       </nav>

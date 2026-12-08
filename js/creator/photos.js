@@ -1,7 +1,8 @@
 // Fotos de la mascota: una sola en "Foto suelta" o una por recuadro en "Por ángulos", y su preparación.
 import { el } from '../dom.js';
-import { MAX_PHOTO_MB, MAX_PHOTO_BYTES, PHOTO_TYPES } from '../rules.js';
-import { selectedFiles, state, showState, notifyChange } from './shared.js';
+import { MAX_PHOTO_MB, MAX_PHOTO_BYTES, PHOTO_TYPES, ANGLE_LABELS } from '../rules.js';
+import { measurePhoto, photoWarnings, CHECK_SIDE } from '../photo-check.js';
+import { selectedFiles, state, showState, notifyChange, joinList } from './shared.js';
 
 const imageInput = document.querySelector('#reference-images');
 const uploadZone = document.querySelector('#upload-zone');
@@ -12,11 +13,11 @@ const angleSlots = document.querySelector('#angle-slots');
 
 // Subida por ángulos: cuatro recuadros (frente, costados y espalda), una foto en cada uno.
 const ANGLE_SLOTS = [
-  { label: 'Front', name: 'Frente', icon: '◉' },
-  { label: 'Left', name: 'Costado izquierdo', icon: '◐' },
-  { label: 'Right', name: 'Costado derecho', icon: '◑' },
-  { label: 'Back', name: 'Espalda', icon: '○' }
-];
+  { label: 'Front', icon: '◉' },
+  { label: 'Left', icon: '◐' },
+  { label: 'Right', icon: '◑' },
+  { label: 'Back', icon: '○' }
+].map((slot) => ({ ...slot, name: ANGLE_LABELS[slot.label] }));
 let uploadMode = 'free';
 
 // Las fotos se achican en el navegador antes de enviarlas: suben más rápido con datos móviles
@@ -47,18 +48,37 @@ function removeFile(entry) {
     selectedFiles.length ? 'success' : ''
   );
 }
+// Luz y nitidez, medidas sobre una copia chica (unos 256 px): basta para notar una foto oscura o movida.
+function checkPhoto(bitmap) {
+  try {
+    const scale = Math.min(1, CHECK_SIDE / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(3, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(3, Math.round(bitmap.height * scale));
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    // Fondo blanco como al enviarla: sin él, lo transparente de una foto recortada se mide como negro.
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+    return photoWarnings(measurePhoto(data, canvas.width, canvas.height));
+  } catch {
+    return [];
+  }
+}
 async function preparePhoto(file) {
   let bitmap;
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
   } catch {
-    return { file, small: false };
+    return { file, small: false, warnings: [] };
   }
   const longest = Math.max(bitmap.width, bitmap.height);
   const small = longest < PHOTO_MIN_SIDE;
+  const warnings = checkPhoto(bitmap);
   if (file.type !== 'image/webp' && longest <= PHOTO_MAX_SIDE && file.size <= PHOTO_SEND_BYTES) {
     bitmap.close();
-    return { file, small };
+    return { file, small, warnings };
   }
   const scale = Math.min(1, PHOTO_MAX_SIDE / longest);
   const canvas = document.createElement('canvas');
@@ -70,20 +90,24 @@ async function preparePhoto(file) {
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
-  if (!blob) return { file, small };
+  if (!blob) return { file, small, warnings };
   const name = file.name.replace(/\.[^.]+$/, '') + '.jpg';
-  return { file: new File([blob], name, { type: 'image/jpeg', lastModified: file.lastModified }), small };
+  return { file: new File([blob], name, { type: 'image/jpeg', lastModified: file.lastModified }), small, warnings };
+}
+// Una foto rechazada no toca las que ya estaban: el mensaje lo dice, para que no parezca que se perdieron.
+function rejectPhoto(message) {
+  showState(message + (selectedFiles.length ? ' Seguimos con las fotos que ya subiste.' : ''));
 }
 // La foto va al recuadro `label` (Front, Left, Right o Back) y reemplaza la que hubiera.
 // En "Foto suelta" siempre es Front: una foto nueva reemplaza a la anterior.
 async function addPhoto(file, label) {
   if (!file) return;
-  if (!PHOTO_TYPES.includes(file.type)) return showState('Solo se aceptan fotos JPG, PNG o WEBP.');
+  if (!PHOTO_TYPES.includes(file.type)) return rejectPhoto('Solo se aceptan fotos JPG, PNG o WEBP.');
   if (file.size > ORIGINAL_MAX_MB * 1024 * 1024)
-    return showState('Cada foto debe pesar ' + ORIGINAL_MAX_MB + ' MB o menos.');
+    return rejectPhoto('Cada foto debe pesar ' + ORIGINAL_MAX_MB + ' MB o menos.');
   const key = file.name + ':' + file.size;
   if (selectedFiles.some((entry) => entry.sourceKey === key && entry.label !== label))
-    return showState('Esa foto ya está en otro ángulo.');
+    return rejectPhoto('Esa foto ya está en otro ángulo.');
   state.preparingPhotos += 1;
   showState('Preparando la foto…');
   notifyChange();
@@ -92,7 +116,7 @@ async function addPhoto(file, label) {
   // El servidor no acepta fotos más pesadas; pasa si el navegador no pudo achicarla.
   if (prepared.file.size > MAX_PHOTO_BYTES) {
     notifyChange();
-    return showState('No pudimos achicar esa foto a menos de ' + MAX_PHOTO_MB + ' MB. Prueba con otra.');
+    return rejectPhoto('No pudimos achicar esa foto a menos de ' + MAX_PHOTO_MB + ' MB. Prueba con otra.');
   }
   const previous = selectedFiles.findIndex((entry) => entry.label === label);
   if (previous >= 0) {
@@ -103,9 +127,44 @@ async function addPhoto(file, label) {
   renderFiles();
   notifyChange();
   if (state.preparingPhotos) return;
-  if (prepared.small)
-    showState('La foto es muy pequeña (menos de ' + PHOTO_MIN_SIDE + ' px): la figura puede salir con menos detalle.');
+  // Solo avisos: la persona puede seguir con la foto igual.
+  const problems = [
+    ...(prepared.small ? ['es muy pequeña (menos de ' + PHOTO_MIN_SIDE + ' px)'] : []),
+    ...prepared.warnings
+  ];
+  if (problems.length)
+    showState(
+      'La foto ' +
+        joinList(problems) +
+        ': la figura puede salir con menos detalle. Puedes seguir igual o probar con otra.'
+    );
   else showState(filesReadyMessage(), 'success');
+}
+
+// --- Borrador: el modo de subida y las fotos ya preparadas, para guardarlas y recuperarlas ---
+export function currentUploadMode() {
+  return uploadMode;
+}
+export function savedPhotos() {
+  return selectedFiles.map((entry) => ({ file: entry.file, sourceKey: entry.sourceKey, label: entry.label }));
+}
+export function restorePhotos(mode, photos) {
+  // Un borrador dañado o de otra versión no debe trabar el creador: se toma una foto válida por ángulo,
+  // y en "Foto suelta" solo la primera (las que no se ven en pantalla igual se enviarían).
+  const angles = mode === 'angles';
+  const usable = (Array.isArray(photos) ? photos : []).filter(
+    (photo) =>
+      photo?.file instanceof Blob &&
+      PHOTO_TYPES.includes(photo.file.type) &&
+      ANGLE_SLOTS.some((slot) => slot.label === photo.label)
+  );
+  const valid = usable.filter((photo, index) => usable.findIndex((other) => other.label === photo.label) === index);
+  if (!valid.length) return;
+  if (!angles) valid.splice(1);
+  setUploadMode(angles ? 'angles' : 'free');
+  selectedFiles.splice(0, selectedFiles.length, ...valid.map((photo) => ({ ...photo })));
+  renderFiles();
+  notifyChange();
 }
 // Vista previa de la foto (el enlace temporal se libera al volver a dibujar la lista).
 function thumbnail(entry, alt) {
@@ -181,9 +240,11 @@ function renderAngleSlots() {
   moreAngles.textContent =
     count === 0
       ? 'Toca cada recuadro para subir la foto de ese ángulo. Con la de frente basta para empezar.'
-      : count < 4
-        ? 'Cada ángulo que sumes ayuda a que la figura salga más parecida, sobre todo la espalda si se ve la cola.'
-        : 'Tienes los cuatro ángulos: es la mejor base para la figura.';
+      : count === 4
+        ? 'Tienes los cuatro ángulos: es la mejor base para la figura.'
+        : selectedFiles.some((item) => item.label === 'Back')
+          ? 'Cada ángulo que sumes ayuda a que la figura salga más parecida.'
+          : 'Cada ángulo que sumes ayuda a que la figura salga más parecida, sobre todo la espalda si se ve la cola.';
 }
 // Al pasar a ángulos, la foto suelta queda en el recuadro del frente.
 // Al volver a "Foto suelta" queda solo una: la del frente, o la primera si no hay de frente.

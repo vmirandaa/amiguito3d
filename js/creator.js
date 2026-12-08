@@ -4,13 +4,31 @@
 //   wizard.js  el formulario en tres pantallas en celular
 //   waiting.js  pantalla de espera mientras se genera
 //   order.js   tamaño, extras, total y reserva
-import { viewerMaterials } from './viewer.js';
+import { loadViewer, viewerMaterials } from './viewer.js';
 import { requestJson } from './api.js';
-import { form, selectedFiles, state, onChange, showState, tailChoice, tailReady, wait } from './creator/shared.js';
-import { photosToSend } from './creator/photos.js';
+import {
+  form,
+  selectedFiles,
+  state,
+  onChange,
+  showState,
+  tailChoice,
+  missingSteps,
+  joinList,
+  wait
+} from './creator/shared.js';
+import { photosToSend, currentUploadMode, savedPhotos, restorePhotos } from './creator/photos.js';
 import './creator/wizard.js';
 import { startWaiting, stopWaiting, setWaitStep, pollTask } from './creator/waiting.js';
-import { setOrderStatus, syncOrderButtons, previewReady } from './creator/order.js';
+import {
+  setOrderStatus,
+  syncOrderButtons,
+  previewReady,
+  readOrderChoices,
+  applyOrderChoices,
+  orderReady
+} from './creator/order.js';
+import { loadDraft, scheduleSave, clearDraft } from './creator/draft.js';
 
 const tabs = [
   { button: document.querySelector('#tab-prepare'), panel: document.querySelector('#panel-prepare'), name: 'prepare' },
@@ -27,6 +45,15 @@ const modelState = document.querySelector('#model-state');
 const modelStage = document.querySelector('#model-stage');
 const viewerHint = document.querySelector('#viewer-hint');
 const figureTitle = document.querySelector('#figure-title');
+const speciesSelect = document.querySelector('#pet-species');
+const petNotesInput = document.querySelector('#pet-notes');
+const orderForm = document.querySelector('#order-form');
+const draftNotice = document.querySelector('#draft-notice');
+const draftText = document.querySelector('#draft-text');
+// Vista previa que se está generando (aún no lista): se guarda en el borrador para retomarla al recargar.
+let pendingTaskId = null;
+// Mientras se lee el borrador no se guarda nada: se pisaría con el creador todavía vacío.
+let draftLoaded = false;
 
 // --- Pestañas: preparar (fotos y datos) y ver (la figura y la reserva) ---
 function setActiveTab(name, focusButton = false) {
@@ -64,21 +91,17 @@ function setModelState(message, ready) {
 }
 
 // --- Qué falta para generar, y qué botones se habilitan ---
-function missingSteps() {
-  const missing = [];
-  if (state.preparingPhotos) missing.push('esperar a que se preparen las fotos');
-  else if (!selectedFiles.length) missing.push('subir al menos una foto');
-  if (!tailChoice()) missing.push('contarnos si se ve su cola');
-  else if (!tailReady()) missing.push('describir su cola');
-  if (!consentInput.checked) missing.push('aceptar el envío de las fotos');
-  return missing;
-}
 function syncButtons() {
   const missing = missingSteps();
   generateButton.disabled = state.generationBusy || missing.length > 0 || !state.serviceReady;
-  const list = missing.length > 1 ? missing.slice(0, -1).join(', ') + ' y ' + missing[missing.length - 1] : missing[0];
-  generateHint.textContent = state.serviceReady && !state.generationBusy && missing.length ? 'Falta ' + list + '.' : '';
+  // El motivo de un servicio no disponible queda junto al botón: el aviso de arriba lo pisan los de las fotos.
+  generateHint.textContent = state.serviceProblem
+    ? state.serviceProblem
+    : state.serviceReady && !state.generationBusy && missing.length
+      ? 'Falta ' + joinList(missing.map((item) => item.text)) + '.'
+      : '';
   syncOrderButtons();
+  saveDraftSoon();
 }
 onChange(syncButtons);
 consentInput.addEventListener('change', syncButtons);
@@ -96,11 +119,12 @@ async function checkServer() {
     const result = await requestJson('/api/health');
     state.serviceReady = Boolean(result.ready);
     if (!state.serviceReady)
-      showState('La vista previa no está disponible en este momento. Vuelve a intentarlo más tarde.');
+      state.serviceProblem = 'La vista previa no está disponible en este momento. Vuelve a intentarlo más tarde.';
   } catch {
     state.serviceReady = false;
-    showState('No pudimos conectar con el estudio. Recarga la página para intentarlo de nuevo.');
+    state.serviceProblem = 'No pudimos conectar con el estudio. Recarga la página para intentarlo de nuevo.';
   }
+  showState(state.serviceProblem);
   syncButtons();
 }
 checkServer();
@@ -126,93 +150,184 @@ function startGeneration(payload) {
 }
 
 // --- Generación de la vista previa ---
-function waitForViewerLoad(source) {
-  return new Promise((resolve, reject) => {
-    const timeout = window.setTimeout(() => reject(new Error('La figura no se pudo abrir en el visor.')), 90000);
-    viewer.addEventListener(
-      'load',
-      () => {
-        window.clearTimeout(timeout);
-        resolve();
-      },
-      { once: true }
-    );
-    viewer.addEventListener(
-      'error',
-      () => {
-        window.clearTimeout(timeout);
-        reject(new Error('La figura generada no se pudo abrir.'));
-      },
-      { once: true }
-    );
-    viewer.src = source;
-  });
+async function waitForViewerLoad(source) {
+  await loadViewer();
+  // Al terminar (carga, error o plazo) se quitan las dos escuchas: antes quedaba colgada la que no se usó,
+  // y se acumulaban con cada vista previa.
+  const done = new AbortController();
+  let timeout = 0;
+  try {
+    await new Promise((resolve, reject) => {
+      timeout = window.setTimeout(() => reject(new Error('La figura no se pudo abrir en el visor.')), 90000);
+      viewer.addEventListener('load', resolve, { signal: done.signal });
+      viewer.addEventListener('error', () => reject(new Error('La figura generada no se pudo abrir.')), {
+        signal: done.signal
+      });
+      viewer.src = source;
+    });
+  } finally {
+    window.clearTimeout(timeout);
+    done.abort();
+  }
 }
-async function runGeneration() {
-  if (state.generationBusy || !selectedFiles.length) return;
+// Genera una vista previa nueva o, con resume, retoma una que ya existe en el servidor (al recargar con un borrador):
+// así no se genera otra, que costaría créditos. Al retomar, si la vista previa ya no está, no se muestra ningún error.
+async function runGeneration(resume = null) {
+  if (state.generationBusy || (!resume && !selectedFiles.length)) return false;
   state.generationBusy = true;
   syncButtons();
-  startWaiting();
-  showState('');
+  // El visor (1 MB) se pide recién aquí, mientras se espera la figura; el error, si lo hay, lo muestra waitForViewerLoad.
+  loadViewer().catch(() => {});
+  // Si ya estaba lista, se abre directo en el visor, sin pasar por la pantalla de espera.
+  const showWaiting = !resume || !resume.done;
+  if (showWaiting) startWaiting();
+  if (!resume) showState('');
   setModelState('Preparando la figura', false);
-  generateButton.textContent = 'Creando la vista previa…';
+  if (showWaiting) generateButton.textContent = 'Creando la vista previa…';
   const petName = petNameInput.value.trim();
   try {
-    const payload = new FormData();
-    photosToSend().forEach((entry) => {
-      payload.append('images', entry.file, entry.file.name);
-      payload.append('image_label', entry.label);
-    });
-    payload.append('species', document.querySelector('#pet-species').value);
-    payload.append('petName', petName);
-    payload.append('notes', document.querySelector('#pet-notes').value.trim());
-    payload.append('tail', tailChoice());
-    payload.append('tailNotes', tailChoice() === 'not-visible' ? tailNotesInput.value.trim() : '');
-    payload.append('website', document.querySelector('#website').value);
-    if (!previewPass) await refreshPass();
-    let started;
-    try {
-      started = await startGeneration(payload).catch(async (error) => {
-        // Si el pase venció (por ejemplo, el servidor se reinició), se pide uno nuevo y se reintenta una vez.
-        if (error.status !== 403 || error.code !== 'pass') throw error;
-        await refreshPass();
-        await wait(4500);
-        return startGeneration(payload);
-      });
-    } finally {
-      // Cada pase sirve una vez: se pide otro para la siguiente vista previa.
-      refreshPass();
-    }
+    let id = resume?.id;
+    if (!id) id = await uploadPhotos(petName);
+    pendingTaskId = id;
+    saveDraftSoon();
     setModelState('Modelando', false);
     setWaitStep('queue');
-    const completed = await pollTask(started.id);
+    const completed = await pollTask(id);
     if (!completed.modelReady) throw new Error('La figura se generó, pero no se pudo preparar la vista previa.');
     setWaitStep('viewer');
-    await waitForViewerLoad('/api/model/' + encodeURIComponent(started.id) + '?v=' + Date.now());
-    previewReady(started.id, viewerMaterials(viewer));
+    await waitForViewerLoad('/api/model/' + encodeURIComponent(id) + '?v=' + Date.now());
+    previewReady(id, viewerMaterials(viewer));
     modelStage.classList.add('ready');
     viewerHint.hidden = false;
     figureTitle.textContent = petName ? 'La figura de ' + petName : 'Su figura';
     setModelState('Vista previa lista', true);
-    stopWaiting(true);
+    if (showWaiting) stopWaiting(true);
     showState('Listo. Revisa la figura y, si te gusta, elige el tamaño.', 'success');
     setOrderStatus('Revisa el tamaño y completa tus datos para reservar.');
     generateButton.textContent = 'Probar con otras fotos';
     // Con foco: el botón de generar quedó deshabilitado mientras se esperaba y el foco cayó al inicio de la página;
-    // así el teclado y el lector de pantalla siguen en la pestaña nueva.
-    setActiveTab('view', true);
+    // así el teclado y el lector de pantalla siguen en la pestaña nueva. Al recuperar un borrador no se mueve el foco.
+    setActiveTab('view', !resume);
+    return true;
   } catch (error) {
+    // Si falló la conexión y no la vista previa, queda en el borrador: al recargar se retoma sin pagar otra.
+    const recoverable = pendingTaskId && !error.final && error.status !== 404;
+    if (!recoverable) pendingTaskId = null;
     setModelState(state.hasGeneratedModel ? 'Vista previa anterior' : 'Sin figura todavía', state.hasGeneratedModel);
-    stopWaiting(false);
-    showState(error.message || 'Ocurrió un error al crear la vista previa.');
-    generateButton.textContent = 'Intentar de nuevo';
+    if (showWaiting) stopWaiting(false);
+    generateButton.textContent = resume ? 'Ver su figura en 3D' : 'Intentar de nuevo';
+    if (!resume)
+      showState(
+        recoverable
+          ? 'Perdimos la conexión mientras se creaba la figura. Recarga la página para retomarla sin volver a empezar.'
+          : error.message || 'Ocurrió un error al crear la vista previa.'
+      );
+    return false;
   } finally {
     state.generationBusy = false;
     syncButtons();
   }
+}
+// Envía las fotos y devuelve el id de la vista previa que empezó a generarse.
+async function uploadPhotos(petName) {
+  const payload = new FormData();
+  photosToSend().forEach((entry) => {
+    payload.append('images', entry.file, entry.file.name);
+    payload.append('image_label', entry.label);
+  });
+  payload.append('species', speciesSelect.value);
+  payload.append('petName', petName);
+  payload.append('notes', petNotesInput.value.trim());
+  payload.append('tail', tailChoice());
+  payload.append('tailNotes', tailChoice() === 'not-visible' ? tailNotesInput.value.trim() : '');
+  payload.append('website', document.querySelector('#website').value);
+  if (!previewPass) await refreshPass();
+  let started;
+  try {
+    started = await startGeneration(payload).catch(async (error) => {
+      // Si el pase venció (por ejemplo, el servidor se reinició), se pide uno nuevo y se reintenta una vez.
+      if (error.status !== 403 || error.code !== 'pass') throw error;
+      await refreshPass();
+      await wait(4500);
+      return startGeneration(payload);
+    });
+  } finally {
+    // Cada pase sirve una vez: se pide otro para la siguiente vista previa.
+    refreshPass();
+  }
+  return started.id;
 }
 form.addEventListener('submit', (event) => {
   event.preventDefault();
   if (missingSteps().length) return;
   runGeneration();
 });
+
+// --- Borrador: lo avanzado se guarda en este navegador y se recupera al volver ---
+// La casilla de aceptación no se guarda: cada vez se acepta de nuevo el envío de las fotos.
+function collectDraft() {
+  // Sin fotos ni vista previa no hay nada que recuperar.
+  if (!selectedFiles.length && !pendingTaskId && !state.taskId) return null;
+  return {
+    uploadMode: currentUploadMode(),
+    photos: savedPhotos(),
+    petName: petNameInput.value,
+    species: speciesSelect.value,
+    tail: tailChoice(),
+    tailNotes: tailNotesInput.value,
+    petNotes: petNotesInput.value,
+    order: readOrderChoices(),
+    taskId: pendingTaskId || state.taskId
+  };
+}
+function saveDraftSoon() {
+  if (draftLoaded) scheduleSave(collectDraft);
+}
+form.addEventListener('input', saveDraftSoon);
+form.addEventListener('change', saveDraftSoon);
+orderForm.addEventListener('input', saveDraftSoon);
+orderForm.addEventListener('change', saveDraftSoon);
+
+function showDraftNotice(text) {
+  draftText.textContent = text;
+  draftNotice.hidden = false;
+}
+document.querySelector('#draft-reset').addEventListener('click', async () => {
+  if (!window.confirm('Se borrarán las fotos y lo que escribiste. ¿Empezar de cero?')) return;
+  await clearDraft();
+  window.location.reload();
+});
+async function restoreDraft() {
+  const draft = await loadDraft();
+  if (!draft || (!draft.photos?.length && !draft.taskId)) {
+    draftLoaded = true;
+    return;
+  }
+  restorePhotos(draft.uploadMode, draft.photos);
+  petNameInput.value = String(draft.petName || '');
+  if ([...speciesSelect.options].some((option) => option.value === draft.species)) speciesSelect.value = draft.species;
+  const tail = form.querySelector('input[name="tail"][value="' + CSS.escape(String(draft.tail || '')) + '"]');
+  if (tail) tail.checked = true;
+  tailNotesInput.value = String(draft.tailNotes || '');
+  tailDescribe.hidden = tailChoice() !== 'not-visible';
+  petNotesInput.value = String(draft.petNotes || '');
+  await orderReady;
+  applyOrderChoices(draft.order);
+  const restored = 'Recuperamos lo que habías avanzado.';
+  showDraftNotice(draft.taskId ? restored + ' Estamos abriendo su vista previa…' : restored);
+  draftLoaded = true;
+  syncButtons();
+  if (!draft.taskId) return;
+  // Solo se retoma si el servidor todavía la tiene; si se reinició o venció, se sigue sin ella y sin mostrar error.
+  let status = null;
+  try {
+    status = await requestJson('/api/status/' + encodeURIComponent(draft.taskId), { cache: 'no-store' });
+  } catch {
+    /* ya no existe */
+  }
+  const ok =
+    status && status.status !== 'failed' && (await runGeneration({ id: draft.taskId, done: status.status === 'done' }));
+  showDraftNotice(ok ? restored + ' Su vista previa sigue lista.' : restored);
+  if (!ok) saveDraftSoon();
+}
+restoreDraft();

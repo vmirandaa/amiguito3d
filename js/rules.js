@@ -14,6 +14,30 @@ export function formatPrice(value) {
 }
 export const SPECIES_LABELS = { perro: 'Perro', gato: 'Gato', otro: 'Otro animal' };
 
+// Estados de una reserva, en orden, con su nombre para mostrar.
+export const STATE_LABELS = {
+  nueva: 'Nueva',
+  contactada: 'Contactada',
+  pagada: 'Pagada',
+  enviada: 'Enviada',
+  cancelada: 'Cancelada'
+};
+export const ORDER_STATES = Object.keys(STATE_LABELS);
+// Estados que se avisan al cliente por correo. Los demás (nueva, contactada) no: el taller ya le escribe.
+export const STATUS_MAIL = ['pagada', 'enviada', 'cancelada'];
+
+// Ángulos de las fotos en "Por ángulos" (el nombre en inglés es el que entiende el servicio 3D).
+export const ANGLE_LABELS = { Front: 'Frente', Left: 'Costado izquierdo', Right: 'Costado derecho', Back: 'Espalda' };
+
+// La figura en pocas palabras: "2 × 8 cm, pintada".
+export function figureText(order) {
+  return (
+    (Number(order.quantity) > 1 ? order.quantity + ' × ' : '') +
+    order.measure +
+    (order.finish === 'pintada' ? ', pintada' : ', en blanco')
+  );
+}
+
 // Código de reserva: F- y ocho caracteres hexadecimales (F-ABCDEF12).
 export const ORDER_CODE = /^F-[0-9A-F]{8}$/;
 

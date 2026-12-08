@@ -1,5 +1,5 @@
 // Prueba de una reserva completa: precio, archivos copiados y línea guardada. Se corre con: npm test
-import { test, after } from 'node:test';
+import { test, after, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -12,7 +12,16 @@ process.env.ORDERS_DIR = path.join(dir, 'pedidos');
 process.env.PORT = '0';
 // Correos apagados: el .env local no pisa una variable ya definida, y mailConfig lee " " como vacía.
 process.env.SMTP_HOST = ' ';
-const { handleOrder, readOrders, saveOrderState } = await import('../lib/orders.mjs');
+const {
+  handleOrder,
+  handleTracking,
+  readOrders,
+  findOrder,
+  saveOrderState,
+  saveOrderDetails,
+  notifyStatusChange,
+  purgeOldPhotos
+} = await import('../lib/orders.mjs');
 const { tasks } = await import('../lib/previews.mjs');
 after(() => fs.rmSync(dir, { recursive: true, force: true }));
 const catalog = JSON.parse(fs.readFileSync(new URL('../data/catalog.json', import.meta.url), 'utf8'));
@@ -86,7 +95,30 @@ test('una reserva sin vista previa lista o con datos inválidos se rechaza', asy
   assert.equal((await order({ ...valid, taskId: 'no-existe' })).status, 409);
   assert.equal((await order({ ...valid, size: 'XXL' })).status, 400);
   assert.equal((await order({ ...valid, email: 'sin-arroba' })).status, 400);
+  // Un correo con ? o & metía asunto y texto en el enlace mailto: del panel.
+  assert.equal((await order({ ...valid, email: 'a@b.cl?body=hola&subject=x' })).status, 400);
   assert.equal((await order({ ...valid, quantity: 99 })).status, 400);
+});
+
+test('dos envíos casi juntos de la misma vista previa crean una sola reserva', async () => {
+  tasks.set('tarea-doble', { ...tasks.get('tarea'), orderCode: undefined, ordering: false });
+  const before = (await readOrders()).length;
+  const results = await Promise.all([
+    order({ ...valid, taskId: 'tarea-doble' }),
+    order({ ...valid, taskId: 'tarea-doble' })
+  ]);
+  // La segunda espera a la primera y recibe el mismo código, sin error.
+  assert.deepEqual(results.map((result) => result.status).sort(), [200, 201]);
+  const codes = results.map((result) => result.body.code);
+  assert.equal(codes[0], codes[1]);
+  assert.equal((await readOrders()).length, before + 1);
+});
+
+test('findOrder trae una reserva con su estado, igual que readOrders', async () => {
+  const [first] = await readOrders();
+  assert.deepEqual(await findOrder(first.code), first);
+  assert.equal(await findOrder('F-00000000'), null);
+  assert.equal(await findOrder('no es un código'), null);
 });
 
 test('el estado se guarda sin dejar archivos a medio escribir', async () => {
@@ -97,4 +129,205 @@ test('el estado se guarda sin dejar archivos a medio escribir', async () => {
     fs.readdirSync(path.join(dir, 'pedidos')).filter((file) => file.endsWith('.tmp')),
     []
   );
+});
+
+test('el regalo se guarda limpio y recortado, y sin la casilla no se guarda nada', async () => {
+  tasks.set('tarea-regalo', { ...tasks.get('tarea'), orderCode: undefined });
+  const { status, body } = await order({
+    ...valid,
+    taskId: 'tarea-regalo',
+    gift: true,
+    giftTo: '<b>Javi</b>\n' + 'x'.repeat(500),
+    giftMessage: 'Feliz\u0000 cumple ' + 'y'.repeat(400)
+  });
+  assert.equal(status, 201);
+  const saved = (await readOrders()).find((item) => item.code === body.code);
+  assert.equal(saved.gift, true);
+  assert.equal(saved.giftTo.length, 80);
+  assert.ok(saved.giftTo.startsWith('<b>Javi</b> xxx'));
+  assert.equal(saved.giftMessage.length, 200);
+  assert.ok(saved.giftMessage.startsWith('Feliz cumple'));
+
+  tasks.set('tarea-sin-regalo', { ...tasks.get('tarea'), orderCode: undefined });
+  const plain = await order({ ...valid, taskId: 'tarea-sin-regalo', gift: 'true', giftTo: 'Alguien' });
+  const other = (await readOrders()).find((item) => item.code === plain.body.code);
+  assert.equal(other.gift, false);
+  assert.equal(other.giftTo, '');
+});
+
+// Crea una reserva nueva con su propia vista previa (cada vista previa se reserva una sola vez).
+async function newOrder(id) {
+  const taskDir = path.join(dir, 'vista-' + id);
+  fs.mkdirSync(taskDir, { recursive: true });
+  fs.writeFileSync(path.join(taskDir, 'modelo.glb'), 'modelo');
+  fs.writeFileSync(path.join(taskDir, 'foto-1.jpg'), 'foto');
+  tasks.set(id, {
+    ...tasks.get('tarea'),
+    photoDir: taskDir,
+    modelPath: path.join(taskDir, 'modelo.glb'),
+    orderCode: undefined
+  });
+  const { body } = await order({ ...valid, taskId: id });
+  return body.code;
+}
+const statesFile = () => path.join(dir, 'pedidos', 'estados.json');
+const readStates = () => JSON.parse(fs.readFileSync(statesFile(), 'utf8'));
+
+test('cada cambio de estado queda en el historial; repetir el mismo no cambia nada', async () => {
+  const code = await newOrder('historial');
+  assert.deepEqual(await saveOrderState(code, 'pagada'), { changed: true, previous: 'nueva' });
+  const first = readStates()[code];
+  assert.deepEqual(await saveOrderState(code, 'pagada'), { changed: false, previous: 'pagada' });
+  assert.deepEqual(readStates()[code], first);
+  await saveOrderState(code, 'enviada');
+  await saveOrderDetails(code, { shipping: { carrier: 'Starken', number: '123' }, notes: 'nota' });
+  await saveOrderState(code, 'cancelada');
+  const saved = readStates()[code];
+  assert.deepEqual(
+    saved.history.map((entry) => entry.status),
+    ['pagada', 'enviada', 'cancelada']
+  );
+  assert.deepEqual(saved.shipping, { carrier: 'Starken', number: '123' });
+  assert.equal(saved.notes, 'nota');
+  assert.equal(saved.updatedAt, saved.history.at(-1).at);
+  const listed = (await readOrders()).find((item) => item.code === code);
+  assert.equal(listed.internalNotes, 'nota');
+  assert.equal(listed.statusUpdatedAt, saved.updatedAt);
+});
+
+test('una reserva antigua sin historial ni envío se lee igual', async () => {
+  const code = await newOrder('antigua');
+  const states = readStates();
+  states[code] = { status: 'contactada', updatedAt: '2026-01-02T10:00:00.000Z' };
+  fs.writeFileSync(statesFile(), JSON.stringify(states));
+  const listed = (await readOrders()).find((item) => item.code === code);
+  assert.equal(listed.status, 'contactada');
+  assert.deepEqual(listed.history, []);
+  assert.equal(listed.shipping, null);
+  assert.equal(listed.internalNotes, '');
+});
+
+test('el aviso al cliente sale solo si el estado cambió a pagada, enviada o cancelada', () => {
+  let calls = 0;
+  const send = async () => {
+    calls += 1;
+    return { configured: false };
+  };
+  const someOrder = { code: 'F-00000001' };
+  assert.equal(notifyStatusChange(someOrder, 'pagada', { changed: true }, send), true);
+  assert.equal(notifyStatusChange(someOrder, 'pagada', { changed: false }, send), false);
+  assert.equal(notifyStatusChange(someOrder, 'contactada', { changed: true }, send), false);
+  assert.equal(notifyStatusChange(someOrder, 'enviada', { changed: true }, send), true);
+  assert.equal(notifyStatusChange(someOrder, 'cancelada', { changed: true }, send), true);
+  assert.equal(calls, 3);
+});
+
+test('las fotos de reservas canceladas o enviadas se borran pasado el plazo; el modelo y los datos quedan', async () => {
+  const daysAgo = (days) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+  const cases = {
+    cancelada31: ['cancelada', 31],
+    cancelada29: ['cancelada', 29],
+    enviada91: ['enviada', 91],
+    enviada89: ['enviada', 89]
+  };
+  const codes = {};
+  for (const [id, [status, age]] of Object.entries(cases)) {
+    codes[id] = await newOrder('retencion-' + id);
+    await saveOrderState(codes[id], status);
+    const states = readStates();
+    states[codes[id]].updatedAt = daysAgo(age);
+    fs.writeFileSync(statesFile(), JSON.stringify(states));
+  }
+  const photo = (id) => path.join(dir, 'pedidos', codes[id] + '-foto-1.jpg');
+
+  // Con los plazos en 0 no se borra nada.
+  process.env.PHOTO_RETENTION_CANCELLED_DAYS = '0';
+  process.env.PHOTO_RETENTION_SHIPPED_DAYS = '0';
+  assert.deepEqual(await purgeOldPhotos(), []);
+  assert.ok(fs.existsSync(photo('cancelada31')));
+
+  delete process.env.PHOTO_RETENTION_CANCELLED_DAYS;
+  delete process.env.PHOTO_RETENTION_SHIPPED_DAYS;
+  const purged = (await purgeOldPhotos()).map((item) => item.code).sort();
+  assert.deepEqual(purged, [codes.cancelada31, codes.enviada91].sort());
+  assert.ok(!fs.existsSync(photo('cancelada31')));
+  assert.ok(!fs.existsSync(photo('enviada91')));
+  assert.ok(fs.existsSync(photo('cancelada29')));
+  assert.ok(fs.existsSync(photo('enviada89')));
+  const listed = (await readOrders()).find((item) => item.code === codes.cancelada31);
+  assert.deepEqual(listed.photos, []);
+  assert.ok(listed.photosDeletedAt);
+  assert.equal(listed.hasModel, true);
+  assert.equal(listed.name, 'Ana');
+  // Una segunda pasada no vuelve a borrar ni a anotar nada.
+  assert.deepEqual(await purgeOldPhotos(), []);
+});
+
+test('si estados.json está dañado, un cambio no lo reemplaza (se perderían los estados de todas las reservas)', async () => {
+  const code = await newOrder('estados-danados');
+  await saveOrderState(code, 'pagada');
+  const good = fs.readFileSync(statesFile(), 'utf8');
+  const damaged = good.slice(0, -5); // por ejemplo, editado a mano y guardado a medias
+  fs.writeFileSync(statesFile(), damaged);
+  await assert.rejects(saveOrderState(code, 'enviada'));
+  await assert.rejects(saveOrderDetails(code, { notes: 'x' }));
+  assert.equal(fs.readFileSync(statesFile(), 'utf8'), damaged, 'el archivo queda como estaba, para repararlo');
+  fs.writeFileSync(statesFile(), good);
+  // Arreglado el archivo, se sigue guardando normal.
+  assert.equal((await saveOrderState(code, 'enviada')).changed, true);
+});
+
+// Llama a handleTracking con el cuerpo tal cual (texto) y devuelve { status, body }.
+function track(text) {
+  const request = Readable.from([Buffer.from(text)]);
+  request.headers = {};
+  request.socket = { remoteAddress: 'seguimiento-' + Math.random() };
+  return new Promise((resolve) => {
+    handleTracking(request, {
+      writeHead(status) {
+        this.status = status;
+      },
+      end(body) {
+        resolve({ status: this.status, body: JSON.parse(body) });
+      }
+    });
+  });
+}
+test('el seguimiento con JSON dañado, vacío o que no es un objeto responde 400; con datos que no calzan, 404', async () => {
+  for (const text of ['{dañado', '', 'null', '"F-00000001"']) assert.equal((await track(text)).status, 400, text);
+  const code = await newOrder('seguimiento');
+  assert.equal((await track(JSON.stringify({ code, email: 'otro@prueba.test' }))).status, 404);
+  const found = await track(JSON.stringify({ code, email: 'ANA@prueba.test ' }));
+  assert.equal(found.status, 200);
+  assert.equal(found.body.code, code);
+  assert.equal(found.body.email, undefined, 'el correo no sale en el seguimiento');
+});
+
+test('si el panel reactiva una reserva mientras la retención la revisa, sus fotos no se borran', async () => {
+  const code = await newOrder('retencion-carrera');
+  await saveOrderState(code, 'cancelada');
+  const states = readStates();
+  states[code].updatedAt = new Date(Date.now() - 40 * 24 * 60 * 60 * 1000).toISOString();
+  fs.writeFileSync(statesFile(), JSON.stringify(states));
+  // Justo después de que la retención lee los estados (la ve cancelada hace 40 días), el panel la pasa a "nueva".
+  const realRead = fs.promises.readFile;
+  let reactivated = null;
+  const spy = mock.method(fs.promises, 'readFile', async (...args) => {
+    const result = await realRead.apply(fs.promises, args);
+    if (!reactivated && args[0] === statesFile()) reactivated = saveOrderState(code, 'nueva');
+    return result;
+  });
+  let purged;
+  try {
+    purged = await purgeOldPhotos();
+  } finally {
+    spy.mock.restore();
+  }
+  await reactivated;
+  assert.ok(!purged.some((item) => item.code === code));
+  assert.ok(fs.existsSync(path.join(dir, 'pedidos', code + '-foto-1.jpg')));
+  const listed = await findOrder(code);
+  assert.equal(listed.status, 'nueva');
+  assert.equal(listed.photosDeletedAt, null);
+  assert.equal(listed.photos.length, 1);
 });

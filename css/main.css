@@ -13,6 +13,30 @@
 /* Hallmark · dropped pet-shape · gate 80 names the drawn pet; the size comparator now shows the real figure's silhouette */
 /* Hallmark · 404 verified by hand: its dynamic base cannot be linted from disk and the server answers it with HTTP 404 */
 /* Hallmark · finish-review: subagent · verdict fix · 8 findings, 8 resolved (poster fallback, accent fill on selected segments, one counter on phones, real figure silhouette, echo cut, price box stretched, account card full width, light mode and admin at 375 checked) */
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("../assets/fonts/dm-sans-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Fraunces";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../assets/fonts/fraunces-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("../assets/fonts/manrope-latin-800.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 :root {
   color-scheme: light;
   --space-3xs: 2px;
@@ -809,6 +833,15 @@ legend {
   transform: translateY(1px);
 }
 
+.hp-field {
+  position: absolute;
+  left: -10000px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
 .consent-row {
   display: flex;
   gap: var(--space-sm);
@@ -1197,8 +1230,8 @@ legend {
   white-space: nowrap;
 }
 .size-card .size-tag {
-  grid-area: nombre;
-  justify-self: end;
+  display: inline-block;
+  margin-left: var(--space-xs);
   font-size: var(--text-sm);
   color: var(--color-accent);
   font-weight: 600;
@@ -1368,6 +1401,17 @@ legend {
 .faq-intro p {
   color: var(--color-ink-2);
   max-width: 32ch;
+}
+
+.contact-form {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-md);
+}
+.contact-form .field-block {
+  align-self: stretch;
 }
 
 .faq-list {
@@ -1942,15 +1986,6 @@ legend {
   transform: translateY(1px);
 }
 
-.hp-field {
-  position: absolute;
-  left: -10000px;
-  top: auto;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-}
-
 .generation-progress {
   display: flex;
   flex-direction: column;
@@ -2205,6 +2240,27 @@ legend {
   font-size: var(--text-sm);
 }
 
+.draft-notice {
+  margin-top: var(--space-md);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+.draft-notice[hidden] {
+  display: none;
+}
+
+.gift-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+.gift-fields[hidden] {
+  display: none;
+}
+
 .finish-note {
   grid-column: 1/-1;
   font-size: var(--text-sm);
@@ -2439,10 +2495,6 @@ legend {
 }
 .wizard-hint:empty {
   display: none;
-}
-
-.wizard-nav [hidden] {
-  display: none !important;
 }
 
 @media (max-width: 60rem) {
@@ -2855,6 +2907,13 @@ legend {
   gap: var(--space-md);
 }
 
+.admin-heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-xs);
+}
+
 .admin-message {
   font-size: var(--text-sm);
   color: var(--color-ink-2);
@@ -2887,9 +2946,12 @@ legend {
   padding: var(--space-lg);
   border-left: var(--rule-hair) solid var(--color-rule);
 }
-.admin-stat:first-child {
+.admin-stat:nth-child(3n+1) {
   border-left: 0;
   padding-left: 0;
+}
+.admin-stat:nth-child(n+4) {
+  border-top: var(--rule-hair) solid var(--color-rule);
 }
 .admin-stat span {
   font-size: var(--text-sm);
@@ -2992,6 +3054,10 @@ legend {
   color: var(--color-ink-2);
 }
 
+.contact-text dd {
+  white-space: pre-line;
+}
+
 .order-card {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 13rem);
@@ -3079,6 +3145,16 @@ legend {
 }
 .order-card[data-status=cancelada] select {
   border-left-color: var(--color-st-cancelada);
+}
+
+.order-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-sm);
+}
+.order-edit .field-block {
+  flex: 1 1 14rem;
 }
 
 .photo-strip {
@@ -3314,17 +3390,29 @@ legend {
 }
 @media (max-width: 700px) {
   .admin-stats {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .admin-stat {
+    padding: var(--space-sm);
     border-left: 0;
-    border-top: var(--rule-hair) solid var(--color-rule);
-    padding-inline: 0;
   }
-  .admin-stat:first-child {
+  .admin-stat:nth-child(n) {
     border-top: 0;
   }
+  .admin-stat:nth-child(odd) {
+    padding-left: 0;
+  }
+  .admin-stat:nth-child(even) {
+    padding-left: var(--space-sm);
+  }
+  .admin-stat:nth-child(n+3) {
+    border-top: var(--rule-hair) solid var(--color-rule);
+  }
+  .admin-stat strong {
+    font-size: var(--text-xl);
+  }
   .admin-heading {
+    flex-wrap: wrap;
     align-items: center;
   }
   .order-card {

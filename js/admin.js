@@ -1,7 +1,8 @@
-import { formatPrice, SPECIES_LABELS } from './rules.js';
+import { formatPrice, figureText, SPECIES_LABELS, STATE_LABELS, STATUS_MAIL, ANGLE_LABELS } from './rules.js';
 import { request, requestJson } from './api.js';
-import { viewerMaterials, paintMaterials } from './viewer.js';
+import { loadViewer, viewerMaterials, paintMaterials } from './viewer.js';
 import { el } from './dom.js';
+import { toCsv } from './csv.js';
 
 const loginBox = document.querySelector('#admin-login');
 const loginMessage = document.querySelector('#login-message');
@@ -14,16 +15,12 @@ const countLine = document.querySelector('#admin-count');
 let allOrders = [];
 let allStates = [];
 let currentFilter = 'todas';
+// Vistas previas del mes y créditos por cada una, que manda el servidor junto con las reservas.
+let previewStats = null;
+const csvButton = document.querySelector('#admin-csv');
 const ordersBox = document.querySelector('#admin-orders');
 const logoutButton = document.querySelector('#admin-logout');
 const refreshButton = document.querySelector('#admin-refresh');
-const STATE_LABELS = {
-  nueva: 'Nueva',
-  contactada: 'Contactada',
-  pagada: 'Pagada',
-  enviada: 'Enviada',
-  cancelada: 'Cancelada'
-};
 const modelDialog = document.querySelector('#model-dialog');
 const modelTitle = document.querySelector('#model-dialog-title');
 const modelStatus = document.querySelector('#model-dialog-status');
@@ -31,7 +28,6 @@ const adminViewer = document.querySelector('#admin-viewer');
 const viewWhite = document.querySelector('#view-white');
 const viewColor = document.querySelector('#view-color');
 const viewDownload = document.querySelector('#view-download');
-const modelBlobs = new Map();
 let openCode = '';
 let openUrl = '';
 let openMaterials = [];
@@ -41,19 +37,6 @@ const photoTitle = document.querySelector('#photo-dialog-title');
 const photoImage = document.querySelector('#photo-image');
 const photoPrev = document.querySelector('#photo-prev');
 const photoNext = document.querySelector('#photo-next');
-const photoUrls = new Map();
-const ANGLE_LABELS = {
-  Front: 'Frente',
-  'Front-Left': 'Frente izquierda',
-  'Front-Right': 'Frente derecha',
-  Back: 'Espalda',
-  'Back-Left': 'Espalda izquierda',
-  'Back-Right': 'Espalda derecha',
-  Left: 'Costado izquierdo',
-  Right: 'Costado derecho',
-  Up: 'Desde arriba',
-  Down: 'Desde abajo'
-};
 let photoOrder = null;
 let photoIndex = 0;
 
@@ -63,7 +46,12 @@ function setMessage(box, text, isError) {
 }
 // Se agrega a cada llamada del panel: si la sesión venció (401), se limpia lo cargado. El mensaje lo manda el servidor.
 function endSessionOn401(error) {
-  if (error.status === 401) clearBoard();
+  if (error.status === 401) {
+    keepDrafts();
+    clearBoard();
+    // El mensaje del tablero se oculta con él: el aviso va al ingreso, que es lo que queda a la vista.
+    setMessage(loginMessage, 'Tu sesión venció. Ingresa de nuevo.', true);
+  }
   throw error;
 }
 function showBoard(visible) {
@@ -71,12 +59,31 @@ function showBoard(visible) {
   loginBox.hidden = visible;
   logoutButton.hidden = !visible;
 }
+// Lo escrito sin guardar (notas, envío) sobrevive al reingreso: volver a ingresar pasa por ingresar.html y la página
+// se carga de nuevo. Queda solo en esta pestaña (sessionStorage) y loadOrders lo devuelve a su reserva.
+const DRAFTS_KEY = 'forma-panel-sin-guardar';
+function keepDrafts() {
+  const drafts = allOrders
+    .filter((order) => order.draftNotes !== undefined || order.draftShipping)
+    .map((order) => [order.code, { draftNotes: order.draftNotes, draftShipping: order.draftShipping }]);
+  try {
+    if (drafts.length) sessionStorage.setItem(DRAFTS_KEY, JSON.stringify(Object.fromEntries(drafts)));
+  } catch {
+    /* almacenamiento bloqueado: se pierde como antes */
+  }
+}
+function takeDrafts() {
+  try {
+    const drafts = JSON.parse(sessionStorage.getItem(DRAFTS_KEY)) || {};
+    sessionStorage.removeItem(DRAFTS_KEY);
+    return drafts;
+  } catch {
+    return {};
+  }
+}
 // Limpia lo cargado en pantalla (reservas, fotos y modelos) cuando la sesión termina.
 function clearBoard() {
   ordersBox.replaceChildren();
-  modelBlobs.clear();
-  photoUrls.forEach((pending) => pending.then((url) => URL.revokeObjectURL(url)).catch(() => {}));
-  photoUrls.clear();
   if (photoDialog.open) photoDialog.close();
   if (modelDialog.open) modelDialog.close();
   showBoard(false);
@@ -104,23 +111,37 @@ function renderStats(orders) {
     return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
   });
   const sum = (list) => list.reduce((total, order) => total + (Number(order.price) || 0), 0);
+  const figures = (list) => list.reduce((total, order) => total + (Number(order.quantity) || 1), 0);
   const sold = inMonth.filter((order) => order.status === 'pagada' || order.status === 'enviada');
   const pending = orders.filter((order) => order.status === 'nueva' || order.status === 'contactada');
   const month = now.toLocaleString('es-CL', { month: 'long' });
   const active = inMonth.filter((order) => order.status !== 'cancelada').length;
-  statsBox.replaceChildren(
+  const since = now.getTime() - 28 * 24 * 60 * 60 * 1000;
+  const lastWeeks = orders.filter(
+    (order) => order.status !== 'cancelada' && new Date(order.createdAt).getTime() >= since
+  ).length;
+  const stats = [
     stat(
       'Vendido en ' + month,
       formatPrice(sum(sold)),
-      sold.length + (sold.length === 1 ? ' figura pagada o enviada' : ' figuras pagadas o enviadas')
+      figures(sold) + (figures(sold) === 1 ? ' figura pagada o enviada' : ' figuras pagadas o enviadas')
     ),
     stat(
       'Por cobrar',
       formatPrice(sum(pending)),
       pending.length + (pending.length === 1 ? ' reserva nueva o contactada' : ' reservas nuevas o contactadas')
     ),
-    stat('Reservas en ' + month, String(active), 'sin contar las canceladas')
-  );
+    stat('Reservas en ' + month, String(active), 'sin contar las canceladas'),
+    stat('Reservas en 4 semanas', String(lastWeeks), 'últimos 28 días, sin contar las canceladas'),
+    previewStats
+      ? stat(
+          'Vistas previas en ' + month,
+          String(previewStats.month),
+          'unos ' + previewStats.month * previewStats.creditsEach + ' créditos (aprox.)'
+        )
+      : null
+  ];
+  statsBox.replaceChildren(...stats.filter(Boolean));
 }
 function renderFilters(orders, states) {
   filtersBox.replaceChildren();
@@ -150,15 +171,20 @@ function matchesSearch(order, query) {
 }
 searchInput.addEventListener('input', () => renderOrders(allOrders, allStates));
 
+// Las reservas que pasan el filtro por estado y la búsqueda: las de la lista y las que van al CSV.
+function visibleOrders() {
+  const query = plainText(searchInput.value.trim());
+  return allOrders.filter(
+    (order) => (currentFilter === 'todas' || order.status === currentFilter) && matchesSearch(order, query)
+  );
+}
 function renderOrders(orders, states) {
   allOrders = orders;
   allStates = states;
   renderStats(orders);
   renderFilters(orders, states);
-  const query = plainText(searchInput.value.trim());
-  const visible = orders.filter(
-    (order) => (currentFilter === 'todas' || order.status === currentFilter) && matchesSearch(order, query)
-  );
+  const visible = visibleOrders();
+  csvButton.disabled = !visible.length;
   countLine.textContent =
     visible.length === orders.length ? '' : 'Mostrando ' + visible.length + ' de ' + orders.length + ' reservas.';
 
@@ -187,21 +213,20 @@ function renderOrders(orders, states) {
       : date.toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' });
     const mail = el(
       'a',
-      { href: 'mailto:' + order.email + '?subject=' + encodeURIComponent('Tu figura FORMA · reserva ' + order.code) },
+      {
+        href:
+          'mailto:' +
+          encodeURIComponent(order.email) +
+          '?subject=' +
+          encodeURIComponent('Tu figura FORMA · reserva ' + order.code)
+      },
       order.email
     );
     card.append(
       field('Reserva', el('strong', order.code), el('small', when)),
       field(
         'Figura',
-        el(
-          'strong',
-          (Number(order.quantity) > 1 ? order.quantity + ' × ' : '') +
-            order.measure +
-            (order.finish === 'pintada' ? ', pintada' : '') +
-            ', ' +
-            formatPrice(order.price)
-        ),
+        el('strong', figureText(order) + ', ' + formatPrice(order.price)),
         order.extrasText && el('small', order.extrasText),
         el(
           'small',
@@ -219,17 +244,25 @@ function renderOrders(orders, states) {
       )
     );
     select.addEventListener('change', async () => {
+      // Con las flechas del teclado cada paso dispara "change": sin esta pregunta, recorrer la lista mandaría correos.
+      const label = (STATE_LABELS[select.value] || select.value).toLowerCase();
+      if (
+        STATUS_MAIL.includes(select.value) &&
+        !window.confirm('Se avisará por correo al cliente que su reserva quedó ' + label + '. ¿Seguir?')
+      ) {
+        select.value = order.status;
+        return;
+      }
       select.disabled = true;
       try {
-        const result = await requestJson(
-          '/api/admin/orders/' + order.code + '/status',
-          {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ status: select.value })
-          },
-          'No se pudo guardar el estado.'
-        ).catch(endSessionOn401);
+        // El correo de "va en camino" lleva el envío guardado: si quedó escrito sin guardar, se guarda primero.
+        if (select.value === 'enviada' && order.draftShipping) {
+          order.shipping = (
+            await postOrder(order, 'shipping', order.draftShipping, 'No se pudo guardar el envío.')
+          ).shipping;
+          delete order.draftShipping;
+        }
+        const result = await postOrder(order, 'status', { status: select.value }, 'No se pudo guardar el estado.');
         order.status = result.status;
         renderOrders(orders, states);
         // Las tarjetas se vuelven a dibujar: el foco vuelve al selector de esta reserva (si sigue visible con el filtro).
@@ -275,8 +308,8 @@ function renderOrders(orders, states) {
       }
     });
     card.append(el('div', { className: 'order-actions' }, select, view, download));
-    const notesField = (label, content) =>
-      card.append(Object.assign(field(label, content), { className: 'order-notes' }));
+    const notesField = (label, ...content) =>
+      card.append(Object.assign(field(label, ...content), { className: 'order-notes' }));
     if (order.photos && order.photos.length) {
       const strip = el(
         'div',
@@ -287,29 +320,123 @@ function renderOrders(orders, states) {
     }
     if (order.petNotes) notesField('Detalles de la mascota', order.petNotes);
     if (order.notes) notesField('Comentarios', order.notes);
+    if (order.gift)
+      notesField(
+        'Regalo',
+        order.giftTo ? 'Para ' + order.giftTo : 'Sin destinatario indicado',
+        order.giftMessage && el('small', 'Dedicatoria: ' + order.giftMessage)
+      );
+    if (order.photosDeletedAt)
+      notesField(
+        'Fotos del cliente',
+        'Sin fotos: se borraron el ' + shortDate(order.photosDeletedAt) + ' por antigüedad.'
+      );
+    // También en pagada: así el envío queda guardado antes de marcarla enviada y va en el correo de "va en camino".
+    if (order.status === 'pagada' || order.status === 'enviada') card.append(shippingEditor(order));
+    card.append(notesEditor(order));
     ordersBox.append(card);
   });
 }
 
-// --- Fotos del cliente: se piden con la clave del panel y se muestran como miniaturas ---
+// --- Datos que el taller agrega a la reserva: envío y notas internas ---
+function shortDate(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('es-CL', { dateStyle: 'medium' });
+}
+function textField(id, label, input) {
+  input.id = id;
+  return el('div', { className: 'field-block' }, el('label', { htmlFor: id }, label), input);
+}
+function editor(label, ...content) {
+  return Object.assign(field(label, el('div', { className: 'order-edit' }, ...content)), { className: 'order-notes' });
+}
+function postOrder(order, kind, payload, fallback) {
+  return requestJson(
+    '/api/admin/orders/' + order.code + '/' + kind,
+    { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) },
+    fallback
+  ).catch(endSessionOn401);
+}
+async function saveDetail(order, kind, payload, button, onSaved) {
+  button.disabled = true;
+  try {
+    onSaved(await postOrder(order, kind, payload, 'No se pudo guardar.'));
+  } catch (error) {
+    setMessage(boardMessage, error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+}
+function shippingEditor(order) {
+  const carrier = el('input', {
+    type: 'text',
+    maxLength: 60,
+    autocomplete: 'off',
+    value: order.draftShipping?.carrier ?? order.shipping?.carrier ?? ''
+  });
+  const number = el('input', {
+    type: 'text',
+    maxLength: 60,
+    autocomplete: 'off',
+    value: order.draftShipping?.number ?? order.shipping?.number ?? ''
+  });
+  // Lo escrito sin guardar queda en la reserva: el panel se redibuja al buscar, filtrar o cambiar otro estado.
+  const keep = () => (order.draftShipping = { carrier: carrier.value, number: number.value });
+  carrier.addEventListener('input', keep);
+  number.addEventListener('input', keep);
+  const save = el(
+    'button',
+    { type: 'button', className: 'button button-light', 'aria-label': 'Guardar el envío de la reserva ' + order.code },
+    'Guardar envío'
+  );
+  save.addEventListener('click', () =>
+    saveDetail(order, 'shipping', { carrier: carrier.value, number: number.value }, save, (result) => {
+      order.shipping = result.shipping;
+      delete order.draftShipping;
+      setMessage(boardMessage, 'Envío de la reserva ' + order.code + ' guardado.');
+    })
+  );
+  return editor(
+    'Envío',
+    textField('carrier-' + order.code, 'Empresa de envío', carrier),
+    textField('shipping-number-' + order.code, 'Número de seguimiento', number),
+    save
+  );
+}
+function notesEditor(order) {
+  const notes = el('textarea', { rows: 2, maxLength: 1000, value: order.draftNotes ?? order.internalNotes ?? '' });
+  notes.addEventListener('input', () => (order.draftNotes = notes.value));
+  const save = el(
+    'button',
+    { type: 'button', className: 'button button-light', 'aria-label': 'Guardar la nota de la reserva ' + order.code },
+    'Guardar nota'
+  );
+  save.addEventListener('click', () =>
+    saveDetail(order, 'notes', { notes: notes.value }, save, (result) => {
+      order.internalNotes = result.notes;
+      delete order.draftNotes;
+      notes.value = result.notes;
+      setMessage(boardMessage, 'Nota de la reserva ' + order.code + ' guardada.');
+    })
+  );
+  const box = textField('notes-' + order.code, 'Nota interna de la reserva ' + order.code, notes);
+  // El título "Notas internas" ya lo dice a la vista: la etiqueta queda solo para el lector de pantalla.
+  box.querySelector('label').className = 'visually-hidden';
+  return editor('Notas internas (solo las ves tú)', box, save);
+}
+
+// --- Fotos del cliente: enlaces directos (la cookie de sesión va sola) y diferidos, así el panel no baja
+// todas las fotos de todas las reservas al abrir, solo las que se ven ---
 function photoLabel(photo) {
   return ANGLE_LABELS[photo.label] || '';
 }
-async function photoUrl(photo) {
-  if (!photoUrls.has(photo.file)) {
-    photoUrls.set(
-      photo.file,
-      request('/api/admin/photo/' + photo.file, {}, 'No se pudo cargar la foto.')
-        .catch(endSessionOn401)
-        .then(async (response) => URL.createObjectURL(await response.blob()))
-    );
-  }
-  return photoUrls.get(photo.file);
+function photoSrc(photo) {
+  return '/api/admin/photo/' + photo.file;
 }
 function photoThumb(order, index) {
   const photo = order.photos[index];
   const label = photoLabel(photo);
-  const image = el('img', { alt: '' });
+  const image = el('img', { alt: '', loading: 'lazy', src: photoSrc(photo) });
   const button = el(
     'button',
     {
@@ -320,15 +447,14 @@ function photoThumb(order, index) {
     image,
     label && el('span', label)
   );
-  photoUrl(photo)
-    .then((url) => {
-      image.src = url;
-    })
-    .catch(() => {
-      photoUrls.delete(photo.file);
+  image.addEventListener(
+    'error',
+    () => {
       button.classList.add('failed');
       button.disabled = true;
-    });
+    },
+    { once: true }
+  );
   button.addEventListener('click', () => openPhoto(order, index));
   return button;
 }
@@ -343,13 +469,7 @@ function showPhoto() {
     photoOrder.photos.length +
     (label ? ' (' + label.toLowerCase() + ')' : '');
   photoPrev.hidden = photoNext.hidden = photoOrder.photos.length < 2;
-  photoImage.removeAttribute('src');
-  const current = photo.file;
-  photoUrl(photo)
-    .then((url) => {
-      if (photoOrder && photoOrder.photos[photoIndex].file === current) photoImage.src = url;
-    })
-    .catch(() => {});
+  photoImage.src = photoSrc(photo);
 }
 function openPhoto(order, index) {
   photoOrder = order;
@@ -376,18 +496,14 @@ photoDialog.addEventListener('click', (event) => {
   if (event.target === photoDialog) photoDialog.close();
 });
 
-// --- Modelos: se piden con la clave del panel y quedan en memoria mientras la sesión siga abierta ---
-async function fetchModel(code) {
-  if (modelBlobs.has(code)) return modelBlobs.get(code);
-  const response = await request('/api/admin/model/' + code, {}, 'No se pudo obtener el modelo.').catch(
-    endSessionOn401
-  );
-  const blob = await response.blob();
-  modelBlobs.set(code, blob);
-  return blob;
+// --- Modelos: el visor los abre por enlace directo. La descarga se pide aparte para que, si la sesión venció,
+// se vea el aviso en vez de bajar un archivo de error con nombre .glb ---
+function modelSrc(code) {
+  return '/api/admin/model/' + code;
 }
 async function downloadModel(code) {
-  const url = URL.createObjectURL(await fetchModel(code));
+  const response = await request(modelSrc(code), {}, 'No se pudo obtener el modelo.').catch(endSessionOn401);
+  const url = URL.createObjectURL(await response.blob());
   const link = el('a', { href: url, download: code + '.glb' });
   document.body.append(link);
   link.click();
@@ -409,7 +525,7 @@ function showViewer(visible) {
   adminViewer.style.visibility = visible ? 'visible' : 'hidden';
 }
 adminViewer.addEventListener('load', () => {
-  if (!openUrl || adminViewer.src !== openUrl) return;
+  if (!openUrl || adminViewer.getAttribute('src') !== openUrl) return;
   showViewer(true);
   openMaterials = viewerMaterials(adminViewer);
   applyModelFinish(true);
@@ -421,7 +537,7 @@ adminViewer.addEventListener('error', () => {
   setModelStatus('El archivo del modelo no se pudo abrir.', true);
 });
 
-async function openModel(order) {
+function openModel(order) {
   openCode = order.code;
   openMaterials = [];
   modelTitle.textContent = (order.petName || 'Sin nombre') + ', ' + order.measure + ', ' + order.code;
@@ -433,19 +549,13 @@ async function openModel(order) {
   modelPhotos.hidden = !modelPhotos.childElementCount;
   setModelStatus('Cargando el modelo…');
   modelDialog.showModal();
-  try {
-    const blob = await fetchModel(order.code);
-    if (openCode !== order.code) return;
-    openUrl = URL.createObjectURL(blob);
-    adminViewer.src = openUrl;
-  } catch (error) {
-    setModelStatus(error.message, true);
-  }
+  openUrl = modelSrc(order.code);
+  adminViewer.setAttribute('src', openUrl);
+  loadViewer().catch((error) => setModelStatus(error.message, true));
 }
 modelDialog.addEventListener('close', () => {
   showViewer(false);
   adminViewer.removeAttribute('src');
-  if (openUrl) URL.revokeObjectURL(openUrl);
   openUrl = '';
   openCode = '';
   openMaterials = [];
@@ -460,15 +570,99 @@ viewDownload.addEventListener('click', () => {
   if (openCode) downloadModel(openCode).catch((error) => setModelStatus(error.message, true));
 });
 
+// --- Mensajes del formulario de contacto: solo para leer; se responden por correo ---
+const contactsBox = document.querySelector('#admin-contacts');
+async function loadContacts() {
+  const { contacts } = await requestJson('/api/admin/contact', {}, 'No se pudieron cargar los mensajes.').catch(
+    endSessionOn401
+  );
+  contactsBox.replaceChildren(
+    ...(contacts.length
+      ? contacts.map((contact) => {
+          const date = new Date(contact.at);
+          const reply = el(
+            'a',
+            {
+              href:
+                'mailto:' + encodeURIComponent(contact.email) + '?subject=' + encodeURIComponent('Tu mensaje a FORMA')
+            },
+            contact.email
+          );
+          return el(
+            'dl',
+            { className: 'order-card' },
+            field(
+              'Fecha',
+              Number.isNaN(date.getTime())
+                ? ''
+                : date.toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' })
+            ),
+            field('De', contact.name, el('br'), reply),
+            Object.assign(field('Mensaje', contact.message), { className: 'order-notes contact-text' })
+          );
+        })
+      : [el('p', { className: 'admin-empty' }, 'Todavía no hay mensajes del formulario de contacto.')])
+  );
+}
+
 async function loadOrders() {
+  // Los mensajes se cargan aparte: si fallan, las reservas se ven igual.
+  loadContacts().catch((error) => setMessage(boardMessage, error.message, true));
   setMessage(boardMessage, 'Cargando reservas…');
   const result = await requestJson('/api/admin/orders', {}, 'No se pudieron cargar las reservas.').catch(
     endSessionOn401
   );
   showBoard(true);
+  previewStats = result.previews || null;
+  // "Actualizar" trae reservas nuevas: lo escrito sin guardar (notas, envío) pasa a la reserva recién cargada.
+  const before = new Map(allOrders.map((order) => [order.code, order]));
+  const kept = takeDrafts();
+  result.orders.forEach((order) => {
+    const old = before.get(order.code) || kept[order.code];
+    if (old?.draftNotes !== undefined) order.draftNotes = old.draftNotes;
+    if (old?.draftShipping) order.draftShipping = old.draftShipping;
+  });
   renderOrders(result.orders, result.states);
   setMessage(boardMessage, '');
 }
+
+// --- Exportar a CSV: las reservas que se ven con el filtro y la búsqueda actuales ---
+const CSV_COLUMNS = [
+  ['Código', (order) => order.code],
+  // Fecha y hora locales en el formato que Excel reconoce como fecha (2026-11-26 15:00).
+  ['Fecha', (order) => new Date(order.createdAt).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' })],
+  ['Estado', (order) => STATE_LABELS[order.status] || order.status],
+  ['Cliente', (order) => order.name],
+  ['Correo', (order) => order.email],
+  ['Mascota', (order) => order.petName],
+  ['Especie', (order) => SPECIES_LABELS[order.species] || order.species],
+  ['Talla', (order) => order.measure],
+  ['Acabado', (order) => (order.finish === 'pintada' ? 'Pintada' : 'En blanco')],
+  ['Extras', (order) => order.extrasText],
+  ['Cantidad', (order) => order.quantity || 1],
+  ['Precio', (order) => order.price],
+  ['Regalo para', (order) => (order.gift ? order.giftTo || 'Sí' : '')],
+  ['Dedicatoria', (order) => order.giftMessage],
+  ['Comentarios', (order) => order.notes],
+  ['Detalles de la mascota', (order) => order.petNotes],
+  ['Empresa de envío', (order) => order.shipping?.carrier],
+  ['Número de seguimiento', (order) => order.shipping?.number],
+  ['Notas internas', (order) => order.internalNotes]
+];
+csvButton.addEventListener('click', () => {
+  const orders = visibleOrders();
+  const csv = toCsv([
+    CSV_COLUMNS.map(([title]) => title),
+    ...orders.map((order) => CSV_COLUMNS.map(([, get]) => get(order)))
+  ]);
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const link = el('a', { href: url, download: 'reservas-forma-' + new Date().toLocaleDateString('sv-SE') + '.csv' });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setMessage(boardMessage, orders.length + (orders.length === 1 ? ' reserva exportada.' : ' reservas exportadas.'));
+});
 async function enter() {
   try {
     await loadOrders();
@@ -482,6 +676,7 @@ async function logout() {
   try {
     await fetch('/api/admin/logout', { method: 'POST' });
   } catch {}
+  takeDrafts(); // al salir a propósito, lo no guardado se descarta
   clearBoard();
   window.location.href = 'ingresar.html#admin';
 }

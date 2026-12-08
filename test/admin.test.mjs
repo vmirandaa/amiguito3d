@@ -1,0 +1,136 @@
+// Pruebas del panel: sesión, códigos de respuesta y el aviso de "enviada". Se corren con: npm test
+// Los correos van a un servidor SMTP falso en esta misma máquina: nunca sale un correo real.
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import { Readable } from 'node:stream';
+
+// SMTP mínimo: acepta todo y guarda cada mensaje recibido (texto completo) en `mails`.
+const mails = [];
+const smtp = net.createServer((socket) => {
+  let data = null;
+  socket.write('220 falso\r\n');
+  socket.on('data', (chunk) => {
+    for (const line of chunk.toString('utf8').split('\r\n')) {
+      if (data !== null) {
+        if (line === '.') {
+          mails.push(data);
+          data = null;
+          socket.write('250 ok\r\n');
+        } else data += line + '\n';
+      } else if (/^EHLO/i.test(line)) socket.write('250-falso\r\n250 AUTH PLAIN LOGIN\r\n');
+      else if (/^AUTH/i.test(line)) socket.write('235 ok\r\n');
+      else if (/^DATA/i.test(line)) {
+        data = '';
+        socket.write('354 sigue\r\n');
+      } else if (/^QUIT/i.test(line)) socket.end('221 chao\r\n');
+      else if (line) socket.write('250 ok\r\n');
+    }
+  });
+});
+await new Promise((resolve) => smtp.listen(0, '127.0.0.1', resolve));
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'forma-panel-'));
+Object.assign(process.env, {
+  ORDERS_DIR: path.join(dir, 'pedidos'),
+  PORT: '0',
+  ADMIN_USER: 'taller',
+  ADMIN_PASSWORD: 'clave-de-prueba',
+  SMTP_HOST: '127.0.0.1',
+  SMTP_PORT: String(smtp.address().port),
+  SMTP_USER: 'taller@prueba.test',
+  SMTP_PASS: 'falsa'
+});
+const { handleAdminLogin, handleAdmin } = await import('../lib/admin.mjs');
+after(() => {
+  smtp.close();
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+const CODE = 'F-0000AAAA';
+fs.mkdirSync(process.env.ORDERS_DIR);
+fs.writeFileSync(
+  path.join(process.env.ORDERS_DIR, 'pedidos.jsonl'),
+  JSON.stringify({ code: CODE, name: 'Ana', email: 'ana@prueba.test', measure: '8 cm', petName: 'Luna' }) + '\n'
+);
+
+// Llama a una ruta como lo haría el servidor y devuelve { status, body, cookie }.
+function call(handler, { method = 'POST', body = '', cookie = '' } = {}, ...args) {
+  const request = Readable.from([Buffer.from(typeof body === 'string' ? body : JSON.stringify(body))]);
+  Object.assign(request, { method, headers: { cookie }, socket: { remoteAddress: '127.0.0.1' } });
+  return new Promise((resolve) => {
+    const response = {
+      setHeader(name, value) {
+        if (name === 'set-cookie') this.cookie = value.split(';')[0];
+      },
+      writeHead(status) {
+        this.status = status;
+      },
+      end(text) {
+        resolve({ status: this.status, body: JSON.parse(text), cookie: this.cookie });
+      }
+    };
+    handler(request, response, ...args);
+  });
+}
+const login = await call(handleAdminLogin, { body: { user: 'taller', password: 'clave-de-prueba' } });
+const session = login.cookie;
+const admin = (pathname, options = {}) => call(handleAdmin, { cookie: session, ...options }, pathname);
+const orderPath = (kind) => '/api/admin/orders/' + CODE + '/' + kind;
+// Espera a que lleguen los correos pendientes (o a que pase un rato sin que llegue ninguno).
+const settle = () => new Promise((resolve) => setTimeout(resolve, 400));
+
+test('sin sesión responde 401; código inexistente, 404; cuerpo dañado o vacío, 400', async () => {
+  assert.equal(login.status, 200);
+  assert.equal((await call(handleAdmin, { method: 'GET' }, '/api/admin/orders')).status, 401);
+  assert.equal((await admin('/api/admin/orders/F-0000BBBB/status', { body: { status: 'pagada' } })).status, 404);
+  assert.equal((await admin('/api/admin/orders/F-0000BBBB/notes', { body: { notes: 'x' } })).status, 404);
+  for (const body of ['{dañado', '', '"pagada"'])
+    assert.equal((await admin(orderPath('status'), { body })).status, 400, 'estado: ' + body);
+  assert.equal((await admin(orderPath('shipping'), { body: '{dañado' })).status, 400);
+  assert.equal((await admin('/api/admin/no-existe', { method: 'GET' })).status, 404);
+});
+
+test('una nota con un cuerpo que no la trae se rechaza y no borra la guardada', async () => {
+  assert.equal((await admin(orderPath('notes'), { body: { notes: 'Llamar el lunes' } })).status, 200);
+  for (const body of ['"hola"', '[]', '{}', '{"notes":5}'])
+    assert.equal((await admin(orderPath('notes'), { body })).status, 400, body);
+  const { body } = await admin('/api/admin/orders', { method: 'GET' });
+  assert.equal(body.orders[0].internalNotes, 'Llamar el lunes');
+});
+
+test('"enviada" sin número no avisa; el primer número avisa con él; editar la empresa después no avisa otra vez', async () => {
+  await admin(orderPath('status'), { body: { status: 'pagada' } });
+  await settle();
+  mails.length = 0; // el aviso de "pagada" no es lo que se prueba aquí
+
+  assert.equal((await admin(orderPath('status'), { body: { status: 'enviada' } })).body.changed, true);
+  await settle();
+  assert.equal(mails.length, 0, 'sin número de seguimiento no sale el correo de "va en camino"');
+
+  await admin(orderPath('shipping'), { body: { carrier: 'Starken', number: 'ST-123' } });
+  await settle();
+  assert.equal(mails.length, 1);
+  assert.match(mails[0], /ST-123/);
+  assert.match(mails[0], /Starken/);
+  assert.match(mails[0], /ana@prueba\.test/);
+
+  await admin(orderPath('shipping'), { body: { carrier: 'Chilexpress', number: 'ST-123' } });
+  await admin(orderPath('shipping'), { body: { carrier: 'Chilexpress', number: 'ST-999' } });
+  await admin(orderPath('status'), { body: { status: 'enviada' } });
+  await settle();
+  assert.equal(mails.length, 1, 'ni editar el envío ni repetir el estado vuelven a avisar');
+});
+
+test('"enviada" con el número ya guardado avisa una vez, al cambiar el estado', async () => {
+  await admin(orderPath('status'), { body: { status: 'pagada' } });
+  await settle();
+  mails.length = 0;
+  await admin(orderPath('status'), { body: { status: 'enviada' } });
+  await settle();
+  assert.equal(mails.length, 1);
+  assert.match(mails[0], /ST-999/);
+});

@@ -2,9 +2,11 @@
 
 // Error con un mensaje apto para mostrarle al cliente (userMessage) y otro técnico para la consola (message).
 export class ProviderError extends Error {
-  constructor(message, { status = 502, userMessage } = {}) {
+  // code: el código de error del servicio (por ejemplo 2010 sin créditos), para avisar al taller.
+  constructor(message, { status = 502, userMessage, code } = {}) {
     super(message);
     this.status = status;
+    this.code = code;
     this.userMessage = userMessage || 'No se pudo crear la vista previa. Inténtalo de nuevo en unos minutos.';
   }
 }

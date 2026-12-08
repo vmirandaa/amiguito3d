@@ -1,11 +1,12 @@
 // Reserva de la figura: tamaño, acabado (en blanco o pintada), extras, cantidad, total y envío del pedido.
 // También el acabado del visor, porque elegir "pintada" muestra la vista previa con sus colores.
 import { el } from '../dom.js';
-import { catalogPromise } from '../catalog.js';
+import { loadCatalog } from '../catalog.js';
 import { requestJson } from '../api.js';
 import { paintMaterials } from '../viewer.js';
 import { BASE_NAME_MAX, maxQuantity, canPaint, unitPrice, formatPrice } from '../rules.js';
 import { state, notifyChange } from './shared.js';
+import { clearDraft, resumeSaving } from './draft.js';
 
 const finishWhite = document.querySelector('#finish-white');
 const finishColor = document.querySelector('#finish-color');
@@ -21,6 +22,10 @@ const paintPrice = document.querySelector('#paint-price');
 const finishNote = document.querySelector('#finish-note');
 const orderTotal = document.querySelector('#order-total');
 const extrasBox = document.querySelector('#extras-options');
+const giftInput = document.querySelector('#order-gift');
+const giftFields = document.querySelector('#gift-fields');
+const giftTo = document.querySelector('#gift-to');
+const giftMessage = document.querySelector('#gift-message');
 let orderBusy = false;
 let orderSent = false;
 let originalMaterials = [];
@@ -59,6 +64,9 @@ export function previewReady(id, materials) {
   state.taskId = id;
   state.hasGeneratedModel = true;
   orderSent = false;
+  // Tras una reserva, una figura nueva se puede reservar de nuevo y vuelve a guardarse en el borrador.
+  orderSubmit.textContent = 'Reservar mi figura';
+  resumeSaving();
   originalMaterials = materials;
   applyFinish(selectedFinish() === 'pintada' ? 'color' : 'white');
 }
@@ -197,7 +205,48 @@ orderForm.querySelectorAll('input[name="finish"]').forEach((radio) =>
   })
 );
 
-catalogPromise
+// Regalo: la casilla muestra "Para quién" y la dedicatoria.
+giftInput.addEventListener('change', () => {
+  giftFields.hidden = !giftInput.checked;
+  giftInput.setAttribute('aria-expanded', String(giftInput.checked));
+});
+
+// --- Borrador: lo elegido para la reserva (talla, acabado y extras), para guardarlo y recuperarlo ---
+export function readOrderChoices() {
+  return {
+    size: selectedSize(),
+    finish: selectedFinish(),
+    format: checkedValue('formato', ''),
+    style: checkedValue('estilo', ''),
+    base: checkedValue('base', ''),
+    baseName: baseNameInput ? baseNameInput.value : '',
+    quantity: quantityInput ? quantityInput.value : '1'
+  };
+}
+// Marca de nuevo lo guardado. Lo que ya no exista en el catálogo se ignora y queda lo que había.
+export function applyOrderChoices(saved) {
+  if (!saved) return;
+  const check = (name, value) => {
+    const input = value && orderForm.querySelector('input[name="' + name + '"][value="' + CSS.escape(value) + '"]');
+    if (input) input.checked = true;
+  };
+  check('size', saved.size);
+  check('formato', saved.format);
+  check('estilo', saved.style);
+  check('base', saved.base);
+  if (baseNameInput) baseNameInput.value = String(saved.baseName || '');
+  // Con el mismo tope que el total: si el catálogo bajó el máximo, el campo no muestra más de lo que se cobra.
+  if (quantityInput)
+    quantityInput.value = String(Math.min(maxQuantity(catalogExtras), Math.max(1, Number(saved.quantity) || 1)));
+  updateOrderTotal();
+  // El acabado va después del total: si la talla no se puede pintar, updateOrderTotal la deja en blanco.
+  if (saved.finish === 'pintada' && !paintOption.hidden) check('finish', 'pintada');
+  updateOrderTotal();
+  notifyChange();
+}
+
+// Las tallas y los extras se arman cuando llega el catálogo: el borrador se aplica después de esto.
+export const orderReady = loadCatalog()
   .then((catalog) => {
     catalogSizes = catalog.tallas;
     buildExtras(catalog.extras);
@@ -264,12 +313,17 @@ orderForm.addEventListener('submit', async (event) => {
           style: extras.estilo.id,
           base: extras.base.id,
           baseName: extras.baseName,
-          quantity: extras.quantity
+          quantity: extras.quantity,
+          gift: giftInput.checked,
+          giftTo: giftInput.checked ? giftTo.value.trim() : '',
+          giftMessage: giftInput.checked ? giftMessage.value.trim() : ''
         })
       },
       'No se pudo registrar la reserva.'
     );
     orderSent = true;
+    // Reservada: el borrador se borra y se deja de guardar, así el creador queda vacío al volver.
+    clearDraft({ stop: true });
     orderSubmit.textContent = 'Reserva enviada';
     setOrderStatus(
       'Reserva ' + result.code + ' recibida. Te escribiremos a ' + email + ' para confirmar el pago y el envío.',

@@ -15,9 +15,19 @@
 // Ancho máximo que se considera celular (es el mismo que usa el resto de las hojas).
 $phone-max: 700px;
 
+// Pantallas medianas y chicas (tablet vertical y celular): las columnas lado a lado pasan a una sola.
+$tablet-max: 60rem;
+
 // Reglas solo para celular.
 @mixin phone {
   @media (max-width: $phone-max) {
+    @content;
+  }
+}
+
+// Reglas para pantallas medianas y chicas.
+@mixin tablet {
+  @media (max-width: $tablet-max) {
     @content;
   }
 }

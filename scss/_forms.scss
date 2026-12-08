@@ -72,6 +72,9 @@ legend { padding: 0; }
   input:active + span { transform: translateY(1px); }
 }
 
+// Campo trampa (creador y contacto): fuera de la pantalla, no oculto con display (algunos programas se saltan los ocultos)
+.hp-field { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
+
 // Casilla de aceptación
 .consent-row {
   display: flex;

@@ -4,7 +4,7 @@ La portada (`index.html`) presenta el servicio: una figura 3D de tu mascota hech
 
 ## Ponerlo en marcha
 
-1. Instala Node.js 20.6 o posterior.
+1. Instala Node.js 22.1 o posterior.
 2. Crea una clave API en el servicio 3D que vas a usar, Tripo, en [developers.tripo3d.ai](https://developers.tripo3d.ai).
 3. Copia `.env.example` como `.env` y pega tu clave en `TRIPO_API_KEY`.
 4. Abre PowerShell en esta carpeta y ejecuta `npm start`.
@@ -14,38 +14,54 @@ No pongas la clave dentro de los archivos HTML o JavaScript del navegador ni la 
 
 ## Estructura del proyecto
 
-- `index.html`, `crear.html`, `ingresar.html` (Mi pedido), `admin.html` y `404.html`: las páginas. Sus nombres quedan en español porque son las direcciones que ven los clientes.
+- `index.html`, `crear.html`, `ingresar.html` (Mi pedido), `admin.html`, `404.html`, `terminos.html` y `privacidad.html`: las páginas. Sus nombres quedan en español porque son las direcciones que ven los clientes.
 - `css/main.css`: la hoja de estilos que usan las páginas. Se genera desde `scss/`.
 - `scss/`: los estilos. `_tokens.scss` (colores, tipos y espacios), `_base.scss`, `_components.scss` (barra, botones, pie), `_forms.scss` y una parte por página en `scss/pages/`; `main.scss` los une y `_mixins.scss` trae atajos.
 - `design.md`: el sistema de diseño fijo (colores, tipos, controles y reglas). Léelo antes de cambiar el diseño.
 - `js/`: módulos del navegador (cada archivo dice con `import` qué usa de los otros). Por ser módulos, las páginas deben abrirse desde el servidor (`npm start`) o GitHub Pages, no con doble clic en el archivo.
-  - `main.js` va en todas las páginas (tema, menú y la portada); `creator.js` (creador), `account.js` (Mi pedido e ingreso) y `admin.js` (panel) van en la suya.
-  - `creator/`: las partes del creador. `photos.js` (subida libre o por ángulos), `wizard.js` (el formulario en tres pantallas en celular), `waiting.js` (pantalla de espera), `order.js` (tamaño, extras, total y reserva) y `shared.js` (el estado que comparten). `creator.js` las coordina y genera la vista previa.
-  - Compartido: `catalog.js` (catálogo y precios), `viewer.js` (visor 3D), `dom.js` (el ayudante `el` para armar elementos) y `rules.js`.
+  - `main.js` va en todas las páginas (tema, menú y la portada); `creator.js` (creador), `account.js` (Mi pedido e ingreso), `admin.js` (panel) y `contact.js` (formulario de contacto de la portada) van en la suya. `theme-boot.js` es un script clásico que aplica el modo oscuro antes de dibujar cada página.
+  - `creator/`: las partes del creador. `photos.js` (subida libre o por ángulos), `wizard.js` (el formulario en tres pantallas en celular), `waiting.js` (pantalla de espera), `order.js` (tamaño, extras, total y reserva), `draft.js` (el borrador que se guarda en el navegador, en IndexedDB, para no perder las fotos al recargar) y `shared.js` (el estado que comparten). `creator.js` las coordina y genera la vista previa.
+  - Compartido: `catalog.js` (catálogo y precios), `viewer.js` (visor 3D), `dom.js` (el ayudante `el` para armar elementos), `api.js` (llamadas al servidor con mensajes para la persona), `csv.js` (exportación del panel, a prueba de fórmulas de Excel), `photo-check.js` (aviso de foto oscura o borrosa) y `rules.js`.
   - `rules.js` lo usa también el servidor: límites de fotos, código de reserva, cantidad máxima, nombre de la base y el cálculo del precio. Si cambias una regla, cambia en los dos lados.
 - `data/catalog.json`: tallas, precios y extras.
-- `assets/`: imágenes (`images/`) y el modelo de muestra de la portada (`models/`).
+- `assets/`: imágenes (`images/`), el modelo de muestra de la portada (`models/`) y las fuentes (`fonts/`, ver "Fuentes").
 - `server.mjs`: el servidor. Solo decide qué atiende cada dirección; el trabajo está en `lib/`.
 - `lib/`: el servidor por tema.
   - `config.mjs` (lee `.env`; carpetas, puerto y servicio 3D), `http.mjs` (responder y leer solicitudes).
   - `previews.mjs` (fotos → servicio 3D → modelo, con los límites por visitante), `orders.mjs` (reservas y seguimiento), `admin.mjs` (ingreso y panel), `static.mjs` (páginas e imágenes).
   - `order-rules.mjs` (extras y textos de la reserva) y `pass.mjs` (protección contra envíos automáticos): reglas sin disco ni red, con pruebas.
+  - `contact.mjs` (formulario de contacto) y `health.mjs` (la ruta de salud para el monitoreo).
 - `mailer.mjs`: los correos.
 - `test/`: pruebas automáticas de las reglas, el pase, los correos y el recorrido completo (`e2e.test.mjs`).
-- `tools/fake-tripo.mjs`: un Tripo de mentira para probar sin gastar créditos (ver "Probar sin gastar créditos"). No se publica.
+- `tools/`: herramientas que se corren a mano y no se publican. `fake-tripo.mjs` (un Tripo de mentira, ver "Probar sin gastar créditos"), `backup.mjs` (ver "Respaldos") y `mail-check.mjs` (`npm run mail:test`, ver "Avisos por correo").
 - `providers/`: el servicio de generación 3D (`tripo.mjs`) y sus utilidades (`shared.mjs`).
-- `pedidos/`: las reservas guardadas. No entra a git.
+- `pedidos/`: las reservas guardadas (y los mensajes de contacto en `contacto.jsonl`). No entra a git.
+- `respaldos/`: copias de `pedidos/` hechas con `npm run backup`. No entra a git.
 
 ## Vista previa
 
 La vista previa la genera un servicio externo con cobro por créditos. Como es gratis para el visitante, cada una la pagas tú. El servicio es **Tripo**. Cuesta 30 créditos (US$0,30) por vista previa con colores, o 20 sin colores (`TRIPO_TEXTURE=false`). Si el cliente sube foto de frente y al menos otra de costado o espalda (con la subida por ángulos; en "Foto suelta" va una sola foto, que cuenta como frente), usa la multivista de Tripo; si no, genera desde una sola foto. Tripo no acepta texto junto a las fotos: las indicaciones de cola, orejas o detalles no llegan al modelo, pero quedan en la reserva para el taller. `TRIPO_MODEL` permite fijar otra versión del modelo.
 Cuando una vista previa está lista, el servidor descarga el modelo y lo guarda junto a las fotos, así no depende de cuánto dure el enlace del servicio. Si el servicio falla (por ejemplo, sin créditos o con la clave equivocada), el cliente ve un mensaje simple y el motivo exacto queda en la consola del servidor.
 
+**Aviso al taller:** si Tripo responde que la cuenta no tiene créditos (código 2010) o que la clave no sirve (códigos 2 y 1002), el servidor manda un correo a `NOTIFY_TO` explicando qué pasó y qué hacer. Como mucho manda uno cada 6 horas por cada tipo de problema (se lleva la cuenta en memoria: al reiniciar el servidor vuelve a avisar), y el cliente recibe su respuesta sin esperar el correo. Sin correo configurado, el aviso queda en la consola.
+
+### Una prueba real con la clave de Tripo
+
+Antes de publicar conviene hacer UNA vista previa real, para confirmar la clave y ver la calidad. Cuesta 30 créditos (unos US$0,30), o 20 con `TRIPO_TEXTURE=false`.
+
+1. Pon la clave en `TRIPO_API_KEY` del archivo `.env` (nunca en otro archivo ni en un mensaje) y deja `TRIPO_API_BASE` vacío.
+2. `npm start` y abre [http://127.0.0.1:4173/crear.html](http://127.0.0.1:4173/crear.html). La consola debe decir "Servicio 3D: Tripo (configurado)".
+3. Sube una foto buena (de frente, entera, con luz de día) y genera. Tarda entre 3 y 5 minutos.
+4. Revisa: la figura aparece en el visor, se ve "Con sus colores", la consola dice "vista previa iniciada (una foto)" o "(multivista)" y no hay errores. En el panel de Tripo, el saldo bajó 30 créditos.
+5. Si falla, la consola dice por qué (por ejemplo, "SIN CRÉDITOS" o "revisa TRIPO_API_KEY").
+
+No hace falta reservar: la vista previa se borra sola a las 24 horas.
+
 Límites de gasto y protección contra spam:
 
 - `PREVIEW_LIMIT_PER_HOUR` y `PREVIEW_LIMIT_PER_DAY` limitan cuántas puede pedir una misma conexión por hora y por día (por defecto, 6 y 15).
 - `PREVIEW_DAILY_BUDGET` es el tope del sitio completo en 24 horas (por defecto, 100): acota el gasto diario aunque lleguen muchas visitas.
-- Al publicar el servidor detrás de un servicio como Render o Railway, define `TRUST_PROXY=true` para que los límites usen la dirección real de cada visitante.
+- Al publicar el servidor detrás de un servicio como Render o Railway, define `TRUST_PROXY=true` para que los límites usen la dirección real de cada visitante, y `HOST=0.0.0.0`: por defecto el servidor solo escucha en `127.0.0.1` (este computador) y el hosting no podría alcanzarlo. El puerto sale de `PORT` (por defecto 4173).
 
 Además, el creador tiene protecciones invisibles contra envíos automáticos:
 
@@ -91,7 +107,7 @@ La portada dibuja las tallas a escala junto a una taza, a partir de la medida de
 
 Al reservar, el servidor agrega una línea a `pedidos/pedidos.jsonl` (código, talla, precio, nombre, correo, mascota y comentarios), guarda el modelo como `pedidos/<código>.glb` y copia las fotos del cliente como `pedidos/<código>-foto-N.jpg`. Esa carpeta no se sirve por la web ni entra a git. Todavía no hay pago en línea.
 
-Para revisarlas, define `ADMIN_USER` y `ADMIN_PASSWORD` en `.env`, reinicia el servidor y entra en [http://127.0.0.1:4173/ingresar.html#admin](http://127.0.0.1:4173/ingresar.html#admin). Al ingresar se abre una sesión de 12 horas, guardada en una cookie que el navegador no deja leer a la página, y se pasa al panel (`admin.html`). El panel lista las reservas, permite marcar su estado (nueva, contactada, pagada, enviada o cancelada; se guarda en `pedidos/estados.json`), ver las fotos del cliente, y ver en 3D o descargar el modelo de cada una. Al publicar el sitio con HTTPS, define `COOKIE_SECURE=true` para que la sesión solo viaje cifrada.
+Para revisarlas, define `ADMIN_USER` y `ADMIN_PASSWORD` en `.env`, reinicia el servidor y entra en [http://127.0.0.1:4173/ingresar.html#admin](http://127.0.0.1:4173/ingresar.html#admin). Al ingresar se abre una sesión de 12 horas, guardada en una cookie que el navegador no deja leer a la página, y se pasa al panel (`admin.html`). El panel lista las reservas, permite marcar su estado (nueva, contactada, pagada, enviada o cancelada; se guarda en `pedidos/estados.json`), ver las fotos del cliente, y ver en 3D o descargar el modelo de cada una, anotar la empresa y el número de envío y notas internas (solo para el taller), ver el resumen del mes, leer los mensajes de contacto y descargar en CSV las reservas que se ven con el filtro y la búsqueda. Al publicar el sitio con HTTPS, define `COOKIE_SECURE=true` para que la sesión solo viaje cifrada.
 
 ## Mi pedido
 
@@ -99,9 +115,55 @@ En `ingresar.html` el cliente escribe el código de su reserva y el correo con q
 
 ## Avisos por correo
 
-Cada reserva envía dos correos: un aviso al taller (al responderlo le escribes al cliente) y una confirmación al cliente con su código. Los textos están en `mailer.mjs`. Se activan definiendo `SMTP_HOST`, `SMTP_USER` y `SMTP_PASS` en `.env`; con Gmail, usa `smtp.gmail.com` y una contraseña de aplicación. Si el envío falla, la reserva igual queda guardada y el error aparece en la consola del servidor.
+Cada reserva envía dos correos: un aviso al taller (al responderlo le escribes al cliente) y una confirmación al cliente con su código. También salen correos al cliente cuando la reserva pasa a pagada, enviada o cancelada (el de enviada espera a que anotes el número de seguimiento, para incluirlo); al taller cuando alguien escribe por el formulario de contacto, y al taller cuando Tripo se queda sin créditos o rechaza la clave. Los textos están en `mailer.mjs`. Se activan definiendo `SMTP_HOST`, `SMTP_USER` y `SMTP_PASS` en `.env`. Si el envío falla, todo queda guardado igual y el error aparece en la consola del servidor.
 
-El envío usa el paquete `nodemailer`: ejecuta `npm install` una vez antes de `npm start`.
+El envío usa el paquete `nodemailer`: ejecuta `npm install` una vez antes de `npm start`. Funciona con cualquier servicio SMTP; estas son las dos opciones recomendadas (datos consultados el 26-11-2026):
+
+**a) Gmail, con contraseña de aplicación** (lo más simple para empezar; los correos salen desde tu cuenta de Gmail).
+
+1. Activa la verificación en dos pasos de tu cuenta de Google. Google lo exige para crear contraseñas de aplicación ([support.google.com/accounts/answer/185833](https://support.google.com/accounts/answer/185833)).
+2. Crea una contraseña de aplicación en [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords). Son 16 caracteres; Google la anula si cambias la clave de tu cuenta.
+3. En `.env`: `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER=` tu dirección de Gmail completa y `SMTP_PASS=` la contraseña de aplicación (sin espacios). `MAIL_FROM` puede quedar vacío. [revisar: el servidor y el puerto de Gmail no se pudieron confirmar en una página oficial de Google en la consulta; son los de uso habitual.]
+
+**b) Resend o Brevo, desde hola@forma3d.cl** (los correos salen con el dominio de la marca y llegan mejor a la bandeja de entrada). Ambos necesitan que el dominio forma3d.cl esté verificado: hay que agregar en el DNS del dominio los registros que te muestren (SPF y DKIM).
+
+- **Resend** ([resend.com/docs/send-with-smtp](https://resend.com/docs/send-with-smtp)): agrega y verifica el dominio en Resend ([resend.com/docs/add-a-domain](https://resend.com/docs/add-a-domain); suele tardar unos 15 minutos, hasta 72 horas). Luego `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=465`, `SMTP_USER=resend`, `SMTP_PASS=` una clave de la API de Resend y `MAIL_FROM=hola@forma3d.cl`.
+- **Brevo** ([developers.brevo.com/docs/smtp-integration](https://developers.brevo.com/docs/smtp-integration)): verifica el remitente o el dominio en Brevo. Luego `SMTP_HOST=smtp-relay.brevo.com` [revisar: el nombre del servidor no aparece en la página consultada; confírmalo en la pestaña SMTP de Brevo], `SMTP_PORT=587`, `SMTP_USER` y `SMTP_PASS` = el usuario y la **clave SMTP** de [app.brevo.com/settings/keys/smtp](https://app.brevo.com/settings/keys/smtp) (no la clave de la API) y `MAIL_FROM=hola@forma3d.cl`.
+
+`NOTIFY_TO` es la casilla donde llegan los avisos al taller (por defecto, `SMTP_USER`).
+
+**Probar la configuración:** `npm run mail:test -- tu@correo.cl` manda UN correo de prueba con lo que hay en `.env` y, si falla, dice qué revisar: autenticación (usuario o clave), conexión (servidor o puerto) o remitente (`MAIL_FROM` no verificado). Nunca muestra la contraseña. Solo se corre a mano: `npm test` no la usa.
+
+## Formulario de contacto
+
+En las preguntas frecuentes de la portada hay un formulario (nombre, correo y mensaje de hasta 1000 letras) que reemplaza al botón de correo. Los enlaces a hola@forma3d.cl del pie siguen. Cada mensaje se guarda en `pedidos/contacto.jsonl`, aparece al final del panel (solo para leer; se responde por correo) y, con el correo configurado, llega a `NOTIFY_TO` con "responder a" el cliente. Tiene la misma protección que el creador (pase de la página, campo trampa) y acepta hasta 5 mensajes por hora desde una misma conexión. En GitHub Pages, sin servidor, el formulario avisa que no pudo enviar y muestra el correo.
+
+## Términos y privacidad
+
+`terminos.html` y `privacidad.html` son un **borrador** (dicen "Texto en revisión"), escrito a partir de lo que el sitio hace de verdad. Lo que depende de leyes o de decisiones del negocio está marcado "[revisar]" o "[confirmar]". Se enlazan desde el pie de las páginas públicas, desde la casilla de aceptación del creador y junto al botón de reservar. Si cambias la retención de fotos (`PHOTO_RETENTION_*`), cambia también el texto de privacidad y la pregunta frecuente "¿Qué pasa con mis fotos?".
+
+## Respaldos
+
+- `npm run backup` copia la carpeta de reservas (`ORDERS_DIR`, por defecto `pedidos/`) completa a `BACKUP_DIR` (por defecto `respaldos/`), en una carpeta `pedidos-AAAAMMDD-HHMM`. Conserva los últimos `BACKUP_KEEP` (14) y borra los más antiguos. No copia los archivos `.tmp`. `BACKUP_DIR` no puede quedar dentro de la carpeta de reservas: el respaldo se niega con un aviso (se copiaría a sí mismo, y restaurar borraría los respaldos).
+- `npm run restore -- pedidos-20261126-0300` deja ese respaldo como carpeta de reservas. Antes respalda lo que hay, y pide escribir "si" para seguir. **Detén el servidor antes de restaurar.**
+
+Programarlo una vez al día:
+
+- **Windows (Programador de tareas):** Crear tarea básica → Diariamente → Iniciar un programa: `cmd`, con los argumentos `/c cd /d C:\ruta\a\fotoforma3d && npm run backup >> respaldos\registro.txt 2>&1`.
+- **Linux o Mac (cron):** `crontab -e` y una línea como `0 3 * * * cd /ruta/a/fotoforma3d && npm run backup >> respaldos/registro.txt 2>&1`.
+- **En el hosting:** la mayoría (Render, Railway…) tiene "cron jobs" o tareas programadas: el comando es `npm run backup`.
+
+Un respaldo en el mismo servidor no sirve si el servidor se pierde. Cada cierto tiempo, saca una copia de `respaldos/` fuera: a Google Drive (la aplicación de escritorio sincroniza una carpeta) o a un almacenamiento como Cloudflare R2. Ese paso queda a cargo del dueño; no está automatizado.
+
+## Monitoreo
+
+`/api/health` responde `{"ok":true,"ready":…,"writable":…}`: `ok` dice que el servidor responde, `ready` si el servicio 3D está configurado y `writable` si se pueden guardar reservas en `ORDERS_DIR`. No muestra rutas ni claves.
+
+Para enterarte si el sitio se cae, crea un monitor gratis en [UptimeRobot](https://uptimerobot.com): tipo "HTTP(s) - Keyword", dirección `https://tu-sitio/api/health`, palabra clave `"writable":true`, cada 5 minutos, con aviso a tu correo. Así avisa tanto si el servidor no responde como si ya no puede guardar reservas.
+
+## Fuentes
+
+Las fuentes (DM Sans, Fraunces y Manrope) están en `assets/fonts/`, con sus licencias (SIL Open Font License), y se declaran en `scss/_fonts.scss`. Ya no se piden a Google Fonts: el sitio no conecta con terceros para mostrar el texto. Solo está el subconjunto latino (con tildes y ñ).
 
 ## Página no encontrada
 
@@ -109,7 +171,7 @@ El envío usa el paquete `nodemailer`: ejecuta `npm install` una vez antes de `n
 
 ## Cabeceras de seguridad
 
-El servidor (`lib/http.mjs`) agrega a todas sus respuestas cabeceras que piden al navegador más cuidado: no adivinar tipos de archivo, no mandar la dirección completa a otros sitios, no dejar que otro sitio muestre FORMA dentro de un marco y no usar cámara, micrófono, ubicación ni pagos. A las páginas les agrega además una política de contenido (`Content-Security-Policy`) que solo deja cargar scripts del propio sitio, de model-viewer (ajax.googleapis.com) y los pequeños scripts escritos dentro de cada página. Estos últimos se autorizan por su huella (hash), que el servidor calcula solo al entregar la página: si cambias uno, no hay que tocar nada más. Si agregas un servicio externo nuevo (otra fuente, un script de estadísticas…), hay que sumarlo en `contentSecurityPolicy`; si no, el navegador lo bloquea y lo avisa en la consola. GitHub Pages no envía estas cabeceras: rigen solo con `npm start` o al publicar el servidor.
+El servidor (`lib/http.mjs`) agrega a todas sus respuestas cabeceras que piden al navegador más cuidado: no adivinar tipos de archivo, no mandar la dirección completa a otros sitios, no dejar que otro sitio muestre FORMA dentro de un marco y no usar cámara, micrófono, ubicación ni pagos. A las páginas les agrega además una política de contenido (`Content-Security-Policy`) que solo deja cargar scripts del propio sitio, de model-viewer (ajax.googleapis.com) y los pequeños scripts escritos dentro de cada página. Estos últimos se autorizan por su huella (hash), que el servidor calcula solo al entregar la página: si cambias uno, no hay que tocar nada más. Las fuentes son del propio sitio. Si agregas un servicio externo nuevo (otra fuente, un script de estadísticas…), hay que sumarlo en `contentSecurityPolicy`; si no, el navegador lo bloquea y lo avisa en la consola. GitHub Pages no envía estas cabeceras: rigen solo con `npm start` o al publicar el servidor.
 
 ## Estilos (Sass)
 

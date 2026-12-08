@@ -20,14 +20,11 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="La foto de una mascota y su figura 3D en blanco">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600&family=Fraunces:opsz,wght@9..144,500&family=Manrope:wght@800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/main.css">
 </head>
 <body id="top">
   <!-- Aplica el modo oscuro antes de dibujar la página, para que no se vea un destello claro al abrirla (js/main.js lo mantiene después). -->
-  <script>(function () { document.documentElement.classList.add('js'); var saved = null; try { saved = localStorage.getItem('forma-theme'); } catch (e) {} if (saved === 'dark' || (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)) { document.documentElement.dataset.mode = 'dark'; var meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = '#171b18'; } })();</script>
+  <script src="js/theme-boot.js"></script>
 
   <header class="header">
     <div class="container header-inner">
@@ -123,14 +120,37 @@
         <div class="faq-intro">
           <h2>Preguntas frecuentes.</h2>
           <p>¿Tienes un caso especial, como dos mascotas juntas o una foto antigua? Escríbenos.</p>
-          <a href="mailto:hola@forma3d.cl" class="button button-light">Escríbenos</a>
+          <form class="contact-form" id="contact-form" novalidate>
+            <div class="field-block">
+              <label for="contact-name">Tu nombre</label>
+              <input id="contact-name" type="text" maxlength="80" autocomplete="name" required>
+            </div>
+            <div class="field-block">
+              <label for="contact-email">Tu correo</label>
+              <input id="contact-email" type="email" maxlength="120" autocomplete="email" required>
+            </div>
+            <div class="field-block">
+              <label for="contact-message">Tu mensaje</label>
+              <textarea id="contact-message" maxlength="1000" rows="4" required></textarea>
+              <small>Hasta 1000 letras. Te respondemos al correo que escribas.</small>
+            </div>
+            <!-- Campo trampa contra envíos automáticos: oculto para las personas; si llega lleno, el servidor lo rechaza. -->
+            <div class="hp-field" aria-hidden="true"><label for="contact-website">Sitio web</label><input id="contact-website" type="text" tabindex="-1" autocomplete="off"></div>
+            <button class="button button-light" id="contact-submit" type="submit">Enviar mensaje</button>
+            <p class="account-message" id="contact-status" role="status" aria-live="polite"></p>
+          </form>
         </div>
         <div class="faq-list">
           <details><summary>¿Cuánto cuesta la vista previa?<span aria-hidden="true">+</span></summary><p>Nada. Subes sus fotos, revisas la figura en 3D y solo pagas si decides pedirla.</p></details>
           <details><summary>¿Sirve para cualquier mascota?<span aria-hidden="true">+</span></summary><p>Perros y gatos son los que mejor resultan. Con otros animales puedes probar: la vista previa te muestra el resultado antes de comprometerte.</p></details>
           <details><summary>¿La figura llega pintada?<span aria-hidden="true">+</span></summary><p>Tú eliges. Puede llegar en blanco, tal como sale de la impresora, para que la pintes o la exhibas así. O la pintamos a mano en el taller, tomando como guía los colores de sus fotos, con un recargo según la talla. En la vista previa puedes verla de las dos formas.</p></details>
           <details><summary>¿Cómo pago y cómo llega?<span aria-hidden="true">+</span></summary><p>Al reservar tu figura te escribimos al correo para confirmar el pedido, el pago y el envío según tu comuna.</p></details>
-          <details><summary>¿Qué pasa con mis fotos?<span aria-hidden="true">+</span></summary><p>Las fotos se envían a un servicio externo de modelado 3D para crear la vista previa. Si no reservas, las borramos en un plazo de 24 horas. Si reservas, conservamos tus fotos, el modelo y tus datos de contacto para fabricar y enviar tu figura.</p></details>
+          <details><summary>¿Cuánto tarda en estar lista?<span aria-hidden="true">+</span></summary><p>La fabricamos después de confirmar el pago, en [confirmar plazo]. Si la pides pintada puede tardar algunos días más. Te avisamos por correo cuando sale del taller.</p></details>
+          <details><summary>¿Cómo llega a mi casa?<span aria-hidden="true">+</span></summary><p>La enviamos por una empresa de transporte [confirmar cobertura]. El envío se cotiza según tu comuna y te lo confirmamos antes de pagar. Cuando sale del taller te mandamos el número de seguimiento, que también ves en <a href="ingresar.html">Mi pedido</a>.</p></details>
+          <details><summary>¿Cómo cuido mi figura?<span aria-hidden="true">+</span></summary><p>Límpiala con un pincel suave o un paño seco. Evita el sol directo y el calor fuerte, y no la mojes, sobre todo si está pintada. [confirmar según el material]</p></details>
+          <details><summary>¿Qué fotos sirven?<span aria-hidden="true">+</span></summary><p>Las que muestran a tu mascota entera, con buena luz de día y a la altura de sus ojos, sin correa ni manos que la tapen y con la boca cerrada. Lo mejor son dos o tres ángulos: de frente, de costado y una donde se vea la cola.</p></details>
+          <details><summary>¿Puedo regalarla?<span aria-hidden="true">+</span></summary><p>Sí. Al reservar marca "Es un regalo" y cuéntanos para quién es y la dedicatoria. No cambia el precio, y la dirección de entrega la coordinamos por correo. [confirmar cómo va la dedicatoria]</p></details>
+          <details><summary>¿Qué pasa con mis fotos?<span aria-hidden="true">+</span></summary><p>Se envían a un servicio externo de modelado 3D para crear la vista previa. Si no reservas, las borramos a las 24 horas. Si reservas, las guardamos mientras fabricamos tu figura y las borramos 30 días después de cancelar o 90 días después de enviarla; el modelo 3D y los datos de la reserva se conservan. El detalle está en la <a href="privacidad.html">política de privacidad</a>.</p></details>
         </div>
       </div>
     </section>
@@ -150,6 +170,8 @@
       <nav class="footer-links" aria-label="Pie de página">
         <a href="crear.html">Crear mi figura</a>
         <a href="ingresar.html">Mi pedido</a>
+        <a href="terminos.html">Términos</a>
+        <a href="privacidad.html">Privacidad</a>
         <a href="mailto:hola@forma3d.cl">hola@forma3d.cl</a>
         <a href="#inicio">Volver arriba</a>
       </nav>
@@ -160,5 +182,6 @@
     </div>
   </footer>
   <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/contact.js"></script>
 </body>
 </html>

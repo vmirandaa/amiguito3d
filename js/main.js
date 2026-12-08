@@ -1,7 +1,7 @@
-import { catalogPromise } from './catalog.js';
-import { VIEWER_SCRIPT, SAMPLE_WHITE, viewerMaterials, paintMaterials } from './viewer.js';
+import { loadCatalog } from './catalog.js';
+import { loadViewer, SAMPLE_WHITE, viewerMaterials, paintMaterials } from './viewer.js';
 import { canPaint, formatPrice } from './rules.js';
-import { el } from './dom.js';
+import { el, PHONE_QUERY } from './dom.js';
 
 const menuButton = document.querySelector('.menu-toggle');
 const nav = document.querySelector('.nav');
@@ -45,7 +45,7 @@ themeButton.addEventListener('click', () => {
 
 const sizeGrid = document.querySelector('#size-grid');
 if (sizeGrid) {
-  catalogPromise
+  loadCatalog()
     .then((catalog) => {
       sizeGrid.replaceChildren();
       catalog.tallas.forEach((size) => {
@@ -53,13 +53,18 @@ if (sizeGrid) {
           el(
             'article',
             { className: 'size-card' + (size.destacada ? ' featured' : '') },
-            el('span', { className: 'size-name' }, size.nombre),
+            // La etiqueta va dentro del nombre: en su propia celda se montaba sobre él en anchos medianos.
+            el(
+              'span',
+              { className: 'size-name' },
+              size.nombre,
+              size.destacada && el('span', { className: 'size-tag' }, 'Recomendada')
+            ),
             el('div', { className: 'size-measure' }, size.medida),
             el('p', size.descripcion),
             el('div', { className: 'size-price' }, formatPrice(size.precio)),
             canPaint(size) &&
-              el('span', { className: 'size-painted' }, 'Pintada por el taller: +' + formatPrice(size.pintada)),
-            size.destacada && el('span', { className: 'size-tag' }, 'Recomendada')
+              el('span', { className: 'size-painted' }, 'Pintada por el taller: +' + formatPrice(size.pintada))
           )
         );
       });
@@ -162,63 +167,58 @@ function buildSizeCompare(sizes) {
   box.hidden = false;
 }
 
-menuButton.addEventListener('click', () => {
-  const expanded = nav.classList.toggle('open');
-  menuButton.setAttribute('aria-expanded', String(expanded));
-  menuButton.setAttribute('aria-label', expanded ? 'Cerrar menú' : 'Abrir menú');
+function setMenu(open) {
+  nav.classList.toggle('open', open);
+  menuButton.setAttribute('aria-expanded', String(open));
+  menuButton.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
+}
+menuButton.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
+nav.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => setMenu(false)));
+// Escape cierra el menú abierto y devuelve el foco al botón, como cualquier menú desplegable.
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || !nav.classList.contains('open')) return;
+  setMenu(false);
+  menuButton.focus();
 });
-nav.querySelectorAll('a').forEach((link) =>
-  link.addEventListener('click', () => {
-    nav.classList.remove('open');
-    menuButton.setAttribute('aria-expanded', 'false');
-  })
-);
 
 // Figura 3D de muestra en la portada. Si existe assets/models/sample-figure.glb se carga el visor y la figura gira
 // sobre la imagen fija (assets/images/figura-muestra.webp); si el modelo o el visor no cargan, queda esa imagen.
 const heroModelSlot = document.querySelector('#hero-model');
 if (heroModelSlot) {
-  const HERO_MODEL = 'assets/models/sample-figure.glb';
-  fetch(HERO_MODEL, { method: 'HEAD' })
-    .then((response) => {
-      if (!response.ok) return;
-      const script = document.createElement('script');
-      script.type = 'module';
-      script.src = VIEWER_SCRIPT;
-      document.head.append(script);
-      const viewer = document.createElement('model-viewer');
-      viewer.setAttribute('src', HERO_MODEL);
-      viewer.setAttribute('alt', 'Figura 3D de muestra, en blanco como se imprime');
-      viewer.setAttribute('loading', 'eager');
-      viewer.setAttribute('camera-controls', '');
-      viewer.setAttribute('disable-zoom', '');
-      viewer.setAttribute('disable-pan', '');
-      viewer.setAttribute('touch-action', 'pan-y');
-      viewer.setAttribute('interaction-prompt', 'none');
-      viewer.setAttribute('shadow-intensity', '1');
-      viewer.setAttribute('environment-image', 'neutral');
-      viewer.setAttribute('exposure', '0.9');
-      viewer.setAttribute('shadow-softness', '0.6');
-      viewer.setAttribute('field-of-view', '24deg');
-      viewer.setAttribute('camera-orbit', '25deg 78deg auto');
-      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        viewer.setAttribute('auto-rotate', '');
-        viewer.setAttribute('rotation-per-second', '18deg');
-      }
-      viewer.addEventListener(
-        'load',
-        () => {
-          paintMaterials(viewerMaterials(viewer), true, SAMPLE_WHITE);
-          document.querySelector('.hero-visual').classList.add('has-figure');
-          const caption = document.querySelector('#hero-caption');
-          if (caption)
-            caption.innerHTML = 'Figura de muestra hecha con IA,<br>en blanco como llega. Arrástrala para girarla.';
-        },
-        { once: true }
-      );
-      heroModelSlot.append(viewer);
-    })
-    .catch(() => {});
+  // Sin visor o sin modelo (evento error) queda la imagen fija. 'eager': el espacio está oculto hasta que
+  // carga, así que con 'lazy' nunca empezaría.
+  loadViewer().catch(() => {});
+  const viewer = document.createElement('model-viewer');
+  viewer.setAttribute('src', 'assets/models/sample-figure.glb');
+  viewer.setAttribute('alt', 'Figura 3D de muestra, en blanco como se imprime');
+  viewer.setAttribute('loading', 'eager');
+  viewer.setAttribute('camera-controls', '');
+  viewer.setAttribute('disable-zoom', '');
+  viewer.setAttribute('disable-pan', '');
+  viewer.setAttribute('touch-action', 'pan-y');
+  viewer.setAttribute('interaction-prompt', 'none');
+  viewer.setAttribute('shadow-intensity', '1');
+  viewer.setAttribute('environment-image', 'neutral');
+  viewer.setAttribute('exposure', '0.9');
+  viewer.setAttribute('shadow-softness', '0.6');
+  viewer.setAttribute('field-of-view', '24deg');
+  viewer.setAttribute('camera-orbit', '25deg 78deg auto');
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    viewer.setAttribute('auto-rotate', '');
+    viewer.setAttribute('rotation-per-second', '18deg');
+  }
+  viewer.addEventListener(
+    'load',
+    () => {
+      paintMaterials(viewerMaterials(viewer), true, SAMPLE_WHITE);
+      document.querySelector('.hero-visual').classList.add('has-figure');
+      const caption = document.querySelector('#hero-caption');
+      if (caption)
+        caption.innerHTML = 'Figura de muestra hecha con IA,<br>en blanco como llega. Arrástrala para girarla.';
+    },
+    { once: true }
+  );
+  heroModelSlot.append(viewer);
 }
 
 // Entrada suave de las secciones de la portada al bajar por la página.
@@ -263,14 +263,16 @@ if (document.querySelector('.how-section')) {
       '.how-heading, .how-steps article, #la-foto .section-intro, .tip-grid .offer, #precios .section-intro, .faq-intro, .faq-list details'
     )
   );
-  catalogPromise.then(() => revealOnScroll(document.querySelectorAll('.size-card, .size-compare'))).catch(() => {});
+  loadCatalog()
+    .then(() => revealOnScroll(document.querySelectorAll('.size-card, .size-compare')))
+    .catch(() => {});
 }
 
 // Botón fijo "Crear mi figura" en celular: se muestra una vez que el botón de la portada quedó atrás
 // y se esconde cuando hay otro botón para crear la figura a la vista (precios) o al llegar al pie.
 const stickyCta = document.querySelector('#sticky-cta');
 if (stickyCta) {
-  const stickyQuery = window.matchMedia('(max-width: 700px)');
+  const stickyQuery = window.matchMedia(PHONE_QUERY);
   const heroCta = document.querySelector('.hero-actions');
   const otherCtas = [document.querySelector('.price-cta'), document.querySelector('.footer')].filter(Boolean);
   const stickyLink = stickyCta.querySelector('a');

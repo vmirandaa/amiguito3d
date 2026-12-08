@@ -31,6 +31,6 @@ Each feature file has an H1, one paragraph, then four H2s in order: `Sub-feature
 ## Features
 
 - [Mi pedido](./mi-pedido.md) covers looking up an order by code and email, its stage, details, 3D figure and the not-found case. Proven end to end on 2026-11-26.
-- [Panel de reservas](./panel-admin.md) covers admin login, listing, search, filters, status changes, photos and the model viewer.
-- [Creador y reserva](./creador.md) covers uploading photos, generating the preview and reserving. Generation runs against the free Tripo simulator (`forma.sh start --fake-tripo`).
+- [Panel de reservas](./panel-admin.md) covers admin login, listing, stats, search, filters, status changes, shipping, internal notes, CSV, photos and the model viewer.
+- [Creador y reserva](./creador.md) covers uploading photos (with the dark/blurry check), the saved draft, generating the preview, gifts and reserving. Generation runs against the free Tripo simulator (`forma.sh start --fake-tripo`). Proven end to end (draft, gift, reserve) on 2026-11-26.
 - [Portada](./portada.md) covers the home page: sample figure, sizes and prices from the catalog, theme toggle and links to the creator.
