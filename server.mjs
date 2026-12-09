@@ -6,7 +6,7 @@
 //   static.mjs          páginas, estilos e imágenes
 import http from 'node:http';
 import fs from 'node:fs';
-import { HOST, PORT, HOUR, PHOTO_TMP, provider } from './lib/config.mjs';
+import { HOST, PORT, HOUR, PHOTO_TMP, provider, CONTACT_PHONE } from './lib/config.mjs';
 import { mailConfig } from './mailer.mjs';
 import { ProviderError } from './providers/shared.mjs';
 import { sendJson } from './lib/http.mjs';
@@ -22,6 +22,8 @@ import { handleHealth } from './lib/health.mjs';
 const ROUTES = {
   'GET /api/pass': (request, response) => sendJson(response, 200, { pass: issuePass() }),
   'GET /api/health': handleHealth,
+  // Datos públicos del negocio que las páginas muestran (el número de WhatsApp vive en .env, no en el código).
+  'GET /api/site': (request, response) => sendJson(response, 200, { phone: CONTACT_PHONE }),
   'POST /api/contact': handleContact,
   'POST /api/generate': handleGenerate,
   'POST /api/order': handleOrder,

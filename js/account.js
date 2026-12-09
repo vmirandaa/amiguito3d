@@ -1,17 +1,10 @@
-// Página "Mi pedido": seguimiento para clientes (código + correo) e ingreso de administrador.
+// Página "Mi pedido": seguimiento para clientes (código + correo). El ingreso de administrador está en admin.html.
 import { loadViewer, SAMPLE_WHITE, viewerMaterials, paintMaterials } from './viewer.js';
 import { ORDER_CODE, formatPrice, figureText, SPECIES_LABELS } from './rules.js';
 import { request, requestJson } from './api.js';
 import { el } from './dom.js';
+import { loadSite, whatsappLink } from './site.js';
 
-const accountTabs = [
-  {
-    button: document.querySelector('#tab-customer'),
-    panel: document.querySelector('#panel-customer'),
-    name: 'customer'
-  },
-  { button: document.querySelector('#tab-admin'), panel: document.querySelector('#panel-admin'), name: 'admin' }
-];
 const trackForm = document.querySelector('#tracking-form');
 const trackCode = document.querySelector('#tracking-code');
 const trackEmail = document.querySelector('#tracking-email');
@@ -23,10 +16,6 @@ const trackFigure = document.querySelector('#tracking-figure');
 const trackViewerBox = document.querySelector('#tracking-viewer');
 const trackViewButton = document.querySelector('#tracking-view-figure');
 const figureMessage = document.querySelector('#tracking-figure-message');
-const adminForm = document.querySelector('#admin-form');
-const adminUser = document.querySelector('#admin-user');
-const adminPassword = document.querySelector('#admin-password');
-const adminMessage = document.querySelector('#admin-message');
 const STEPS = [
   { status: 'nueva', title: 'Reserva recibida', text: 'Revisamos tu figura y te escribimos.' },
   { status: 'contactada', title: 'Te contactamos', text: 'Coordinamos el pago y el envío por correo.' },
@@ -41,28 +30,6 @@ function setAccountMessage(box, text, isError) {
   box.textContent = text || '';
   box.className = 'account-message' + (isError ? ' error' : '');
 }
-function showAccountTab(name, focus) {
-  accountTabs.forEach((tab) => {
-    const active = tab.name === name;
-    tab.button.setAttribute('aria-selected', String(active));
-    tab.button.tabIndex = active ? 0 : -1;
-    tab.panel.hidden = !active;
-    if (active && focus) tab.button.focus();
-  });
-  if (name === 'admin') checkAdminSession();
-}
-accountTabs.forEach((tab, index) => {
-  tab.button.addEventListener('click', () => {
-    // La dirección queda en español (ingresar.html#cliente o #admin): es la que ven y comparten las personas.
-    history.replaceState(null, '', tab.name === 'admin' ? '#admin' : '#cliente');
-    showAccountTab(tab.name);
-  });
-  tab.button.addEventListener('keydown', (event) => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-    event.preventDefault();
-    showAccountTab(accountTabs[(index + 1) % accountTabs.length].name, true);
-  });
-});
 
 // --- Seguimiento ---
 function formatDate(value, withTime) {
@@ -128,6 +95,15 @@ function renderTracking(order) {
     );
   document.querySelector('#tracking-contact').href =
     'mailto:hola@forma3d.cl?subject=' + encodeURIComponent('Mi pedido ' + order.code);
+  const whatsapp = document.querySelector('#tracking-whatsapp');
+  loadSite().then(({ phone }) => {
+    whatsapp.hidden = !phone;
+    if (phone)
+      whatsapp.querySelector('a').href = whatsappLink(
+        phone,
+        'Hola, tengo una consulta sobre mi pedido ' + order.code + '.'
+      );
+  });
   trackFigure.hidden = !order.hasModel;
   trackViewerBox.hidden = true;
   trackViewerBox.replaceChildren();
@@ -224,42 +200,8 @@ trackViewButton.addEventListener('click', async () => {
   }
 });
 
-// --- Administrador ---
-async function checkAdminSession() {
-  try {
-    const response = await fetch('/api/admin/session');
-    document.querySelector('#admin-session').hidden = !response.ok;
-  } catch {
-    /* sin conexión: el formulario sigue disponible */
-  }
-}
-adminForm.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  if (!adminUser.value.trim() || !adminPassword.value) {
-    setAccountMessage(adminMessage, 'Escribe tu usuario y tu clave.', true);
-    return;
-  }
-  setAccountMessage(adminMessage, 'Ingresando…');
-  try {
-    await request(
-      '/api/admin/login',
-      {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ user: adminUser.value.trim(), password: adminPassword.value })
-      },
-      'No se pudo ingresar.'
-    );
-    adminPassword.value = '';
-    window.location.href = 'admin.html';
-  } catch (error) {
-    adminPassword.value = '';
-    setAccountMessage(adminMessage, error.message, true);
-  }
-});
-
-// Entrada: #admin abre la pestaña de administrador; ?codigo=F-... rellena el código.
+// Entrada: ?codigo=F-... rellena el código. El antiguo ingresar.html#admin lleva al ingreso del panel.
+if (window.location.hash === '#admin') window.location.replace('admin.html');
 const startCode = new URLSearchParams(window.location.search).get('codigo');
 if (startCode && ORDER_CODE.test(startCode.toUpperCase())) trackCode.value = startCode.toUpperCase();
-showAccountTab(window.location.hash === '#admin' ? 'admin' : 'customer');
 if (startCode) trackEmail.focus();

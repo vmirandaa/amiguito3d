@@ -1,0 +1,71 @@
+// Paleta azul, de prueba: sale del logo de ejemplo "ED3D" (cubo celeste con borde azul marino). No es definitiva.
+// Mismos nombres que _paleta-verde.scss; para volver a la verde, en main.scss cambia @use 'paleta-azul' por 'paleta-verde'.
+// Matices: 245-250 para fondos y textos (gris azulado), 262 para el azul marino del borde, 238 para el celeste del cubo.
+:root {
+  // Colores, modo claro
+  --color-paper: oklch(97% 0.006 250);
+  --color-paper-2: oklch(94.6% 0.011 250);
+  --color-paper-3: oklch(92.2% 0.017 250);
+  --color-surface: oklch(99.2% 0.004 250);
+  --color-ink: oklch(25.5% 0.035 262);
+  --color-ink-2: oklch(37% 0.032 260);
+  --color-muted: oklch(48.5% 0.026 255);
+  --color-rule: oklch(88.5% 0.012 250);
+  --color-edge: oklch(62% 0.02 252);
+  --color-accent: oklch(45% 0.13 262);
+  --color-accent-strong: oklch(39% 0.13 264);
+  --color-accent-ink: oklch(99.2% 0.004 250);
+  --color-accent-soft: oklch(89% 0.04 245);
+  --color-focus: oklch(52% 0.17 258);
+  --color-field: oklch(31% 0.085 263);
+  --color-field-ink: oklch(96.5% 0.01 245);
+  --color-field-muted: oklch(83% 0.04 245);
+  --color-highlight: oklch(78% 0.11 238);
+  --color-stage: oklch(73% 0.045 245);
+  --color-error: oklch(48% 0.15 30);
+  --color-error-soft: oklch(93% 0.03 40);
+  --color-success: oklch(45% 0.1 150);
+  --color-scrim: oklch(20% 0.03 262 / 0.55);
+  --color-figure-shadow: oklch(20% 0.03 262 / 0.18);
+  // Etapas de una reserva (panel)
+  --color-st-nueva: oklch(62% 0.12 45);
+  --color-st-contactada: oklch(56% 0.1 250);
+  --color-st-pagada: oklch(52% 0.11 150);
+  --color-st-enviada: oklch(55% 0.02 250);
+  --color-st-cancelada: oklch(74% 0.01 250);
+}
+
+// Modo oscuro: derivado, nunca invertido. Fondos azul noche; el celeste del cubo pasa a ser el acento.
+:root[data-mode="dark"] {
+  color-scheme: dark;
+  --color-paper: oklch(20.5% 0.018 262);
+  --color-paper-2: oklch(23.8% 0.022 262);
+  --color-paper-3: oklch(27.8% 0.028 262);
+  --color-surface: oklch(25.2% 0.024 262);
+  --color-ink: oklch(95.5% 0.008 245);
+  --color-ink-2: oklch(86% 0.016 245);
+  --color-muted: oklch(77.5% 0.022 245);
+  --color-rule: oklch(35.5% 0.028 260);
+  --color-edge: oklch(56% 0.03 252);
+  --color-accent: oklch(76% 0.12 240);
+  --color-accent-strong: oklch(82% 0.1 238);
+  --color-accent-ink: oklch(20% 0.035 262);
+  --color-accent-soft: oklch(33% 0.055 258);
+  --color-focus: oklch(80% 0.14 238);
+  --color-field: oklch(27% 0.045 262);
+  --color-field-ink: oklch(95.5% 0.008 245);
+  --color-field-muted: oklch(80% 0.03 245);
+  --color-highlight: oklch(86% 0.08 238);
+  --color-stage: oklch(32% 0.04 258);
+  --color-error: oklch(78% 0.11 40);
+  --color-error-soft: oklch(30% 0.04 35);
+  --color-success: oklch(78% 0.1 150);
+  --color-scrim: oklch(12% 0.02 262 / 0.6);
+  --color-figure-shadow: oklch(10% 0.02 262 / 0.4);
+  --color-st-nueva: oklch(76% 0.11 50);
+  --color-st-contactada: oklch(76% 0.08 250);
+  --color-st-pagada: oklch(78% 0.1 150);
+  --color-st-enviada: oklch(74% 0.02 250);
+  --color-st-cancelada: oklch(50% 0.02 250);
+  --shadow-card: none;
+}

@@ -1,11 +1,11 @@
 # Panel de reservas
 
-The shop owner signs in on `ingresar.html#admin` and lands on `admin.html`, which lists every order with stats, state filters and search, lets them change an order's state, view the customer's photos, and view or download the 3D model.
+The shop owner signs in on `admin.html` itself (the login form shows when there is no session; the old `ingresar.html#admin` redirects there), which lists every order with stats, state filters and search, lets them change an order's state, view the customer's photos, and view or download the 3D model.
 
 ## Sub-features
 
 - `admin-login` signs in with the test account and redirects to `admin.html`.
-- `admin-login-wrong` rejects a wrong password with a message in `#admin-message`.
+- `admin-login-wrong` rejects a wrong password with a message in `#login-message`.
 - `admin-list` shows the seed order card with code, size, pet and customer.
 - `admin-status` changes the state through the card's combobox and saves it.
 - `admin-search` filters cards by name, email, code or pet.
@@ -21,7 +21,7 @@ The shop owner signs in on `ingresar.html#admin` and lands on `admin.html`, whic
 
 ## How to get to it (user POV)
 
-- Open `/ingresar.html#admin`, or `/ingresar.html` and choose the `Administrador` tab.
+- Open `/admin.html` (Mi pedido no longer has an `Administrador` tab).
 - With an active session, `/admin.html` directly.
 
 ## Driving it with the built-in browser
@@ -30,7 +30,7 @@ Preconditions:
 
 - Doctor is all `ok`. Get the password with `bash .claude/skills/verify-forma/scripts/forma.sh creds` and type it into the field; do not echo it into chat or evidence.
 
-- **Sign in.** `navigate` to `http://127.0.0.1:4180/ingresar.html#admin`. Click tab `Administrador` if `Usuario` is hidden. Type `verify-admin` into `Usuario`, the password into `Clave`, click `Ingresar al panel`. The URL becomes `/admin.html` and `#admin-board` is visible.
+- **Sign in.** `navigate` to `http://127.0.0.1:4180/admin.html`; `#login-message` reads `Ingresa con tu usuario y tu clave.` Type `verify-admin` into `Usuario`, the password into `Clave`, click `Ingresar al panel`. The page reloads and `#admin-board` is visible. `Salir` reloads `admin.html` showing the login form again.
 - **List.** `#admin-orders` contains one `.order-card` with `F-0000C0DE`, `Cliente Prueba` and `data-status="nueva"`.
 - **Change state.** Use `form_input` on combobox `Estado de la reserva F-0000C0DE` with `contactada`. `#board-message` reads `Reserva F-0000C0DE marcada como contactada…` and the card's `data-status` is `contactada`.
 - **Second view.** `curl /api/tracking` for the seed pair returns `"status":"contactada"`; `.verify/run-4180/pedidos/estados.json` has the code. Then set it back to `nueva`.

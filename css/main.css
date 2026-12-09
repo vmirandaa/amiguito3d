@@ -92,69 +92,6 @@
   --font-display: "Fraunces", Georgia, ui-serif, serif;
   --font-body: "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-outlier: "Manrope", "DM Sans", ui-sans-serif, sans-serif;
-  --color-paper: oklch(96.7% 0.008 91);
-  --color-paper-2: oklch(94.4% 0.012 110);
-  --color-paper-3: oklch(92.4% 0.018 124);
-  --color-surface: oklch(99.1% 0.005 95);
-  --color-ink: oklch(27.3% 0.015 137);
-  --color-ink-2: oklch(38% 0.016 140);
-  --color-muted: oklch(49.5% 0.016 140);
-  --color-rule: oklch(88.5% 0.012 110);
-  --color-edge: oklch(62% 0.016 140);
-  --color-accent: oklch(49.9% 0.044 148);
-  --color-accent-strong: oklch(44% 0.046 148);
-  --color-accent-ink: oklch(99.1% 0.005 95);
-  --color-accent-soft: oklch(88.7% 0.025 124);
-  --color-focus: oklch(50% 0.13 148);
-  --color-field: oklch(36.7% 0.039 150);
-  --color-field-ink: oklch(96% 0.01 120);
-  --color-field-muted: oklch(82% 0.03 125);
-  --color-highlight: oklch(83.9% 0.084 121);
-  --color-stage: oklch(74% 0.036 132);
-  --color-error: oklch(48% 0.15 30);
-  --color-error-soft: oklch(93% 0.03 40);
-  --color-success: oklch(45% 0.1 150);
-  --color-scrim: oklch(20% 0.02 150 / 0.55);
-  --color-figure-shadow: oklch(20% 0.02 150 / 0.18);
-  --color-st-nueva: oklch(62% 0.12 45);
-  --color-st-contactada: oklch(56% 0.1 250);
-  --color-st-pagada: oklch(52% 0.11 150);
-  --color-st-enviada: oklch(55% 0.02 140);
-  --color-st-cancelada: oklch(74% 0.01 110);
-}
-
-:root[data-mode=dark] {
-  color-scheme: dark;
-  --color-paper: oklch(21.7% 0.008 153);
-  --color-paper-2: oklch(24.6% 0.012 152);
-  --color-paper-3: oklch(28.6% 0.018 152);
-  --color-surface: oklch(26.1% 0.013 150);
-  --color-ink: oklch(95.5% 0.007 152);
-  --color-ink-2: oklch(86% 0.012 152);
-  --color-muted: oklch(77.8% 0.018 151);
-  --color-rule: oklch(36% 0.019 151);
-  --color-edge: oklch(56% 0.02 151);
-  --color-accent: oklch(76.2% 0.072 150);
-  --color-accent-strong: oklch(82% 0.07 150);
-  --color-accent-ink: oklch(21% 0.02 150);
-  --color-accent-soft: oklch(33% 0.03 150);
-  --color-focus: oklch(80% 0.12 150);
-  --color-field: oklch(28.4% 0.022 150);
-  --color-field-ink: oklch(95.5% 0.007 152);
-  --color-field-muted: oklch(80% 0.02 151);
-  --color-highlight: oklch(89.8% 0.038 151);
-  --color-stage: oklch(33% 0.025 150);
-  --color-error: oklch(78% 0.11 40);
-  --color-error-soft: oklch(30% 0.04 35);
-  --color-success: oklch(78% 0.1 150);
-  --color-scrim: oklch(12% 0.01 150 / 0.6);
-  --color-figure-shadow: oklch(10% 0.01 150 / 0.4);
-  --color-st-nueva: oklch(76% 0.11 50);
-  --color-st-contactada: oklch(76% 0.08 250);
-  --color-st-pagada: oklch(78% 0.1 150);
-  --color-st-enviada: oklch(74% 0.02 150);
-  --color-st-cancelada: oklch(50% 0.015 150);
-  --shadow-card: none;
 }
 
 @media (max-width: 60rem) {
@@ -175,6 +112,72 @@
     --gap-columns: 16px;
   }
 }
+:root {
+  --color-paper: oklch(97% 0.006 250);
+  --color-paper-2: oklch(94.6% 0.011 250);
+  --color-paper-3: oklch(92.2% 0.017 250);
+  --color-surface: oklch(99.2% 0.004 250);
+  --color-ink: oklch(25.5% 0.035 262);
+  --color-ink-2: oklch(37% 0.032 260);
+  --color-muted: oklch(48.5% 0.026 255);
+  --color-rule: oklch(88.5% 0.012 250);
+  --color-edge: oklch(62% 0.02 252);
+  --color-accent: oklch(45% 0.13 262);
+  --color-accent-strong: oklch(39% 0.13 264);
+  --color-accent-ink: oklch(99.2% 0.004 250);
+  --color-accent-soft: oklch(89% 0.04 245);
+  --color-focus: oklch(52% 0.17 258);
+  --color-field: oklch(31% 0.085 263);
+  --color-field-ink: oklch(96.5% 0.01 245);
+  --color-field-muted: oklch(83% 0.04 245);
+  --color-highlight: oklch(78% 0.11 238);
+  --color-stage: oklch(73% 0.045 245);
+  --color-error: oklch(48% 0.15 30);
+  --color-error-soft: oklch(93% 0.03 40);
+  --color-success: oklch(45% 0.1 150);
+  --color-scrim: oklch(20% 0.03 262 / 0.55);
+  --color-figure-shadow: oklch(20% 0.03 262 / 0.18);
+  --color-st-nueva: oklch(62% 0.12 45);
+  --color-st-contactada: oklch(56% 0.1 250);
+  --color-st-pagada: oklch(52% 0.11 150);
+  --color-st-enviada: oklch(55% 0.02 250);
+  --color-st-cancelada: oklch(74% 0.01 250);
+}
+
+:root[data-mode=dark] {
+  color-scheme: dark;
+  --color-paper: oklch(20.5% 0.018 262);
+  --color-paper-2: oklch(23.8% 0.022 262);
+  --color-paper-3: oklch(27.8% 0.028 262);
+  --color-surface: oklch(25.2% 0.024 262);
+  --color-ink: oklch(95.5% 0.008 245);
+  --color-ink-2: oklch(86% 0.016 245);
+  --color-muted: oklch(77.5% 0.022 245);
+  --color-rule: oklch(35.5% 0.028 260);
+  --color-edge: oklch(56% 0.03 252);
+  --color-accent: oklch(76% 0.12 240);
+  --color-accent-strong: oklch(82% 0.1 238);
+  --color-accent-ink: oklch(20% 0.035 262);
+  --color-accent-soft: oklch(33% 0.055 258);
+  --color-focus: oklch(80% 0.14 238);
+  --color-field: oklch(27% 0.045 262);
+  --color-field-ink: oklch(95.5% 0.008 245);
+  --color-field-muted: oklch(80% 0.03 245);
+  --color-highlight: oklch(86% 0.08 238);
+  --color-stage: oklch(32% 0.04 258);
+  --color-error: oklch(78% 0.11 40);
+  --color-error-soft: oklch(30% 0.04 35);
+  --color-success: oklch(78% 0.1 150);
+  --color-scrim: oklch(12% 0.02 262 / 0.6);
+  --color-figure-shadow: oklch(10% 0.02 262 / 0.4);
+  --color-st-nueva: oklch(76% 0.11 50);
+  --color-st-contactada: oklch(76% 0.08 250);
+  --color-st-pagada: oklch(78% 0.1 150);
+  --color-st-enviada: oklch(74% 0.02 250);
+  --color-st-cancelada: oklch(50% 0.02 250);
+  --shadow-card: none;
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -2306,6 +2309,32 @@ legend {
   font-weight: 600;
   color: var(--color-ink);
 }
+.order-status .order-code {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  user-select: all;
+}
+.order-status .copy-code {
+  min-height: 44px;
+  padding: 0 var(--space-md);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.order-bar-total {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.order-bar-total strong {
+  font-size: var(--text-lg);
+  font-variant-numeric: tabular-nums;
+}
 
 .extras-options {
   display: flex;
@@ -2591,45 +2620,6 @@ legend {
   min-width: 0;
 }
 
-.account-tabs {
-  display: inline-grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  justify-self: start;
-  align-self: flex-start;
-  gap: var(--space-2xs);
-  padding: var(--space-2xs);
-  border: var(--rule-hair) solid var(--color-rule);
-  border-radius: var(--radius-pill);
-  background: var(--color-paper-2);
-}
-
-.account-tab {
-  min-height: 40px;
-  padding: 0 var(--space-lg);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--color-ink-2);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.account-tab:hover {
-  color: var(--color-ink);
-}
-.account-tab:active {
-  transform: translateY(1px);
-}
-.account-tab[aria-selected=true] {
-  background: var(--color-accent);
-  color: var(--color-accent-ink);
-}
-
-.account-panel[hidden] {
-  display: none;
-}
-
 .account-card {
   display: flex;
   flex-direction: column;
@@ -2662,19 +2652,6 @@ legend {
 }
 .account-message.error {
   color: var(--color-error);
-}
-
-.account-session {
-  padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-field);
-  background: var(--color-surface);
-  font-size: var(--text-sm);
-}
-.account-session a {
-  font-weight: 600;
-}
-.account-session[hidden] {
-  display: none;
 }
 
 .tracking[hidden] {

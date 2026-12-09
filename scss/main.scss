@@ -19,6 +19,8 @@
 
 @use 'fonts';
 @use 'tokens';
+// Paleta de colores: cambia esta línea por 'paleta-verde' para volver a la original.
+@use 'paleta-azul';
 @use 'base';
 @use 'components';
 @use 'forms';

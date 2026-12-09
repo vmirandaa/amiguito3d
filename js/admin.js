@@ -6,6 +6,9 @@ import { toCsv, csvDate } from './csv.js';
 
 const loginBox = document.querySelector('#admin-login');
 const loginMessage = document.querySelector('#login-message');
+const loginForm = document.querySelector('#admin-form');
+const loginUser = document.querySelector('#admin-user');
+const loginPassword = document.querySelector('#admin-password');
 const board = document.querySelector('#admin-board');
 const boardMessage = document.querySelector('#board-message');
 const statsBox = document.querySelector('#admin-stats');
@@ -59,8 +62,8 @@ function showBoard(visible) {
   loginBox.hidden = visible;
   logoutButton.hidden = !visible;
 }
-// Lo escrito sin guardar (notas, envío) sobrevive al reingreso: volver a ingresar pasa por ingresar.html y la página
-// se carga de nuevo. Queda solo en esta pestaña (sessionStorage) y loadOrders lo devuelve a su reserva.
+// Lo escrito sin guardar (notas, envío) sobrevive al reingreso, que recarga admin.html.
+// Queda solo en esta pestaña (sessionStorage) y loadOrders lo devuelve a su reserva.
 const DRAFTS_KEY = 'forma-panel-sin-guardar';
 function keepDrafts() {
   const drafts = allOrders
@@ -668,7 +671,9 @@ async function enter() {
     setMessage(loginMessage, '');
   } catch (error) {
     showBoard(false);
-    setMessage(loginMessage, error.message, true);
+    // Sin sesión es lo normal al llegar: se pide ingresar, sin marcarlo como error.
+    if (error.status === 401) setMessage(loginMessage, 'Ingresa con tu usuario y tu clave.');
+    else setMessage(loginMessage, error.message, true);
   }
 }
 async function logout() {
@@ -677,8 +682,33 @@ async function logout() {
   } catch {}
   takeDrafts(); // al salir a propósito, lo no guardado se descarta
   clearBoard();
-  window.location.href = 'ingresar.html#admin';
+  window.location.href = 'admin.html';
 }
+// Ingreso: con la sesión abierta se recarga la página, igual que al entrar con la sesión ya activa.
+loginForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!loginUser.value.trim() || !loginPassword.value) {
+    setMessage(loginMessage, 'Escribe tu usuario y tu clave.', true);
+    return;
+  }
+  setMessage(loginMessage, 'Ingresando…');
+  try {
+    await request(
+      '/api/admin/login',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ user: loginUser.value.trim(), password: loginPassword.value })
+      },
+      'No se pudo ingresar.'
+    );
+    loginPassword.value = '';
+    window.location.replace('admin.html');
+  } catch (error) {
+    loginPassword.value = '';
+    setMessage(loginMessage, error.message, true);
+  }
+});
 logoutButton.addEventListener('click', logout);
 refreshButton.addEventListener('click', () =>
   loadOrders().catch((error) => setMessage(boardMessage, error.message, true))

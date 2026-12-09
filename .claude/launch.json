@@ -4,8 +4,19 @@
     {
       "name": "forma",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["server.mjs"],
+      "runtimeArgs": [
+        "server.mjs"
+      ],
       "port": 4173
+    },
+    {
+      "name": "forma-simulado",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "tools/fake-tripo.mjs",
+        "--site"
+      ],
+      "port": 4174
     }
   ]
 }

@@ -19,35 +19,6 @@
 }
 .account-body { display: flex; flex-direction: column; gap: var(--space-lg); min-width: 0; }
 
-// Pestañas: cliente o administrador
-.account-tabs {
-  display: inline-grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  justify-self: start;
-  align-self: flex-start;
-  gap: var(--space-2xs);
-  padding: var(--space-2xs);
-  border: var(--rule-hair) solid var(--color-rule);
-  border-radius: var(--radius-pill);
-  background: var(--color-paper-2);
-}
-.account-tab {
-  min-height: 40px;
-  padding: 0 var(--space-lg);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--color-ink-2);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  white-space: nowrap;
-  &:hover { color: var(--color-ink); }
-  &:active { transform: translateY(1px); }
-  &[aria-selected="true"] { background: var(--color-accent); color: var(--color-accent-ink); }
-}
-.account-panel[hidden] { display: none; }
-
 .account-card {
   display: flex;
   flex-direction: column;
@@ -65,14 +36,6 @@
   color: var(--color-ink-2);
   &:empty { display: none; }
   &.error { color: var(--color-error); }
-}
-.account-session {
-  padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-field);
-  background: var(--color-surface);
-  font-size: var(--text-sm);
-  a { font-weight: 600; }
-  &[hidden] { display: none; }
 }
 
 // Resultado del seguimiento

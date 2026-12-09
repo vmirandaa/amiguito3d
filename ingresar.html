@@ -34,12 +34,7 @@
       </section>
 
       <div class="account-body">
-        <div class="account-tabs" role="tablist" aria-label="Tipo de ingreso">
-          <button class="account-tab" id="tab-customer" type="button" role="tab" aria-selected="true" aria-controls="panel-customer">Soy cliente</button>
-          <button class="account-tab" id="tab-admin" type="button" role="tab" aria-selected="false" aria-controls="panel-admin" tabindex="-1">Administrador</button>
-        </div>
-
-        <section class="account-panel" id="panel-customer" role="tabpanel" aria-labelledby="tab-customer">
+        <section class="account-panel" id="panel-customer">
           <form class="account-card account-form" id="tracking-form" novalidate>
             <h2>Busca tu reserva</h2>
             <p>El código viene en el correo de confirmación y empieza con F-.</p>
@@ -69,28 +64,11 @@
               <div class="tracking-viewer" id="tracking-viewer" tabindex="-1" hidden></div>
               <p class="account-message" id="tracking-figure-message" role="status" aria-live="polite"></p>
             </div>
-            <p class="tracking-help">¿Dudas sobre tu pedido? <a id="tracking-contact" href="mailto:hola@forma3d.cl">Escríbenos</a> con tu código.</p>
+            <p class="tracking-help">¿Dudas sobre tu pedido? <a id="tracking-contact" href="mailto:hola@forma3d.cl">Escríbenos</a><span id="tracking-whatsapp" hidden> o <a href="#" rel="noopener" target="_blank">háblanos por WhatsApp</a></span> con tu código.</p>
             <button class="account-another" id="tracking-another" type="button">Buscar otra reserva</button>
           </section>
         </section>
 
-        <section class="account-panel" id="panel-admin" role="tabpanel" aria-labelledby="tab-admin" hidden>
-          <form class="account-card account-form" id="admin-form" novalidate>
-            <h2>Ingreso de administrador</h2>
-            <p>Para revisar y gestionar las reservas del taller.</p>
-            <p class="account-session" id="admin-session" hidden>Ya tienes una sesión activa. <a href="admin.html">Ir al panel</a></p>
-            <div class="field-block">
-              <label for="admin-user">Usuario</label>
-              <input id="admin-user" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="80" required>
-            </div>
-            <div class="field-block">
-              <label for="admin-password">Clave</label>
-              <input id="admin-password" type="password" autocomplete="current-password" maxlength="200" required>
-            </div>
-            <button class="button button-dark" type="submit">Ingresar al panel</button>
-            <p class="account-message" id="admin-message" role="status" aria-live="polite"></p>
-          </form>
-        </section>
       </div>
     </div>
   </main>

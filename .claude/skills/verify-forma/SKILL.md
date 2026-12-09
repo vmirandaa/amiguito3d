@@ -51,7 +51,7 @@ Open pages with `mcp__Claude_Browser__navigate` at `http://127.0.0.1:4180/<page>
 Stable handles (ids and accessible names in the HTML):
 
 - Mi pedido (`ingresar.html`): textboxes `F-0A1B2C3D` (`#tracking-code`) and `nombre@correo.cl` (`#tracking-email`), button `Ver mi pedido`; result `#tracking-result`, `#tracking-title`, `#tracking-steps`, `#tracking-details`, `#tracking-message`, button `Ver su figura en 3D`.
-- Admin login (`ingresar.html#admin`): tab `Administrador`, textboxes `Usuario` / `Clave`, button `Ingresar al panel`.
+- Admin login (`admin.html`, shown when there is no session; `ingresar.html#admin` redirects there): textboxes `Usuario` / `Clave`, button `Ingresar al panel`, messages in `#login-message`.
 - Panel (`admin.html`): `#admin-board`, `#admin-orders` (cards `.order-card[data-status]`), combobox `Estado de la reserva F-0000C0DE`, search `Buscar reservas`, button `Actualizar`, `#board-message`.
 - Creator (`crear.html`): `#generation-form`, `#generate-model`, `#generation-state`, `#order-form`, `#order-submit`, `#order-status`.
 

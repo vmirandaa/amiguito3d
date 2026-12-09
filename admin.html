@@ -29,7 +29,18 @@
       <section class="admin-login" id="admin-login" hidden>
         <h1>Reservas</h1>
         <p class="admin-message" id="login-message" role="status" aria-live="polite">Revisando tu sesión…</p>
-        <a class="button button-dark" href="ingresar.html#admin">Ingresar como administrador</a>
+        <form class="account-card account-form admin-login-form" id="admin-form" novalidate>
+          <h2>Ingreso de administrador</h2>
+          <div class="field-block">
+            <label for="admin-user">Usuario</label>
+            <input id="admin-user" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="80" required>
+          </div>
+          <div class="field-block">
+            <label for="admin-password">Clave</label>
+            <input id="admin-password" type="password" autocomplete="current-password" maxlength="200" required>
+          </div>
+          <button class="button button-dark" type="submit">Ingresar al panel</button>
+        </form>
       </section>
 
       <section class="admin-board" id="admin-board" hidden>

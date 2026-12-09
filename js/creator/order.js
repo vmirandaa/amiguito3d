@@ -1,6 +1,6 @@
 // Reserva de la figura: tamaño, acabado (en blanco o pintada), extras, cantidad, total y envío del pedido.
 // También el acabado del visor, porque elegir "pintada" muestra la vista previa con sus colores.
-import { el } from '../dom.js';
+import { el, PHONE_QUERY } from '../dom.js';
 import { loadCatalog } from '../catalog.js';
 import { requestJson } from '../api.js';
 import { paintMaterials } from '../viewer.js';
@@ -26,6 +26,10 @@ const giftInput = document.querySelector('#order-gift');
 const giftFields = document.querySelector('#gift-fields');
 const giftTo = document.querySelector('#gift-to');
 const giftMessage = document.querySelector('#gift-message');
+const orderBar = document.querySelector('#order-bar');
+const orderBarTotal = document.querySelector('#order-bar-total');
+const orderBarButton = orderBar.querySelector('button');
+const phoneQuery = window.matchMedia(PHONE_QUERY);
 let orderBusy = false;
 let orderSent = false;
 let originalMaterials = [];
@@ -50,7 +54,38 @@ function selectedFinish() {
 export function syncOrderButtons() {
   orderSubmit.disabled = state.generationBusy || orderBusy || orderSent || !state.hasGeneratedModel || !selectedSize();
   finishWhite.disabled = finishColor.disabled = !state.hasGeneratedModel;
+  updateOrderBar();
 }
+
+// Barra fija en celular con el total y "Reservar": aparece cuando ya se puede reservar y el formulario no está a la vista.
+function updateOrderBar() {
+  const box = orderForm.getBoundingClientRect();
+  const formOnScreen = box.top < window.innerHeight * 0.6 && box.bottom > 0;
+  const show = phoneQuery.matches && !orderSubmit.disabled && !formOnScreen;
+  orderBar.classList.toggle('visible', show);
+  orderBar.setAttribute('aria-hidden', String(!show));
+  orderBarButton.tabIndex = show ? 0 : -1;
+}
+let orderBarQueued = false;
+function queueOrderBar() {
+  if (orderBarQueued) return;
+  orderBarQueued = true;
+  window.setTimeout(() => {
+    orderBarQueued = false;
+    updateOrderBar();
+  }, 60);
+}
+window.addEventListener('scroll', queueOrderBar, { passive: true });
+window.addEventListener('resize', queueOrderBar);
+phoneQuery.addEventListener('change', queueOrderBar);
+// Lleva al formulario: al primer dato que falta o, si están todos, al botón de reservar.
+orderBarButton.addEventListener('click', () => {
+  const missing = [orderName, orderEmail].find((input) => !input.value.trim());
+  const target = missing || orderSubmit;
+  target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  target.focus({ preventScroll: true });
+  updateOrderBar();
+});
 
 // --- Acabado de la vista previa: en blanco (como se imprime) o con los colores de la foto ---
 function applyFinish(kind) {
@@ -195,6 +230,7 @@ function updateOrderTotal() {
       ' más envío',
       extras.quantity > 1 ? el('small', extras.quantity + ' × ' + formatPrice(unit)) : ''
     );
+    orderBarTotal.replaceChildren(el('strong', formatPrice(unit * extras.quantity)), el('small', 'más envío'));
   }
 }
 orderForm.querySelectorAll('input[name="finish"]').forEach((radio) =>
@@ -325,9 +361,13 @@ orderForm.addEventListener('submit', async (event) => {
     // Reservada: el borrador se borra y se deja de guardar, así el creador queda vacío al volver.
     clearDraft({ stop: true });
     orderSubmit.textContent = 'Reserva enviada';
-    setOrderStatus(
-      'Reserva ' + result.code + ' recibida. Te escribiremos a ' + email + ' para confirmar el pago y el envío.',
-      'success'
+    setOrderStatus('', 'success');
+    // El código destacado: es lo que necesitan para seguir el pedido.
+    const codeText = el('strong', { className: 'order-code' }, result.code);
+    orderStatus.append(
+      'Reserva ',
+      codeText,
+      ' recibida. Te escribiremos a ' + email + ' para confirmar el pago y el envío.'
     );
     const trackLink = el(
       'a',
@@ -335,6 +375,18 @@ orderForm.addEventListener('submit', async (event) => {
       'Sigue tu pedido aquí'
     );
     orderStatus.append(' ', trackLink, '.');
+    // Botón para copiar el código. Si el navegador no deja (permiso negado o sin portapapeles), lo deja seleccionado.
+    const copyButton = el('button', { type: 'button', className: 'copy-code' }, 'Copiar código');
+    copyButton.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(result.code);
+        copyButton.textContent = 'Código copiado';
+      } catch {
+        window.getSelection().selectAllChildren(codeText);
+        copyButton.textContent = 'Quedó seleccionado: cópialo';
+      }
+    });
+    orderStatus.append(' ', copyButton);
     // El botón quedó deshabilitado y el foco se perdía al inicio de la página: se lleva al enlace del seguimiento.
     trackLink.focus();
   } catch (error) {
