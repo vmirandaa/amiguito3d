@@ -3,7 +3,7 @@
 @use 'mixins' as *;
 
 // --- Logo: AMIGUITO 3D en la serif de los títulos, como en la dirección Cinematográfica ---
-// Nombre decidido por el cliente; el logo está pendiente: cuando llegue, va aquí en lugar del texto.
+// Logo temporal: la A en su círculo, como en favicon.svg, hasta que llegue el logo definitivo.
 .wordmark {
   display: inline-flex;
   align-items: center;
@@ -14,6 +14,20 @@
   text-decoration: none;
   color: var(--color-ink);
   white-space: nowrap;
+}
+.brand-symbol {
+  margin-right: 0.4em;
+  display: inline-grid;
+  place-items: center;
+  width: 1.3em;
+  height: 1.3em;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-family: var(--font-body);
+  font-size: 0.62em;
+  font-weight: 600;
+  line-height: 1;
 }
 
 // --- Barra de navegación: de borde a borde, logo a la izquierda y el resto a la derecha ---
@@ -152,6 +166,7 @@
 .footer .wordmark {
   font-size: clamp(2.5rem, 6vw, 5rem);
   color: var(--color-field-ink);
+  .brand-symbol { background: var(--color-highlight); color: var(--color-field); }
 }
 .footer-line { font-size: var(--text-lead); color: var(--color-field-ink); max-width: 30ch; }
 .footer-links {

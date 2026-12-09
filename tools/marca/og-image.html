@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- Fuente de assets/images/og-image.png (1200×630), la imagen que aparece al compartir el enlace.
+     Para regenerarla: node tools/marca/render.mjs. Logo temporal (la A) hasta que llegue el definitivo. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Instrument Serif"; src: url("../../assets/fonts/instrument-serif-latin.woff2") format("woff2"); }
+  @font-face { font-family: "Geist"; font-weight: 400 600; src: url("../../assets/fonts/geist-latin.woff2") format("woff2"); }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1200px; height: 630px; overflow: hidden; background: #050912; color: #edf2f7; font-family: "Geist", sans-serif; position: relative; }
+  .light { position: absolute; inset: 0; background:
+    radial-gradient(38% 46% at 76% 104%, #4f7fc4 0%, transparent 72%),
+    radial-gradient(48% 60% at 76% 100%, #84cefe55 0%, transparent 74%),
+    radial-gradient(80% 80% at 76% 125%, #244698 0%, transparent 76%); }
+  .copy { position: absolute; left: 80px; top: 72px; bottom: 72px; width: 640px; display: flex; flex-direction: column; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 16px; font-family: "Instrument Serif", serif; font-size: 40px; line-height: 1; }
+  .brand span { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: #84cefe; color: #0b1430; font-family: "Geist", sans-serif; font-weight: 600; font-size: 26px; }
+  .body { display: grid; gap: 26px; }
+  h1 { font-family: "Instrument Serif", serif; font-weight: 400; font-size: 84px; line-height: 0.98; letter-spacing: -0.01em; }
+  p { font-size: 28px; line-height: 1.35; color: #c9d3de; max-width: none; }
+  .pill { justify-self: start; padding: 16px 30px; border-radius: 999px; background: #84cefe; color: #0b1430; font-size: 24px; font-weight: 500; }
+  img { position: absolute; right: 110px; bottom: 40px; height: 520px; filter: drop-shadow(0 24px 40px #00000099); }
+</style>
+</head>
+<body>
+  <div class="light"></div>
+  <img src="../../assets/images/sample-figure.webp" alt="">
+  <div class="copy">
+    <div class="brand"><span>A</span>AMIGUITO 3D</div>
+    <div class="body">
+      <h1>Amigos que quedarán para siempre…</h1>
+      <p>La figura 3D de tu mascota, desde sus fotos.</p>
+      <div class="pill">Vista previa gratis</div>
+    </div>
+  </div>
+</body>
+</html>

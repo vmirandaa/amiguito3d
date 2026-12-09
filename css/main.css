@@ -364,6 +364,21 @@ figure {
   white-space: nowrap;
 }
 
+.brand-symbol {
+  margin-right: 0.4em;
+  display: inline-grid;
+  place-items: center;
+  width: 1.3em;
+  height: 1.3em;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-family: var(--font-body);
+  font-size: 0.62em;
+  font-weight: 600;
+  line-height: 1;
+}
+
 .header {
   position: sticky;
   top: 0;
@@ -567,6 +582,10 @@ figure {
 .footer .wordmark {
   font-size: clamp(2.5rem, 6vw, 5rem);
   color: var(--color-field-ink);
+}
+.footer .wordmark .brand-symbol {
+  background: var(--color-highlight);
+  color: var(--color-field);
 }
 
 .footer-line {

@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <circle cx="32" cy="32" r="32" fill="#526a55"/>
-  <path d="M23 47V17h20v6H30v6.5h11v6H30V47z" fill="#f5f3e9"/>
-  <circle cx="47.5" cy="44.5" r="3.5" fill="#d88b69"/>
+  <!-- Logo temporal de AMIGUITO 3D: la A en un círculo azul marino, con un punto celeste. Se reemplaza al llegar el logo. -->
+  <circle cx="32" cy="32" r="32" fill="#2b519c"/>
+  <path fill-rule="evenodd" d="M19.5 47 29 17h6l9.5 30h-6.2l-2-6.6h-8.6l-2 6.6zm10.3-12h4.4L32 27.6z" fill="#edf2f7"/>
+  <circle cx="48.5" cy="44.5" r="3.5" fill="#84cefe"/>
 </svg>
