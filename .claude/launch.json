@@ -17,6 +17,20 @@
         "--site"
       ],
       "port": 4174
+    },
+    {
+      "name": "direcciones",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4195",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "../forma-direcciones"
+      ],
+      "port": 4195
     }
   ]
 }
