@@ -1050,11 +1050,7 @@ legend {
 
 .hero h1 {
   font-size: var(--text-display);
-  max-width: 9ch;
-}
-
-.hero .lead {
-  max-width: 30ch;
+  max-width: 11ch;
 }
 
 .hero-actions {

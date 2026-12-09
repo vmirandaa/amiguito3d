@@ -35,8 +35,7 @@
   padding-block: var(--space-2xl);
 }
 .hero-copy { display: grid; gap: var(--space-lg); align-self: end; padding-bottom: var(--space-xl); }
-.hero h1 { font-size: var(--text-display); max-width: 9ch; }
-.hero .lead { max-width: 30ch; }
+.hero h1 { font-size: var(--text-display); max-width: 11ch; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 .hero-stage { --stage-x: -62%; display: grid; gap: var(--space-sm); justify-items: center; align-self: stretch; align-content: end; }
 .hero-model { position: relative; width: 100%; height: min(58svh, 560px); display: grid; place-items: end center; }
