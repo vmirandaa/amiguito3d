@@ -663,7 +663,7 @@ figure {
     transform: none;
   }
 }
-@media (max-width: 60rem) {
+@media (max-width: 75rem) {
   .menu-toggle {
     display: inline-flex;
   }
@@ -698,6 +698,8 @@ figure {
     min-height: 48px;
     font-size: var(--text-md);
   }
+}
+@media (max-width: 60rem) {
   .footer-inner {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1045,6 +1047,12 @@ legend {
   gap: var(--space-sm);
 }
 
+.hero-note {
+  margin-top: calc(var(--space-sm) - var(--space-lg));
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
 .hero-stage {
   --stage-x: -62%;
   display: grid;
@@ -1288,6 +1296,7 @@ legend {
 
 .photos {
   padding-block: var(--space-3xl);
+  border-top: var(--rule-hair) solid var(--color-rule);
 }
 
 .photos-inner {
@@ -1316,7 +1325,6 @@ legend {
 
 .sizes {
   padding-block: var(--space-3xl);
-  border-top: var(--rule-hair) solid var(--color-rule);
 }
 
 .sizes .section-head {
@@ -1381,7 +1389,8 @@ legend {
   color: var(--color-muted);
 }
 
-.size--featured .size-note {
+.size-badge {
+  font-size: var(--text-sm);
   color: var(--color-accent);
 }
 
@@ -1408,11 +1417,21 @@ legend {
 .faq-inner {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-rows: auto 1fr;
   gap: var(--space-2xl) var(--gap-columns);
   align-items: start;
 }
 
+.faq-head {
+  grid-area: 1/1;
+}
+
+.faq-list {
+  grid-area: 1/2/span 2;
+}
+
 .faq-intro {
+  grid-area: 2/1;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1548,6 +1567,9 @@ legend {
   .photos-inner, .faq-inner, .tip {
     grid-template-columns: minmax(0, 1fr);
   }
+  .faq-head, .faq-list, .faq-intro {
+    grid-area: auto;
+  }
   .size-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1570,6 +1592,9 @@ legend {
   }
 }
 @media (max-width: 700px) {
+  .step-num {
+    font-size: var(--text-section);
+  }
   .faq-list summary {
     font-size: var(--text-md);
   }
@@ -1617,9 +1642,19 @@ legend {
     translate: 0 calc((1 - var(--pin, 0)) * 60px);
     pointer-events: none;
   }
+}
+@media (prefers-reduced-motion: no-preference) and (max-width: 700px) {
+  .js .hero-after {
+    inset: calc(var(--nav-height) + var(--space-xl)) 0 auto;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 60.0625rem) {
   .js .gallery {
     height: calc(var(--n, 4) * 90svh + 100svh);
     padding-block: 0;
+  }
+  .js .gallery {
+    scroll-margin-top: calc(-1 * (var(--nav-height) + var(--space-lg)));
   }
   .js .gallery-sticky {
     position: sticky;
@@ -1634,13 +1669,6 @@ legend {
     padding-top: 0;
     align-items: center;
   }
-}
-@media (prefers-reduced-motion: no-preference) and (max-width: 700px) {
-  .js .gallery-sticky {
-    padding-bottom: calc(var(--space-3xl) + var(--space-sm));
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
   .js .pair {
     --t: calc(var(--pin, 0) * var(--n, 4) - var(--i, 0));
     grid-area: 1/1;
@@ -1653,13 +1681,16 @@ legend {
   .js .pair:last-child {
     --keep-out: 9;
   }
+}
+@media (prefers-reduced-motion: no-preference) {
   .closing-light {
     translate: 0 calc((1 - var(--p, 1)) * 30%);
   }
 }
 @media (prefers-reduced-motion: no-preference) and (min-width: 60.0625rem) {
   .js .steps {
-    height: 320svh;
+    height: 220svh;
+    scroll-margin-top: calc(-1 * (var(--nav-height) + var(--space-lg)));
   }
   .js .steps-sticky {
     position: sticky;

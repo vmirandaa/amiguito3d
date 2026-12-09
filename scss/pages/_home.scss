@@ -37,6 +37,8 @@
 .hero-copy { display: grid; gap: var(--space-lg); align-self: end; padding-bottom: var(--space-xl); }
 .hero h1 { font-size: var(--text-display); max-width: 11ch; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+// Pegada a los botones: el gap de .hero-copy la separaría demasiado.
+.hero-note { margin-top: calc(var(--space-sm) - var(--space-lg)); font-size: var(--text-sm); color: var(--color-muted); }
 .hero-stage { --stage-x: -62%; display: grid; gap: var(--space-sm); justify-items: center; align-self: stretch; align-content: end; }
 .hero-model { position: relative; width: 100%; height: min(58svh, 560px); display: grid; place-items: end center; }
 .hero-poster { height: 100%; width: auto; }
@@ -123,14 +125,14 @@
 .pair-name { font-family: var(--font-display); font-size: var(--text-title); line-height: 1; color: var(--color-band-ink); }
 
 // --- Qué fotos sirven: título a la izquierda, consejos en lista a la derecha ---
-.photos { padding-block: var(--space-3xl); }
+.photos { padding-block: var(--space-3xl); border-top: var(--rule-hair) solid var(--color-rule); }
 .photos-inner { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--gap-columns); align-items: start; }
 .tip-list { display: grid; gap: var(--space-xl); }
 .tip { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-lg); padding-top: var(--space-lg); border-top: var(--rule-hair) solid var(--color-rule); }
 .tip p { color: var(--color-ink-2); }
 
 // --- Tallas: la figura dibujada a escala sobre cada precio ---
-.sizes { padding-block: var(--space-3xl); border-top: var(--rule-hair) solid var(--color-rule); }
+.sizes { padding-block: var(--space-3xl); }
 .sizes .section-head { padding-bottom: var(--space-xl); }
 .size-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); list-style: none; border-top: var(--rule-hair) solid var(--color-rule); }
 .size-row li { display: grid; grid-template-rows: clamp(150px, 20vw, 260px) auto auto auto; gap: var(--space-xs); padding: var(--space-lg) var(--space-lg) var(--space-lg) 0; border-right: var(--rule-hair) solid var(--color-rule); }
@@ -143,7 +145,7 @@
 .size-cm { font-family: var(--font-display); font-size: var(--text-section); line-height: 1; }
 .size-price { font-size: var(--text-lg); font-variant-numeric: tabular-nums; }
 .size-note { font-size: var(--text-sm); color: var(--color-muted); }
-.size--featured .size-note { color: var(--color-accent); }
+.size-badge { font-size: var(--text-sm); color: var(--color-accent); }
 .price-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-lg); padding-top: var(--space-xl); }
 .formats { color: var(--color-ink-2); max-width: 52ch; padding-bottom: var(--space-xs); }
 
@@ -152,10 +154,16 @@
 .faq-inner {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-rows: auto 1fr;
   gap: var(--space-2xl) var(--gap-columns);
   align-items: start;
 }
+// En el HTML van título, respuestas y contacto (el orden que se lee en celular); en escritorio el título y el
+// contacto quedan en la columna izquierda y las respuestas a la derecha.
+.faq-head { grid-area: 1 / 1; }
+.faq-list { grid-area: 1 / 2 / span 2; }
 .faq-intro {
+  grid-area: 2 / 1;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -230,6 +238,7 @@
   .section-num { padding-top: 0; }
   .step-card { grid-template-columns: minmax(0, 1fr); grid-template-rows: 260px auto; }
   .photos-inner, .faq-inner, .tip { grid-template-columns: minmax(0, 1fr); }
+  .faq-head, .faq-list, .faq-intro { grid-area: auto; }
   .size-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .size-row li { border-right: 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
   .size-row li + li { padding-left: 0; }
@@ -238,6 +247,8 @@
   .pair--single { --pair-w: min(100%, 360px); }
 }
 @include phone {
+  // El número del paso a tamaño de título de sección: a tamaño portada dejaba la tarjeta alta y vacía.
+  .step-num { font-size: var(--text-section); }
   .faq-list summary { font-size: var(--text-md); }
   .footer { padding-bottom: calc(var(--space-3xl) + var(--space-xl)); }
 }
@@ -263,38 +274,43 @@
     translate: 0 calc((1 - var(--pin, 0)) * 60px);
     pointer-events: none;
   }
+  // En celular la figura ocupa casi todo el alto: la frase va arriba, donde estaba el título, para no taparla.
+  @include phone { .js .hero-after { inset: calc(var(--nav-height) + var(--space-xl)) 0 auto; } }
 
-  // Galería: la sección queda fija y las piezas se funden una tras otra, como la portada. Cada una ocupa su tramo
-  // del avance (--pin × --n − --i va de 0 a 1 en su turno): entra subiendo, se queda y sale hacia arriba.
-  // La primera ya está al llegar y la última se queda al final.
-  .js .gallery { height: calc(var(--n, 4) * 90svh + 100svh); padding-block: 0; }
-  .js .gallery-sticky {
-    position: sticky;
-    top: 0;
-    height: 100svh;
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
-    gap: var(--space-lg);
-    padding-block: calc(var(--nav-height) + var(--space-xl)) var(--space-xl);
+  @media (min-width: 60.0625rem) {
+    // Galería, en pantallas anchas como Cómo funciona (en celular y tablet es una lista quieta): la sección queda
+    // fija y las piezas se funden una tras otra, como la portada. Cada una ocupa su tramo del avance
+    // (--pin × --n − --i va de 0 a 1 en su turno): entra subiendo, se queda y sale hacia arriba.
+    // La primera ya está al llegar y la última se queda al final.
+    .js .gallery { height: calc(var(--n, 4) * 90svh + 100svh); padding-block: 0; }
+    // Escena fija: ya deja espacio al menú por dentro, así que el salto desde el menú la deja arriba del todo (anula scroll-padding-top).
+    .js .gallery { scroll-margin-top: calc(-1 * (var(--nav-height) + var(--space-lg))); }
+    .js .gallery-sticky {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: var(--space-lg);
+      padding-block: calc(var(--nav-height) + var(--space-xl)) var(--space-xl);
+    }
+    .js .pairs { padding-top: 0; align-items: center; }
+    .js .pair {
+      --t: calc(var(--pin, 0) * var(--n, 4) - var(--i, 0));
+      grid-area: 1 / 1;
+      opacity: clamp(0, min((var(--t) + 0.15) / 0.3 + var(--keep-in, 0), (1.15 - var(--t)) / 0.3 + var(--keep-out, 0)), 1);
+      translate: 0 calc((0.5 - clamp(-0.2, var(--t), 1.2)) * 90px);
+    }
+    .js .pair:first-child { --keep-in: 9; }
+    .js .pair:last-child { --keep-out: 9; }
   }
-  .js .pairs { padding-top: 0; align-items: center; }
-  // En celular, el botón fijo de abajo taparía el pie de cada pieza.
-  @include phone { .js .gallery-sticky { padding-bottom: calc(var(--space-3xl) + var(--space-sm)); } }
-  .js .pair {
-    --t: calc(var(--pin, 0) * var(--n, 4) - var(--i, 0));
-    grid-area: 1 / 1;
-    opacity: clamp(0, min((var(--t) + 0.15) / 0.3 + var(--keep-in, 0), (1.15 - var(--t)) / 0.3 + var(--keep-out, 0)), 1);
-    translate: 0 calc((0.5 - clamp(-0.2, var(--t), 1.2)) * 90px);
-  }
-  .js .pair:first-child { --keep-in: 9; }
-  .js .pair:last-child { --keep-out: 9; }
 
   // Cierre: la luz sube mientras se llega.
   .closing-light { translate: 0 calc((1 - var(--p, 1)) * 30%); }
 
   // Cómo funciona, en pantallas anchas: la sección queda fija y las tres escenas pasan de lado.
   @media (min-width: 60.0625rem) {
-    .js .steps { height: 320svh; }
+    .js .steps { height: 220svh; scroll-margin-top: calc(-1 * (var(--nav-height) + var(--space-lg))); }
     .js .steps-sticky { position: sticky; top: 0; height: 100svh; align-content: center; padding-block: var(--nav-height) 0; overflow: hidden; }
     .js .step-track {
       display: flex;

@@ -34,7 +34,8 @@
         <a href="#como-funciona"><span class="nav-num">01</span>Cómo funciona</a>
         <a href="#galeria"><span class="nav-num">02</span>Galería</a>
         <a href="#precios"><span class="nav-num">03</span>Tallas</a>
-        <a href="#contacto"><span class="nav-num">04</span>Preguntas</a>
+        <a href="#la-foto"><span class="nav-num">04</span>Consejos</a>
+        <a href="#contacto"><span class="nav-num">05</span>Preguntas</a>
         <a href="ingresar.html">Mi pedido</a>
         <button class="theme-toggle" id="theme-toggle" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/></svg><span id="theme-label">Modo oscuro</span></button>
         <a href="crear.html" class="nav-cta">Crear mi figura</a>
@@ -52,6 +53,7 @@
           <div class="hero-copy">
             <h1 id="hero-title">El mejor homenaje para tu amiguito</h1>
             <div class="hero-actions"><a class="button button-dark" href="crear.html">Crear mi figura</a><a class="button button-light" href="#galeria">Ver la galería</a></div>
+            <p class="hero-note">Primero la ves en 3D, después decides.</p>
           </div>
           <figure class="hero-stage">
             <div class="hero-model" id="hero-model"><img class="hero-poster" src="assets/images/sample-figure.webp" width="900" height="1200" alt="La figura de muestra en blanco, hecha desde la foto de un corgi" fetchpriority="high"></div>
@@ -67,7 +69,7 @@
       <div class="steps-sticky">
         <div class="container section-head">
           <span class="section-num">01</span>
-          <h2 id="como-title">Primero la ves. Después decides.</h2>
+          <h2 id="como-title">Así se hace tu figura</h2>
         </div>
         <ol class="step-track">
           <li class="step-card">
@@ -86,51 +88,29 @@
       </div>
     </section>
 
-    <!-- Galería en la banda clara: la foto real junto a su figura, y piezas del taller sueltas. Al bajar, la sección
+    <!-- Galería en la banda clara: piezas del taller. Al bajar, la sección
          queda fija y las piezas se van fundiendo una tras otra, alternando izquierda y derecha (--pin, --i, --n).
          FOTOS PROVISORIAS: cuando haya fotos de estudio de figuras impresas, reemplázalas aquí (con su foto de origen si se tiene). -->
-    <section class="gallery" id="galeria" aria-labelledby="galeria-title" data-pin style="--n: 4">
+    <section class="gallery" id="galeria" aria-labelledby="galeria-title" data-pin style="--n: 2">
       <div class="container gallery-sticky">
         <div class="section-head section-head--split">
           <span class="section-num">02</span>
           <h2 id="galeria-title">Galería</h2>
-          <p>Su foto y su figura al mismo tamaño, y piezas hechas en el taller.</p>
+          <p>Piezas hechas en el taller.</p>
         </div>
         <ul class="pairs">
           <li class="pair" style="--i: 0">
             <div class="pair-images">
-              <figure><img src="assets/images/corgi-photo.webp" width="1280" height="1917" alt="La foto de un corgi de pie" loading="lazy" style="object-position: 50% 35%"><figcaption>Su foto</figcaption></figure>
-              <figure class="pair-figure"><img src="assets/images/sample-figure.webp" width="900" height="1200" alt="La figura 3D hecha desde esa foto, en blanco" loading="lazy"><figcaption>Su figura</figcaption></figure>
+              <figure><img src="assets/images/figura-bulldog-madera.webp" width="1024" height="1024" alt="Figura de un bulldog pintada color madera" loading="lazy"><figcaption>Color madera</figcaption></figure>
+              <figure><img src="assets/images/figura-gato-negro.webp" width="963" height="1200" alt="Figura de un gato pintada en negro" loading="lazy"><figcaption>En negro</figcaption></figure>
             </div>
-            <p class="pair-cap"><span class="pair-name">Desde su foto</span><span>Figura de muestra hecha con IA, en blanco</span></p>
+            <p class="pair-cap"><span class="pair-name">Pintadas</span><span>Figuras con el acabado del taller</span></p>
           </li>
           <li class="pair pair--single" style="--i: 1">
-            <figure class="pair-images"><img src="assets/images/figura-bulldog-madera.webp" width="1024" height="1024" alt="Figura de un bulldog pintada color madera" loading="lazy"></figure>
-            <p class="pair-cap"><span class="pair-name">Pintada</span><span>Figura con acabado color madera</span></p>
-          </li>
-          <li class="pair pair--single" style="--i: 2">
             <figure class="pair-images"><img src="assets/images/anfora-gato-falco.webp" width="1200" height="896" alt="Ánfora con la figura de un gato y su nombre" loading="lazy"></figure>
-            <p class="pair-cap"><span class="pair-name">Ánfora</span><span>Con un espacio para sus cenizas y su nombre</span></p>
-          </li>
-          <li class="pair pair--single" style="--i: 3">
-            <figure class="pair-images"><img src="assets/images/figura-gato-negro.webp" width="963" height="1200" alt="Figura de un gato pintada en negro" loading="lazy"></figure>
-            <p class="pair-cap"><span class="pair-name">Pintada</span><span>Figura de un gato, en negro</span></p>
+            <p class="pair-cap"><span class="pair-name">Ánfora</span><span>Para los que ya partieron: guarda sus cenizas y lleva su nombre</span></p>
           </li>
         </ul>
-      </div>
-    </section>
-
-    <!-- Qué fotos sirven -->
-    <section class="photos" id="la-foto" aria-labelledby="fotos-title">
-      <div class="container photos-inner">
-        <div class="section-head reveal" data-scroll><span class="section-num">03</span><h2 id="fotos-title">Las fotos que mejor funcionan.</h2></div>
-        <div class="tip-list">
-          <p class="lead reveal" data-scroll>La figura sale de lo que se ve en las fotos. Lo que no aparece en ninguna, hay que inventarlo.</p>
-          <article class="tip reveal" data-scroll><h3>Dos o tres ángulos</h3><p>De frente, de costado y una donde se vea la cola. Así el modelo no tiene que adivinar su espalda.</p></article>
-          <article class="tip reveal" data-scroll><h3>Cuerpo completo y buena luz</h3><p>Que ocupe casi todo el cuadro, con luz de día y sin filtros. En mascotas de pelo oscuro esto marca la diferencia.</p></article>
-          <article class="tip reveal" data-scroll><h3>A su altura y con la boca cerrada</h3><p>Tomadas a la altura de sus ojos, sin correas ni manos que la tapen. La lengua afuera queda delgada y se quiebra al imprimir.</p></article>
-          <p class="fine-print">Los detalles muy finos, como pelos sueltos o bigotes, se simplifican para que la figura se pueda imprimir.</p>
-        </div>
       </div>
     </section>
 
@@ -138,7 +118,7 @@
     <section class="sizes" id="precios" aria-labelledby="tallas-title">
       <div class="container">
         <div class="section-head section-head--split reveal" data-scroll>
-          <span class="section-num">04</span>
+          <span class="section-num">03</span>
           <h2 id="tallas-title">Cuatro tallas.</h2>
           <p>La medida es el lado más largo de la figura. Todas incluyen el modelado desde su foto y la vista previa.</p>
         </div>
@@ -153,10 +133,35 @@
       </div>
     </section>
 
+    <!-- Qué fotos sirven -->
+    <section class="photos" id="la-foto" aria-labelledby="fotos-title">
+      <div class="container photos-inner">
+        <div class="section-head reveal" data-scroll><span class="section-num">04</span><h2 id="fotos-title">Las fotos que mejor funcionan.</h2></div>
+        <div class="tip-list">
+          <p class="lead reveal" data-scroll>La figura sale de lo que se ve en las fotos. Lo que no aparece en ninguna, hay que inventarlo.</p>
+          <article class="tip reveal" data-scroll><h3>Dos o tres ángulos</h3><p>De frente, de costado y una donde se vea la cola. Así el modelo no tiene que adivinar su espalda.</p></article>
+          <article class="tip reveal" data-scroll><h3>Cuerpo completo y buena luz</h3><p>Que ocupe casi todo el cuadro, con luz de día y sin filtros. En mascotas de pelo oscuro esto marca la diferencia.</p></article>
+          <article class="tip reveal" data-scroll><h3>A su altura y con la boca cerrada</h3><p>Tomadas a la altura de sus ojos, sin correas ni manos que la tapen. La lengua afuera queda delgada y se quiebra al imprimir.</p></article>
+          <p class="fine-print">Los detalles muy finos, como pelos sueltos o bigotes, se simplifican para que la figura se pueda imprimir.</p>
+        </div>
+      </div>
+    </section>
+
     <section class="faq-section" id="contacto">
       <div class="container faq-inner">
+        <div class="section-head faq-head"><span class="section-num">05</span><h2>¿Preguntas?</h2></div>
+        <div class="faq-list">
+          <details name="preguntas"><summary>¿Cuánto cuesta la vista previa?<span aria-hidden="true">+</span></summary><p>Nada. Subes sus fotos, revisas la figura en 3D y solo pagas si decides pedirla.</p></details>
+          <details name="preguntas"><summary>¿Sirve para cualquier mascota?<span aria-hidden="true">+</span></summary><p>Perros y gatos son los que mejor resultan. Con otros animales puedes probar: la vista previa te muestra el resultado antes de comprometerte.</p></details>
+          <details name="preguntas"><summary>¿La figura llega pintada?<span aria-hidden="true">+</span></summary><p>Tú eliges. Puede llegar en blanco, tal como sale de la impresora, para que la pintes o la exhibas así. O la pintamos a mano en el taller, tomando como guía los colores de sus fotos, con un recargo según la talla. En la vista previa puedes verla de las dos formas.</p></details>
+          <details name="preguntas"><summary>¿Cómo pago y cómo llega?<span aria-hidden="true">+</span></summary><p>Al reservar tu figura te escribimos al correo para confirmar el pedido y el pago. La enviamos por courier a todo Chile: el envío se cotiza según tu comuna y te lo confirmamos antes de pagar. Cuando sale del taller te mandamos el número de seguimiento, que también ves en <a href="ingresar.html">Mi pedido</a>.</p></details>
+          <details name="preguntas"><summary>¿Cuánto tarda en estar lista?<span aria-hidden="true">+</span></summary><p>La fabricamos después de confirmar el pago, en 5 a 10 días hábiles. Si la pides pintada, suma hasta 5 días hábiles más. Te avisamos por correo cuando sale del taller.</p></details>
+          <details name="preguntas"><summary>¿Cómo cuido mi figura?<span aria-hidden="true">+</span></summary><p>Límpiala con un pincel suave o un paño seco. Evita el sol directo y el calor fuerte, y no la mojes, sobre todo si está pintada. Está impresa en PLA, un plástico que se ablanda con el calor: no la dejes dentro de un auto al sol.</p></details>
+          <details name="preguntas"><summary>¿Puedo regalarla?<span aria-hidden="true">+</span></summary><p>Sí. Al reservar marca "Es un regalo" y cuéntanos para quién es y la dedicatoria. No cambia el precio, y la dirección de entrega la coordinamos por correo.</p></details>
+          <details name="preguntas"><summary>¿Qué pasa con mis fotos?<span aria-hidden="true">+</span></summary><p>Se envían a un servicio externo de modelado 3D para crear la vista previa. Si no reservas, las borramos a las 24 horas. Si reservas, las guardamos mientras fabricamos tu figura y las borramos 30 días después de cancelar o 90 días después de enviarla; el modelo 3D y los datos de la reserva se conservan. El detalle está en la <a href="privacidad.html">política de privacidad</a>.</p></details>
+        </div>
+        <!-- Después de las respuestas: en celular se leen primero y luego se escribe. En escritorio va en la columna izquierda. -->
         <div class="faq-intro">
-          <div class="section-head"><span class="section-num">05</span><h2>¿Preguntas?</h2></div>
           <p>¿Tienes un caso especial, como dos mascotas juntas o una foto antigua? Escríbenos.</p>
           <form class="contact-form" id="contact-form" novalidate>
             <div class="field-block">
@@ -177,18 +182,6 @@
             <button class="button button-light" id="contact-submit" type="submit">Enviar mensaje</button>
             <p class="account-message" id="contact-status" role="status" aria-live="polite"></p>
           </form>
-        </div>
-        <div class="faq-list">
-          <details name="preguntas"><summary>¿Cuánto cuesta la vista previa?<span aria-hidden="true">+</span></summary><p>Nada. Subes sus fotos, revisas la figura en 3D y solo pagas si decides pedirla.</p></details>
-          <details name="preguntas"><summary>¿Sirve para cualquier mascota?<span aria-hidden="true">+</span></summary><p>Perros y gatos son los que mejor resultan. Con otros animales puedes probar: la vista previa te muestra el resultado antes de comprometerte.</p></details>
-          <details name="preguntas"><summary>¿La figura llega pintada?<span aria-hidden="true">+</span></summary><p>Tú eliges. Puede llegar en blanco, tal como sale de la impresora, para que la pintes o la exhibas así. O la pintamos a mano en el taller, tomando como guía los colores de sus fotos, con un recargo según la talla. En la vista previa puedes verla de las dos formas.</p></details>
-          <details name="preguntas"><summary>¿Cómo pago y cómo llega?<span aria-hidden="true">+</span></summary><p>Al reservar tu figura te escribimos al correo para confirmar el pedido, el pago y el envío según tu comuna.</p></details>
-          <details name="preguntas"><summary>¿Cuánto tarda en estar lista?<span aria-hidden="true">+</span></summary><p>La fabricamos después de confirmar el pago, en 5 a 10 días hábiles. Si la pides pintada, suma hasta 5 días hábiles más. Te avisamos por correo cuando sale del taller.</p></details>
-          <details name="preguntas"><summary>¿Cómo llega a mi casa?<span aria-hidden="true">+</span></summary><p>La enviamos por courier a todo Chile. El envío se cotiza según tu comuna y te lo confirmamos antes de pagar. Cuando sale del taller te mandamos el número de seguimiento, que también ves en <a href="ingresar.html">Mi pedido</a>.</p></details>
-          <details name="preguntas"><summary>¿Cómo cuido mi figura?<span aria-hidden="true">+</span></summary><p>Límpiala con un pincel suave o un paño seco. Evita el sol directo y el calor fuerte, y no la mojes, sobre todo si está pintada. Está impresa en PLA, un plástico que se ablanda con el calor: no la dejes dentro de un auto al sol.</p></details>
-          <details name="preguntas"><summary>¿Qué fotos sirven?<span aria-hidden="true">+</span></summary><p>Las que muestran a tu mascota entera, con buena luz de día y a la altura de sus ojos, sin correa ni manos que la tapen y con la boca cerrada. Lo mejor son dos o tres ángulos: de frente, de costado y una donde se vea la cola.</p></details>
-          <details name="preguntas"><summary>¿Puedo regalarla?<span aria-hidden="true">+</span></summary><p>Sí. Al reservar marca "Es un regalo" y cuéntanos para quién es y la dedicatoria. No cambia el precio, y la dirección de entrega la coordinamos por correo.</p></details>
-          <details name="preguntas"><summary>¿Qué pasa con mis fotos?<span aria-hidden="true">+</span></summary><p>Se envían a un servicio externo de modelado 3D para crear la vista previa. Si no reservas, las borramos a las 24 horas. Si reservas, las guardamos mientras fabricamos tu figura y las borramos 30 días después de cancelar o 90 días después de enviarla; el modelo 3D y los datos de la reserva se conservan. El detalle está en la <a href="privacidad.html">política de privacidad</a>.</p></details>
         </div>
       </div>
     </section>

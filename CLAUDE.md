@@ -1,0 +1,30 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+AMIGUITO 3D: sitio para encargar figuras 3D de mascotas a partir de fotos. Node ≥ 22.1, ES modules, sin framework ni bundler; la única dependencia de producción es `nodemailer`. Todo el texto visible, los comentarios y la documentación van en español. El `README.md` es la referencia detallada (variables de `.env`, correo, respaldos, seguridad); `design.md` es el sistema de diseño y se lee antes de tocar estilos. `PENDIENTES.md` lista lo acordado y no hecho.
+
+## Comandos
+
+- `npm start`: servidor en http://127.0.0.1:4173 (lee `.env`; sin `TRIPO_API_KEY` las vistas previas quedan desactivadas).
+- `npm run dev:fake`: sitio en el puerto 4174 contra un Tripo simulado (`tools/fake-tripo.mjs`): sin clave real, sin correos, reservas en una carpeta temporal. Usar esto para probar el creador; la API real gasta créditos y solo se usa con permiso explícito del usuario.
+- `npm test` (`node --test`): todas las pruebas de `test/`. Una sola: `node --test test/rules.test.mjs`. `test/e2e.test.mjs` levanta el servidor real contra el simulador (~6 s).
+- `npm run check`: lint + prettier --check + pruebas. `npm run format` aplica Prettier.
+- `npm run build:css` / `npm run watch:css`: compila `scss/main.scss` → `css/main.css`. `css/main.css` es generado pero se commitea (GitHub Pages lo sirve sin compilar); nunca se edita a mano.
+- `.claude/launch.json` define `forma` (4173) y `forma-simulado` (4174) para el navegador integrado. La skill `verify-forma` levanta una copia aislada y recorre el sitio para verificar cambios.
+
+## Arquitectura
+
+- **Páginas estáticas** en la raíz (`index.html`, `crear.html`, `ingresar.html` = Mi pedido, `admin.html`, …). Los nombres en español son las URLs públicas. Cada una carga `js/main.js` más su módulo propio (`creator.js`, `account.js`, `admin.js`, `contact.js`); `theme-boot.js` es un script clásico que fija el modo antes de pintar. Al ser módulos, se abren desde el servidor, no con doble clic.
+- **Creador** (`js/creator.js` + `js/creator/`): `creator.js` coordina; `shared.js` tiene el estado común; `draft.js` guarda el borrador (fotos incluidas) en IndexedDB.
+- **Código compartido cliente/servidor**: `js/rules.js` (límites de fotos, código de reserva, estados, cálculo de precio) lo importan también `lib/*.mjs`. `data/catalog.json` es la única fuente de tallas, precios y extras; el servidor recalcula siempre el precio con él. Cambiar una regla = cambiarla ahí, no duplicarla.
+- **Servidor**: `server.mjs` solo enruta (tabla `ROUTES` + regex para `/api/status/:id`, `/api/model/:id`, `/api/admin/*`, y el resto a `lib/static.mjs`). La lógica está en `lib/` por tema; `order-rules.mjs` y `pass.mjs` son puros (sin disco ni red) y tienen pruebas. `lib/http.mjs` pone las cabeceras de seguridad y la CSP; los scripts inline se autorizan por hash calculado al servir, pero cualquier origen externo nuevo hay que agregarlo a `contentSecurityPolicy`.
+- **Errores**: lanzar un error con `status` y mensaje para el cliente, o `ProviderError` (`providers/shared.mjs`) con `userMessage`; el manejador de `server.mjs` decide qué ve el cliente y deja el detalle en consola.
+- **Servicio 3D**: `providers/tripo.mjs` (una foto o multivista). Vistas previas, límites por visitante y presupuesto diario viven en memoria (`lib/previews.mjs`) y se pierden al reiniciar; las fotos temporales se borran al arrancar.
+- **Anti-spam**: `GET /api/pass` entrega un pase firmado de un solo uso, que no se acepta en los primeros 4 s, más un campo trampa; lo exigen generar y el formulario de contacto.
+- **Persistencia**: archivos en `pedidos/` (no versionado): `pedidos.jsonl`, `estados.json`, `contacto.jsonl`, modelos `.glb` y fotos por código de reserva. No hay base de datos ni pago en línea todavía.
+- **Correo**: `mailer.mjs`; sin `SMTP_*` no se envía nada y todo se guarda igual.
+
+## Estilos
+
+`scss/` por partes (tokens, base, componentes, formularios, una por página en `scss/pages/`), unidas en `main.scss`. La paleta activa es `_paleta-noche.scss`. Ningún color escrito a mano: solo variables CSS de la paleta (cambian con el modo oscuro/claro). Movimiento con scroll solo dentro de `prefers-reduced-motion: no-preference` y con la clase `.js`; el motor está en `js/main.js` (`[data-scroll]`, `[data-pin]`).

@@ -25,6 +25,15 @@ $tablet-max: 60rem;
   }
 }
 
+// Hasta aquí el menú completo (logo, 5 secciones, Mi pedido, modo y botón) no cabe en una línea y se pliega.
+$nav-max: 75rem;
+
+@mixin nav-collapse {
+  @media (max-width: $nav-max) {
+    @content;
+  }
+}
+
 // Reglas para pantallas medianas y chicas.
 @mixin tablet {
   @media (max-width: $tablet-max) {

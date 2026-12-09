@@ -79,12 +79,9 @@ if (sizeRow) {
             el(
               'span',
               { className: 'size-note' },
-              size.destacada
-                ? 'La más elegida'
-                : canPaint(size)
-                  ? 'Pintada, +' + formatPrice(size.pintada)
-                  : size.descripcion
-            )
+              canPaint(size) ? 'Pintada, +' + formatPrice(size.pintada) : size.descripcion
+            ),
+            size.destacada ? el('span', { className: 'size-badge' }, 'La más elegida') : ''
           );
           item.style.setProperty('--scale', tallest ? cms[index] / tallest : 1);
           return item;
@@ -220,12 +217,12 @@ if (legalLinks.length && 'IntersectionObserver' in window) {
 }
 
 // Botón fijo "Crear mi figura" en celular: se muestra una vez que el botón de la portada quedó atrás
-// y se esconde cuando hay otro botón para crear la figura a la vista (precios) o al llegar al pie.
+// y se esconde cuando hay otro botón para crear la figura a la vista (las tallas, que lo traen) o al llegar al pie.
 const stickyCta = document.querySelector('#sticky-cta');
 if (stickyCta) {
   const stickyQuery = window.matchMedia(PHONE_QUERY);
   const heroCta = document.querySelector('.hero-actions');
-  const otherCtas = [document.querySelector('.price-cta'), document.querySelector('.footer')].filter(Boolean);
+  const otherCtas = [document.querySelector('#precios'), document.querySelector('.footer')].filter(Boolean);
   const stickyLink = stickyCta.querySelector('a');
   let stickyQueued = false;
   const onScreen = (element) => {
