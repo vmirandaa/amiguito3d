@@ -79,10 +79,10 @@ export function stopWaiting(ok) {
     progressFill.style.setProperty('--progress', 1);
     progressText.textContent = 'La vista previa está lista.';
     // Si el cliente se fue a otra pestaña, el título le avisa que ya puede volver.
-    if (document.hidden) document.title = '✓ Su figura está lista · FORMA';
+    if (document.hidden) document.title = '✓ Su figura está lista · AMIGUITO 3D';
   } else {
     progressText.textContent = 'No se pudo completar.';
-    if (document.hidden) document.title = 'No se pudo crear la figura · FORMA';
+    if (document.hidden) document.title = 'No se pudo crear la figura · AMIGUITO 3D';
   }
 }
 document.addEventListener('visibilitychange', () => {

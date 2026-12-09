@@ -221,7 +221,7 @@ function renderOrders(orders, states) {
           'mailto:' +
           encodeURIComponent(order.email) +
           '?subject=' +
-          encodeURIComponent('Tu figura FORMA · reserva ' + order.code)
+          encodeURIComponent('Tu figura AMIGUITO 3D · reserva ' + order.code)
       },
       order.email
     );
@@ -587,7 +587,10 @@ async function loadContacts() {
             'a',
             {
               href:
-                'mailto:' + encodeURIComponent(contact.email) + '?subject=' + encodeURIComponent('Tu mensaje a FORMA')
+                'mailto:' +
+                encodeURIComponent(contact.email) +
+                '?subject=' +
+                encodeURIComponent('Tu mensaje a AMIGUITO 3D')
             },
             contact.email
           );

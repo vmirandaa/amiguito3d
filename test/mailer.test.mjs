@@ -36,7 +36,7 @@ test('el aviso va al taller y responde al cliente; la confirmación va al client
   assert.deepEqual(shop.replyTo, { name: 'Ana', address: 'ana@prueba.test' });
   assert.equal(shop.subject, 'Nueva reserva F-ABCDEF12 · 10 cm · Luna');
   assert.deepEqual(customer.to, { name: 'Ana', address: 'ana@prueba.test' });
-  assert.equal(customer.subject, 'Recibimos tu reserva F-ABCDEF12 · FORMA');
+  assert.equal(customer.subject, 'Recibimos tu reserva F-ABCDEF12 · AMIGUITO 3D');
   assert.match(customer.text, /\$22\.990/);
 });
 
@@ -74,11 +74,11 @@ test('el aviso de estado sale solo para pagada, enviada y cancelada, al cliente 
   for (const status of ['nueva', 'contactada']) assert.equal(buildStatusEmail(withSecrets, status, config), null);
   const paid = buildStatusEmail(withSecrets, 'pagada', config);
   assert.deepEqual(paid.to, { name: 'Ana', address: 'ana@prueba.test' });
-  assert.equal(paid.subject, 'Confirmamos el pago de tu reserva F-ABCDEF12 · FORMA');
+  assert.equal(paid.subject, 'Confirmamos el pago de tu reserva F-ABCDEF12 · AMIGUITO 3D');
   assert.match(paid.text, /recibimos tu pago/);
   assert.match(paid.text, /Mi pedido/);
   const cancelled = buildStatusEmail(withSecrets, 'cancelada', config);
-  assert.equal(cancelled.subject, 'Tu reserva fue cancelada F-ABCDEF12 · FORMA');
+  assert.equal(cancelled.subject, 'Tu reserva fue cancelada F-ABCDEF12 · AMIGUITO 3D');
   assert.match(cancelled.text, /Mi pedido/);
   for (const message of [paid, cancelled]) assert.doesNotMatch(message.text + message.html, /NOTA-SECRETA/);
 });
@@ -86,7 +86,7 @@ test('el aviso de estado sale solo para pagada, enviada y cancelada, al cliente 
 test('el aviso de envío incluye la empresa y el número de seguimiento cuando existen', () => {
   const shipping = { carrier: 'Starken', number: 'ST-123<b>' };
   const shipped = buildStatusEmail({ ...order, shipping }, 'enviada', config);
-  assert.equal(shipped.subject, 'Tu figura va en camino F-ABCDEF12 · FORMA');
+  assert.equal(shipped.subject, 'Tu figura va en camino F-ABCDEF12 · AMIGUITO 3D');
   assert.match(shipped.text, /Empresa de envío: Starken/);
   assert.match(shipped.text, /Número de seguimiento: ST-123<b>/);
   assert.match(shipped.html, /ST-123&lt;b&gt;/);

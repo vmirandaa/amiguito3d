@@ -364,23 +364,6 @@ figure {
   white-space: nowrap;
 }
 
-.brand-symbol {
-  margin-right: var(--space-xs);
-  display: inline-grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--color-accent);
-  color: var(--color-accent-ink);
-  font-size: var(--text-sm);
-  letter-spacing: 0;
-}
-
-.brand-symbol, .wordmark-dot {
-  display: none;
-}
-
 .header {
   position: sticky;
   top: 0;
@@ -584,17 +567,6 @@ figure {
 .footer .wordmark {
   font-size: clamp(2.5rem, 6vw, 5rem);
   color: var(--color-field-ink);
-}
-.footer .wordmark .brand-symbol {
-  width: 1.7em;
-  height: 1.7em;
-  font-size: 0.5em;
-  margin-right: 0.5em;
-  background: var(--color-highlight);
-  color: var(--color-field);
-}
-.footer .wordmark .wordmark-dot {
-  color: var(--color-highlight);
 }
 
 .footer-line {

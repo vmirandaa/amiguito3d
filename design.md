@@ -1,11 +1,11 @@
-# Design: FORMA
+# Design: AMIGUITO 3D
 
 El sistema fijo del sitio. Toda página nueva o cambio de diseño lo lee primero y lo comparte. Se cambia a propósito; este archivo es la regla.
 
 ## Sistema
 - Género: editorial
 - Forma de la portada: Narrative Workflow (sus fotos, su figura, su tamaño). Creador, Mi pedido y panel: pantallas de trabajo.
-- Tema: la marca de FORMA (logo F + FORMA., verde bosque, Fraunces y DM Sans)
+- Tema: la marca de AMIGUITO 3D (logo F + AMIGUITO 3D., verde bosque, Fraunces y DM Sans)
 - Ejes: papel claro / serif romana / verde · postura: restringida · modos: claro y oscuro (`:root[data-mode="dark"]`)
 
 ## Tokens

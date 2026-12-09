@@ -1,4 +1,4 @@
-# FORMA · Figuras 3D de mascotas
+# AMIGUITO 3D · Figuras 3D de mascotas
 
 La portada (`index.html`) presenta el servicio: una figura 3D de tu mascota hecha desde su foto. El creador (`crear.html`) sigue tres pasos: subir la foto, revisar la vista previa en 3D y reservar la figura en el tamaño elegido.
 
@@ -125,10 +125,10 @@ El envío usa el paquete `nodemailer`: ejecuta `npm install` una vez antes de `n
 2. Crea una contraseña de aplicación en [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords). Son 16 caracteres; Google la anula si cambias la clave de tu cuenta.
 3. En `.env`: `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER=` tu dirección de Gmail completa y `SMTP_PASS=` la contraseña de aplicación (sin espacios). `MAIL_FROM` puede quedar vacío. [revisar: el servidor y el puerto de Gmail no se pudieron confirmar en una página oficial de Google en la consulta; son los de uso habitual.]
 
-**b) Resend o Brevo, desde hola@forma3d.cl** (los correos salen con el dominio de la marca y llegan mejor a la bandeja de entrada). Ambos necesitan que el dominio forma3d.cl esté verificado: hay que agregar en el DNS del dominio los registros que te muestren (SPF y DKIM).
+**b) Resend o Brevo, desde hola@amiguito3d.cl** (los correos salen con el dominio de la marca y llegan mejor a la bandeja de entrada). Ambos necesitan que el dominio amiguito3d.cl esté verificado: hay que agregar en el DNS del dominio los registros que te muestren (SPF y DKIM).
 
-- **Resend** ([resend.com/docs/send-with-smtp](https://resend.com/docs/send-with-smtp)): agrega y verifica el dominio en Resend ([resend.com/docs/add-a-domain](https://resend.com/docs/add-a-domain); suele tardar unos 15 minutos, hasta 72 horas). Luego `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=465`, `SMTP_USER=resend`, `SMTP_PASS=` una clave de la API de Resend y `MAIL_FROM=hola@forma3d.cl`.
-- **Brevo** ([developers.brevo.com/docs/smtp-integration](https://developers.brevo.com/docs/smtp-integration)): verifica el remitente o el dominio en Brevo. Luego `SMTP_HOST=smtp-relay.brevo.com` [revisar: el nombre del servidor no aparece en la página consultada; confírmalo en la pestaña SMTP de Brevo], `SMTP_PORT=587`, `SMTP_USER` y `SMTP_PASS` = el usuario y la **clave SMTP** de [app.brevo.com/settings/keys/smtp](https://app.brevo.com/settings/keys/smtp) (no la clave de la API) y `MAIL_FROM=hola@forma3d.cl`.
+- **Resend** ([resend.com/docs/send-with-smtp](https://resend.com/docs/send-with-smtp)): agrega y verifica el dominio en Resend ([resend.com/docs/add-a-domain](https://resend.com/docs/add-a-domain); suele tardar unos 15 minutos, hasta 72 horas). Luego `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=465`, `SMTP_USER=resend`, `SMTP_PASS=` una clave de la API de Resend y `MAIL_FROM=hola@amiguito3d.cl`.
+- **Brevo** ([developers.brevo.com/docs/smtp-integration](https://developers.brevo.com/docs/smtp-integration)): verifica el remitente o el dominio en Brevo. Luego `SMTP_HOST=smtp-relay.brevo.com` [revisar: el nombre del servidor no aparece en la página consultada; confírmalo en la pestaña SMTP de Brevo], `SMTP_PORT=587`, `SMTP_USER` y `SMTP_PASS` = el usuario y la **clave SMTP** de [app.brevo.com/settings/keys/smtp](https://app.brevo.com/settings/keys/smtp) (no la clave de la API) y `MAIL_FROM=hola@amiguito3d.cl`.
 
 `NOTIFY_TO` es la casilla donde llegan los avisos al taller (por defecto, `SMTP_USER`).
 
@@ -136,7 +136,7 @@ El envío usa el paquete `nodemailer`: ejecuta `npm install` una vez antes de `n
 
 ## Formulario de contacto
 
-En las preguntas frecuentes de la portada hay un formulario (nombre, correo y mensaje de hasta 1000 letras) que reemplaza al botón de correo. Los enlaces a hola@forma3d.cl del pie siguen. Cada mensaje se guarda en `pedidos/contacto.jsonl`, aparece al final del panel (solo para leer; se responde por correo) y, con el correo configurado, llega a `NOTIFY_TO` con "responder a" el cliente. Tiene la misma protección que el creador (pase de la página, campo trampa) y acepta hasta 5 mensajes por hora desde una misma conexión. En GitHub Pages, sin servidor, el formulario avisa que no pudo enviar y muestra el correo.
+En las preguntas frecuentes de la portada hay un formulario (nombre, correo y mensaje de hasta 1000 letras) que reemplaza al botón de correo. Los enlaces a hola@amiguito3d.cl del pie siguen. Cada mensaje se guarda en `pedidos/contacto.jsonl`, aparece al final del panel (solo para leer; se responde por correo) y, con el correo configurado, llega a `NOTIFY_TO` con "responder a" el cliente. Tiene la misma protección que el creador (pase de la página, campo trampa) y acepta hasta 5 mensajes por hora desde una misma conexión. En GitHub Pages, sin servidor, el formulario avisa que no pudo enviar y muestra el correo.
 
 ## Términos y privacidad
 
@@ -171,7 +171,7 @@ Las fuentes (Instrument Serif y Geist) están en `assets/fonts/`, con sus licenc
 
 ## Cabeceras de seguridad
 
-El servidor (`lib/http.mjs`) agrega a todas sus respuestas cabeceras que piden al navegador más cuidado: no adivinar tipos de archivo, no mandar la dirección completa a otros sitios, no dejar que otro sitio muestre FORMA dentro de un marco y no usar cámara, micrófono, ubicación ni pagos. A las páginas les agrega además una política de contenido (`Content-Security-Policy`) que solo deja cargar scripts del propio sitio, de model-viewer (ajax.googleapis.com) y los pequeños scripts escritos dentro de cada página. Estos últimos se autorizan por su huella (hash), que el servidor calcula solo al entregar la página: si cambias uno, no hay que tocar nada más. Las fuentes son del propio sitio. Si agregas un servicio externo nuevo (otra fuente, un script de estadísticas…), hay que sumarlo en `contentSecurityPolicy`; si no, el navegador lo bloquea y lo avisa en la consola. GitHub Pages no envía estas cabeceras: rigen solo con `npm start` o al publicar el servidor.
+El servidor (`lib/http.mjs`) agrega a todas sus respuestas cabeceras que piden al navegador más cuidado: no adivinar tipos de archivo, no mandar la dirección completa a otros sitios, no dejar que otro sitio muestre AMIGUITO 3D dentro de un marco y no usar cámara, micrófono, ubicación ni pagos. A las páginas les agrega además una política de contenido (`Content-Security-Policy`) que solo deja cargar scripts del propio sitio, de model-viewer (ajax.googleapis.com) y los pequeños scripts escritos dentro de cada página. Estos últimos se autorizan por su huella (hash), que el servidor calcula solo al entregar la página: si cambias uno, no hay que tocar nada más. Las fuentes son del propio sitio. Si agregas un servicio externo nuevo (otra fuente, un script de estadísticas…), hay que sumarlo en `contentSecurityPolicy`; si no, el navegador lo bloquea y lo avisa en la consola. GitHub Pages no envía estas cabeceras: rigen solo con `npm start` o al publicar el servidor.
 
 ## Estilos (Sass)
 

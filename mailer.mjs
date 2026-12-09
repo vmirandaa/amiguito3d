@@ -60,7 +60,7 @@ function giftLine(order) {
 
 // Devuelve los dos mensajes listos para enviar: [aviso al taller, confirmación al cliente].
 export function buildOrderEmails(order, config) {
-  const from = { name: 'FORMA', address: config.from };
+  const from = { name: 'AMIGUITO 3D', address: config.from };
   const pet = order.petName || 'Sin nombre';
   const finish = order.finish === 'pintada' ? 'pintada por el taller' : 'en blanco';
   const quantity = Number(order.quantity) > 1 ? Number(order.quantity) : 1;
@@ -111,7 +111,7 @@ export function buildOrderEmails(order, config) {
       from,
       to: { name: order.name, address: order.email },
       replyTo: config.notifyTo,
-      subject: 'Recibimos tu reserva ' + order.code + ' · FORMA',
+      subject: 'Recibimos tu reserva ' + order.code + ' · AMIGUITO 3D',
       text: plain(customerTitle, customerRows, customerClosing),
       html: layout(customerTitle, customerRows, customerClosing)
     }
@@ -152,10 +152,10 @@ export function buildStatusEmail(order, status, config) {
     copy.text +
     ' Puedes revisar en qué etapa va en la sección "Mi pedido" del sitio, con tu código y tu correo. Si tienes alguna duda, responde este correo.';
   return {
-    from: { name: 'FORMA', address: config.from },
+    from: { name: 'AMIGUITO 3D', address: config.from },
     to: { name: order.name, address: order.email },
     replyTo: config.notifyTo,
-    subject: copy.subject + ' ' + order.code + ' · FORMA',
+    subject: copy.subject + ' ' + order.code + ' · AMIGUITO 3D',
     text: plain(title, rows, closing),
     html: layout(title, rows, closing)
   };
@@ -223,9 +223,9 @@ export function buildProviderAlertEmail(kind, detail, config) {
     ['Detalle técnico', detail || '']
   ];
   return {
-    from: { name: 'FORMA', address: config.from },
+    from: { name: 'AMIGUITO 3D', address: config.from },
     to: config.notifyTo,
-    subject: copy.subject + ' · FORMA',
+    subject: copy.subject + ' · AMIGUITO 3D',
     text: plain(title, rows, copy.text),
     html: layout(title, rows, copy.text)
   };
@@ -250,10 +250,10 @@ export function buildContactEmail(contact, config) {
     ['Mensaje', contact.message]
   ];
   return {
-    from: { name: 'FORMA', address: config.from },
+    from: { name: 'AMIGUITO 3D', address: config.from },
     to: config.notifyTo,
     replyTo: { name: contact.name, address: contact.email },
-    subject: 'Mensaje de contacto de ' + contact.name + ' · FORMA',
+    subject: 'Mensaje de contacto de ' + contact.name + ' · AMIGUITO 3D',
     text: plain(title, rows, 'Responde este correo para escribirle directamente. También quedó en el panel.'),
     html: layout(title, rows, 'Responde este correo para escribirle directamente. También quedó en el panel.')
   };

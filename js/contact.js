@@ -8,7 +8,7 @@ const emailInput = document.querySelector('#contact-email');
 const messageInput = document.querySelector('#contact-message');
 const submit = document.querySelector('#contact-submit');
 const statusBox = document.querySelector('#contact-status');
-const FALLBACK = ' También puedes escribirnos a hola@forma3d.cl.';
+const FALLBACK = ' También puedes escribirnos a hola@amiguito3d.cl.';
 let pass = '';
 
 function setStatus(text, isError) {

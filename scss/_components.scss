@@ -2,8 +2,8 @@
 
 @use 'mixins' as *;
 
-// --- Logo: FORMA en la serif de los títulos, como en la dirección Cinematográfica ---
-// Provisional hasta que el cliente decida nombre y logo: el círculo con la F y el punto se ocultan, no se borran.
+// --- Logo: AMIGUITO 3D en la serif de los títulos, como en la dirección Cinematográfica ---
+// Nombre decidido por el cliente; el logo está pendiente: cuando llegue, va aquí en lugar del texto.
 .wordmark {
   display: inline-flex;
   align-items: center;
@@ -15,19 +15,6 @@
   color: var(--color-ink);
   white-space: nowrap;
 }
-.brand-symbol {
-  margin-right: var(--space-xs);
-  display: inline-grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--color-accent);
-  color: var(--color-accent-ink);
-  font-size: var(--text-sm);
-  letter-spacing: 0;
-}
-.brand-symbol, .wordmark-dot { display: none; }
 
 // --- Barra de navegación: de borde a borde, logo a la izquierda y el resto a la derecha ---
 .header {
@@ -165,8 +152,6 @@
 .footer .wordmark {
   font-size: clamp(2.5rem, 6vw, 5rem);
   color: var(--color-field-ink);
-  .brand-symbol { width: 1.7em; height: 1.7em; font-size: 0.5em; margin-right: 0.5em; background: var(--color-highlight); color: var(--color-field); }
-  .wordmark-dot { color: var(--color-highlight); }
 }
 .footer-line { font-size: var(--text-lead); color: var(--color-field-ink); max-width: 30ch; }
 .footer-links {

@@ -35,7 +35,7 @@ function explain(error) {
     return (
       'Remitente o destinatario: el servidor no aceptó enviar desde ' +
       config.from +
-      '. Revisa MAIL_FROM: con Resend o Brevo debe ser de un dominio verificado (por ejemplo hola@forma3d.cl).'
+      '. Revisa MAIL_FROM: con Resend o Brevo debe ser de un dominio verificado (por ejemplo hola@amiguito3d.cl).'
     );
   return 'Error no reconocido. Revisa los datos de SMTP_* en .env.';
 }
@@ -60,10 +60,10 @@ const transport = nodemailer.createTransport({
 try {
   await transport.verify();
   await transport.sendMail({
-    from: { name: 'FORMA', address: config.from },
+    from: { name: 'AMIGUITO 3D', address: config.from },
     to,
-    subject: 'Prueba de correo · FORMA',
-    text: 'Si lees esto, los avisos por correo de FORMA funcionan. Remitente: ' + config.from + '.'
+    subject: 'Prueba de correo · AMIGUITO 3D',
+    text: 'Si lees esto, los avisos por correo de AMIGUITO 3D funcionan. Remitente: ' + config.from + '.'
   });
   console.log(
     'Listo: se mandó un correo de prueba a ' + to + ' desde ' + config.from + '. Revisa también la carpeta de spam.'

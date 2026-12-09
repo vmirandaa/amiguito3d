@@ -93,7 +93,7 @@ test('el correo de contacto va al taller, responde al cliente y escapa el HTML',
 test('la alerta al taller nombra el problema y escapa el detalle', () => {
   const noCredits = buildProviderAlertEmail('sin-creditos', 'código 2010 <b>', config);
   assert.equal(noCredits.to, 'taller@prueba.test');
-  assert.equal(noCredits.subject, 'Tripo se quedó sin créditos · FORMA');
+  assert.equal(noCredits.subject, 'Tripo se quedó sin créditos · AMIGUITO 3D');
   assert.match(noCredits.text, /Recarga créditos/);
   assert.match(noCredits.html, /código 2010 &lt;b&gt;/);
   assert.match(buildProviderAlertEmail('clave-invalida', '', config).text, /TRIPO_API_KEY/);

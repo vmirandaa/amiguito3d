@@ -1,6 +1,6 @@
-# FORMA verification map
+# AMIGUITO 3D verification map
 
-This directory is the maintained source for verifying what visitors, customers and the admin see in FORMA. Read this index before driving the app, then use the matching feature file as the recipe.
+This directory is the maintained source for verifying what visitors, customers and the admin see in AMIGUITO 3D. Read this index before driving the app, then use the matching feature file as the recipe.
 
 ## Baseline preconditions
 

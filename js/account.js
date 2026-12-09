@@ -94,7 +94,7 @@ function renderTracking(order) {
       ...(order.giftMessage ? [detail('Dedicatoria', order.giftMessage)] : [])
     );
   document.querySelector('#tracking-contact').href =
-    'mailto:hola@forma3d.cl?subject=' + encodeURIComponent('Mi pedido ' + order.code);
+    'mailto:hola@amiguito3d.cl?subject=' + encodeURIComponent('Mi pedido ' + order.code);
   const whatsapp = document.querySelector('#tracking-whatsapp');
   loadSite().then(({ phone }) => {
     whatsapp.hidden = !phone;

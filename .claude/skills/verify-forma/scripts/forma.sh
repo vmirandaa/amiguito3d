@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Isolated FORMA instance for verification: start | doctor | stop | creds.
+# Isolated AMIGUITO 3D instance for verification: start | doctor | stop | creds.
 # Usage (from anywhere): bash .claude/skills/verify-forma/scripts/forma.sh start [--fake-tripo] [port]
 # --fake-tripo also starts tools/fake-tripo.mjs (on port+1000) and points the server at it, so previews work for free.
 # State lives in .verify/run-<port>/ (deleted by stop); evidence goes in .verify/evidence/ (never deleted).
@@ -63,7 +63,7 @@ case "$CMD" in
       echo $! > "$RUN/pid"
     )
     for _ in $(seq 1 40); do
-      if grep -q "FORMA disponible en" "$RUN/server.log" 2>/dev/null && curl -sf --max-time 2 "$BASE/api/health" > /dev/null; then
+      if grep -q "AMIGUITO 3D disponible en" "$RUN/server.log" 2>/dev/null && curl -sf --max-time 2 "$BASE/api/health" > /dev/null; then
         echo "Ready: $BASE (pid $(cat "$RUN/pid")). Log: $RUN/server.log"
         exit 0
       fi
@@ -77,7 +77,7 @@ case "$CMD" in
     ok=1
     check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; ok=0; fi; }
     check "pid file and process alive" alive
-    check "server log says ready" "grep -q 'FORMA disponible en http://127.0.0.1:$PORT' '$RUN/server.log' 2>/dev/null"
+    check "server log says ready" "grep -q 'AMIGUITO 3D disponible en http://127.0.0.1:$PORT' '$RUN/server.log' 2>/dev/null"
     health="$(curl -s --max-time 3 "$BASE/api/health" || true)"
     if [ -f "$RUN/mode" ]; then
       check "fake Tripo alive on port $FAKE_PORT" "[ -f '$RUN/fake.pid' ] && kill -0 \$(cat '$RUN/fake.pid') 2>/dev/null"
@@ -85,7 +85,7 @@ case "$CMD" in
     else
       check "/api/health answers ready:false (our keyless instance, not a paid one)" "[ '$health' = '{\"ok\":true,\"ready\":false,\"writable\":true}' ]"
     fi
-    check "home page serves FORMA" "curl -s --max-time 3 '$BASE/' | grep -q 'FORMA'"
+    check "home page serves AMIGUITO 3D" "curl -s --max-time 3 '$BASE/' | grep -q 'AMIGUITO 3D'"
     check "running build matches git HEAD ($(cat "$RUN/rev" 2>/dev/null))" "[ \"\$(git -C '$REPO' rev-parse --short HEAD)\" = \"\$(cat '$RUN/rev' 2>/dev/null)\" ]"
     pw="$(sed -n 's/^password=//p' "$RUN/admin.txt" 2>/dev/null || true)"
     login="$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 -H 'content-type: application/json' \

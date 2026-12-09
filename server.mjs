@@ -1,4 +1,4 @@
-// Servidor de FORMA: npm start. Atiende las páginas del sitio y la API; cada tema está en lib/:
+// Servidor de AMIGUITO 3D: npm start. Atiende las páginas del sitio y la API; cada tema está en lib/:
 //   config.mjs          .env, carpetas, puerto y servicio 3D
 //   previews.mjs        fotos → servicio 3D → modelo
 //   orders.mjs          reservas y seguimiento para clientes
@@ -65,7 +65,7 @@ const server = http.createServer(async (request, response) => {
   }
 });
 server.listen(PORT, HOST, () => {
-  console.log('FORMA disponible en http://' + HOST + ':' + PORT);
+  console.log('AMIGUITO 3D disponible en http://' + HOST + ':' + PORT);
   console.log(
     'Servicio 3D: ' +
       provider.name +

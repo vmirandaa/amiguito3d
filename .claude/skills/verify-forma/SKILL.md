@@ -1,11 +1,11 @@
 ---
 name: verify-forma
-description: Launch an isolated copy of the FORMA website (pet 3D figures; Node server.mjs + static pages) and drive it in the built-in browser to prove a change works for a visitor, a customer tracking an order ("Mi pedido") or the admin panel. Use whenever a change to the pages, js/, scss/css, lib/ or server.mjs needs proof in the real app, not just `npm test`.
+description: Launch an isolated copy of the AMIGUITO 3D website (pet 3D figures; Node server.mjs + static pages) and drive it in the built-in browser to prove a change works for a visitor, a customer tracking an order ("Mi pedido") or the admin panel. Use whenever a change to the pages, js/, scss/css, lib/ or server.mjs needs proof in the real app, not just `npm test`.
 ---
 
-# Verify FORMA
+# Verify AMIGUITO 3D
 
-FORMA is a web app: static pages (`index.html`, `crear.html`, `ingresar.html`, `admin.html`, `404.html`) served by `node server.mjs`, plus a JSON API under `/api/`. The user touches it only through a browser. There is no CLI and no Playwright; drive it with the built-in browser tools (`mcp__Claude_Browser__*`) and check the API with `curl`.
+AMIGUITO 3D is a web app: static pages (`index.html`, `crear.html`, `ingresar.html`, `admin.html`, `404.html`) served by `node server.mjs`, plus a JSON API under `/api/`. The user touches it only through a browser. There is no CLI and no Playwright; drive it with the built-in browser tools (`mcp__Claude_Browser__*`) and check the API with `curl`.
 
 The user's own dev server is `npm start` on port **4173** (`.claude/launch.json` → `forma`). Never drive or stop that one. This skill starts its own instance on port **4180** with its own data folder, so both can run side by side; for a second parallel run pass another port (4181, …).
 
@@ -17,7 +17,7 @@ All commands below run from the repo root in the Bash tool (Git Bash). The helpe
 bash .claude/skills/verify-forma/scripts/forma.sh start        # port 4180
 ```
 
-Ready when it prints `Ready: http://127.0.0.1:4180 (pid N)`. It waits for the log line `FORMA disponible en http://127.0.0.1:4180` **and** a JSON answer from `/api/health`. It returns on its own; the server keeps running in the background.
+Ready when it prints `Ready: http://127.0.0.1:4180 (pid N)`. It waits for the log line `AMIGUITO 3D disponible en http://127.0.0.1:4180` **and** a JSON answer from `/api/health`. It returns on its own; the server keeps running in the background.
 
 What `start` sets up (from an empty `.verify/run-4180/`):
 

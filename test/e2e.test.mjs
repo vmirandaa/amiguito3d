@@ -76,8 +76,8 @@ test('flujo completo: vista previa, reserva, seguimiento y panel', { timeout: 60
   site.stderr.on('data', (chunk) => (log += chunk));
   const base = 'http://127.0.0.1:' + sitePort;
   try {
-    for (let i = 0; i < 50 && !log.includes('FORMA disponible'); i += 1) await sleep(100);
-    assert.match(log, /FORMA disponible/, 'el servidor no arrancó:\n' + log);
+    for (let i = 0; i < 50 && !log.includes('AMIGUITO 3D disponible'); i += 1) await sleep(100);
+    assert.match(log, /AMIGUITO 3D disponible/, 'el servidor no arrancó:\n' + log);
 
     const json = (url, body, headers = {}) =>
       fetch(base + url, {

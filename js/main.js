@@ -109,7 +109,7 @@ if (sizeRow) {
           'li',
           { className: 'size-fallback' },
           'No pudimos cargar los precios. ',
-          el('a', { href: 'mailto:hola@forma3d.cl' }, 'Escríbenos'),
+          el('a', { href: 'mailto:hola@amiguito3d.cl' }, 'Escríbenos'),
           ' y te los enviamos.'
         )
       );
