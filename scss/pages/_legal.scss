@@ -1,0 +1,78 @@
+// Términos y privacidad: editorial con índice. Título grande arriba; a la izquierda el índice numerado fijo
+// (js/main.js marca con aria-current la sección que se está leyendo) y a la derecha las secciones con hilos finos.
+@use '../mixins' as *;
+
+.legal-main { padding-block: var(--space-2xl) var(--space-3xl); }
+.legal-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: var(--space-2xl) var(--gap-columns);
+  align-items: start;
+}
+.legal-hero {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--space-lg);
+  padding-bottom: var(--space-xl);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  h1 { font-size: var(--text-display); max-width: 14ch; }
+  .lead { max-width: 44ch; }
+  // El aviso de borrador se queda a la vista, con el hilo del acento a la izquierda.
+  .account-message { padding-left: var(--space-md); border-left: 2px solid var(--color-accent); max-width: 60ch; }
+}
+
+.legal-index {
+  position: sticky;
+  top: calc(var(--nav-height) + var(--space-xl));
+  ol { list-style: none; border-top: var(--rule-hair) solid var(--color-rule); }
+  a {
+    display: grid;
+    grid-template-columns: 4ch minmax(0, 1fr);
+    align-items: baseline;
+    min-height: 44px;
+    padding: var(--space-xs) 0 var(--space-xs) var(--space-sm);
+    border-bottom: var(--rule-hair) solid var(--color-rule);
+    color: var(--color-ink-2);
+    font-size: var(--text-sm);
+    text-decoration: none;
+    transition: color var(--dur-micro) var(--ease-out);
+    span { color: var(--color-muted); font-variant-numeric: tabular-nums; }
+    &:hover { color: var(--color-ink); }
+    // La sección que se está leyendo: texto en tinta, número en acento y un hilo de acento al lado.
+    &[aria-current="true"] { color: var(--color-ink); box-shadow: inset 2px 0 0 var(--color-accent); span { color: var(--color-accent); } }
+  }
+}
+
+.legal-body { display: grid; min-width: 0; }
+.legal-section {
+  display: grid;
+  gap: var(--space-md);
+  padding-block: var(--space-xl);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  // Al saltar desde el índice, el título no queda bajo la barra fija.
+  scroll-margin-top: calc(var(--nav-height) + var(--space-md));
+  &:first-child { padding-top: 0; }
+  > p { color: var(--color-ink-2); max-width: 64ch; }
+  a { color: var(--color-ink); }
+}
+.legal-head {
+  display: grid;
+  grid-template-columns: 4ch minmax(0, 1fr);
+  gap: var(--space-md);
+  align-items: baseline;
+  h2 { font-size: var(--text-title); }
+  .section-num { padding-top: 0; }
+}
+.legal-section > p { margin-left: calc(4ch + var(--space-md)); }
+
+@include tablet {
+  .legal-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); }
+  // En pantallas angostas el índice va arriba, sin quedar fijo, en dos columnas para no alargar la página.
+  .legal-index { position: static; ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-lg); } }
+}
+@include phone {
+  .legal-main { padding-block: var(--space-xl) var(--space-2xl); }
+  .legal-index ol { grid-template-columns: minmax(0, 1fr); }
+  .legal-head { grid-template-columns: minmax(0, 1fr); gap: var(--space-2xs); }
+  .legal-section > p { margin-left: 0; }
+}

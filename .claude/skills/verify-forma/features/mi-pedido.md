@@ -33,6 +33,7 @@ Preconditions:
 
 ## Gotchas
 
+- Since the in-depth Cinematográfica redesign (09-12-2026) each `.step-mark` shows `01`–`04` through a CSS counter, but its DOM text is still `1`–`4` (or `✓` when `done`): assert on the `li` class (`done`/`current`/`pending`) and `aria-current="step"`, not on the visible number. `#tracking-viewer` is a dark lit stage in both modes.
 - The form is `novalidate`; an empty submit shows the page's own message, not a browser tooltip.
 - Every not-found counts toward the 20-failure lockout for 127.0.0.1. Many negative runs on one instance will lock it; restart the instance to reset.
 - The stage reflects `estados.json`, not the order line. To check another stage, change it through the panel (see `panel-admin.md`), not by editing the seed.

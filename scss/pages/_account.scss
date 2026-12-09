@@ -1,4 +1,5 @@
-// Mi pedido (ingresar.html): el título a la izquierda y la herramienta (seguimiento o ingreso) a la derecha.
+// Mi pedido (ingresar.html): el título a la izquierda y el seguimiento a la derecha, como ficha con hilos finos:
+// la línea de etapas numerada (01 a 04) se ilumina hasta la etapa actual y la figura se ve en un escenario con luz.
 
 @use '../mixins' as *;
 
@@ -15,7 +16,7 @@
   gap: var(--space-lg);
   position: sticky;
   top: calc(var(--nav-height) + var(--space-xl));
-  h1 { font-size: var(--text-display-s); max-width: 14ch; }
+  h1 { font-size: var(--text-display); max-width: 10ch; }
 }
 .account-body { display: flex; flex-direction: column; gap: var(--space-lg); min-width: 0; }
 
@@ -23,11 +24,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);
-  padding: var(--space-xl);
-  border-radius: var(--radius-card);
-  background: var(--color-paper-2);
+  padding-top: var(--space-lg);
+  border-top: var(--rule-hair) solid var(--color-edge);
   color: var(--color-ink);
-  h2 { font-size: var(--text-xl); }
+  h2 { font-size: var(--text-title); }
   > p { color: var(--color-ink-2); }
 }
 .account-form { .button { align-self: flex-start; } .field-block { max-width: 34rem; } }
@@ -46,52 +46,67 @@
   justify-content: space-between;
   align-items: baseline;
   gap: var(--space-xs) var(--space-lg);
-  h2 { font-size: var(--text-2xl); font-variant-numeric: tabular-nums; }
+  h2 { font-size: var(--text-section); line-height: 1; font-variant-numeric: tabular-nums; }
   // Recibe el foco al mostrar el resultado solo para anunciarlo; no es un control, así que no lleva contorno.
   h2:focus { outline: none; }
   p { font-size: var(--text-sm); color: var(--color-muted); }
 }
 .tracking-cancelled {
-  padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-field);
-  background: var(--color-error-soft);
+  padding-left: var(--space-md);
+  border-left: 2px solid var(--color-error);
   color: var(--color-ink);
   font-size: var(--text-sm);
   &[hidden] { display: none; }
 }
-// La línea de etapas: recibida, contactada, pagada, enviada
+// La línea de etapas: recibida, contactada, pagada, enviada. Numeradas 01 a 04 (la marca de js/account.js trae el
+// número sin cero o un ✓; las que no están hechas toman el número del contador). El hilo de arriba se ilumina con el
+// acento hasta la etapa actual, que además brilla; las pendientes quedan apagadas y, si se canceló, toda la línea.
 .tracking-steps {
   list-style: none;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-md);
+  counter-reset: stage;
   li {
+    counter-increment: stage;
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--space-sm);
-    padding-top: var(--space-md);
-    border-top: 2px solid var(--color-rule);
+    padding: var(--space-lg) var(--space-md) 0 0;
+    border-top: var(--rule-hair) solid var(--color-rule);
     color: var(--color-muted);
     > span:last-child { display: flex; flex-direction: column; gap: var(--space-3xs); }
-    strong { font-weight: 600; color: var(--color-ink-2); }
+    strong { font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-lg); line-height: 1.1; color: var(--color-ink-2); }
     small { font-size: var(--text-sm); line-height: 1.4; }
   }
-  li.done { border-top-color: var(--color-accent); strong { color: var(--color-ink); } }
-  li.current { border-top-color: var(--color-accent); color: var(--color-ink-2); strong { color: var(--color-ink); } }
-  &.cancelled li { opacity: 0.55; }
+  li.done, li.current { border-top: 2px solid var(--color-accent); margin-top: -1px; }
+  li.done { color: var(--color-ink-2); strong { color: var(--color-ink); } }
+  li.current { color: var(--color-ink-2); strong { color: var(--color-ink); } }
+  // Apagadas con el tono suave del sitio (no con transparencia, que bajaría el contraste del texto).
+  li.pending strong { color: var(--color-muted); }
+  &.cancelled li { border-top: var(--rule-hair) solid var(--color-rule); margin-top: 0; color: var(--color-muted); strong { color: var(--color-muted); } }
 }
 .step-mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  translate: 0 -50%;
   display: grid;
   place-items: center;
   width: 28px;
   height: 28px;
   border-radius: 50%;
   border: var(--rule-hair) solid var(--color-edge);
-  font-size: var(--text-sm);
+  background: var(--color-paper);
+  font-size: var(--text-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  .done &, .current & { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); }
+  li:not(.done) > & { font-size: 0; }
+  li:not(.done) > &::before { content: counter(stage, decimal-leading-zero); font-size: var(--text-xs); }
+  .done > & { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); }
+  .current > & { border: 2px solid var(--color-accent); color: var(--color-accent); box-shadow: 0 0 0 6px color-mix(in oklab, var(--color-dusk-glow) 22%, transparent); }
 }
+.tracking-steps li { padding-top: calc(var(--space-lg) + 6px); }
 .tracking-updated { font-size: var(--text-sm); color: var(--color-muted); &:empty { display: none; } }
 .tracking-details {
   display: grid;
@@ -107,7 +122,7 @@
   width: 100%;
   height: 360px;
   border-radius: var(--radius-card);
-  background: var(--color-stage);
+  @include stage-light;
   overflow: hidden;
   &[hidden] { display: none; }
   model-viewer { width: 100%; height: 100%; --poster-color: transparent; }
@@ -133,7 +148,6 @@
 }
 @include phone {
   .account-main { padding-block: var(--space-xl) var(--space-2xl); }
-  .account-card { padding: var(--space-lg); }
   .tracking-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tracking-details { grid-template-columns: minmax(0, 1fr); }
   .tracking-viewer { height: 300px; }

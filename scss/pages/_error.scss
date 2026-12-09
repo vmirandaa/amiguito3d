@@ -1,30 +1,36 @@
-// Página no encontrada (404.html): la foto real a un lado y el camino de vuelta al otro.
+// Página no encontrada (404.html): una escena como la portada. La misma luz celeste sube desde abajo (.hero-light,
+// de _home.scss), el título en serif grande a la izquierda y la foto real a la derecha.
 @use '../mixins' as *;
 
-.error-main { padding-block: var(--space-2xl) var(--space-3xl); }
+.error-main { position: relative; isolation: isolate; overflow: hidden; padding-block: var(--space-2xl) var(--space-3xl); }
 .error-inner {
   display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
   gap: var(--space-2xl) var(--space-3xl);
-  align-items: center;
+  align-items: end;
   min-height: calc(100dvh - var(--nav-height) - 2 * var(--space-2xl));
 }
 .error-art {
+  order: 1;
   aspect-ratio: 3 / 4;
   border-radius: var(--radius-card);
   outline: var(--rule-hair) solid color-mix(in oklab, var(--color-ink) 8%, transparent);
   outline-offset: -1px;
+  box-shadow: 0 30px 60px -24px var(--color-figure-shadow);
   > img { object-position: 50% 60%; }
 }
 .error-copy {
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);
-  h1 { max-width: 12ch; }
+  padding-bottom: var(--space-xl);
+  h1 { font-size: var(--text-display); max-width: 11ch; }
+  .lead { max-width: 40ch; }
 }
 .error-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); margin-top: var(--space-xs); }
 
 @include tablet {
   .error-inner { grid-template-columns: minmax(0, 1fr); min-height: 0; }
-  .error-art { max-width: 20rem; }
+  .error-art { order: 0; max-width: 18rem; }
+  .error-copy { padding-bottom: 0; }
 }

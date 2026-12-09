@@ -32,3 +32,14 @@ $tablet-max: 60rem;
   }
 }
 
+
+// Escenario con luz (dirección Cinematográfica): noche en los dos modos, con la luz celeste que sube desde abajo.
+// Para los visores 3D, el escenario de la 404 y los diálogos del panel: la figura blanca siempre se ve.
+// El texto encima usa --color-band-ink / --color-band-muted, que son claros sobre esta noche también de día.
+@mixin stage-light {
+  background:
+    radial-gradient(55% 45% at 50% 100%, color-mix(in oklab, var(--color-dusk-glow) 42%, transparent), transparent 72%),
+    radial-gradient(95% 70% at 50% 118%, color-mix(in oklab, var(--color-dusk-blue) 85%, transparent), transparent 78%),
+    color-mix(in oklab, var(--color-band-paper) 88%, var(--color-dusk-blue));
+  color: var(--color-band-ink);
+}

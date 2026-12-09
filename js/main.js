@@ -202,6 +202,23 @@ if (flowing.length || pinned.length) {
   updateScenes();
 }
 
+// Índice de términos y privacidad: marca con aria-current la sección que se está leyendo (la que cruza la franja
+// alta de la pantalla). Solo visual; sin script el índice sigue llevando a cada sección.
+const legalLinks = [...document.querySelectorAll('.legal-index a')];
+if (legalLinks.length && 'IntersectionObserver' in window) {
+  const linkFor = new Map(legalLinks.map((link) => [link.hash.slice(1), link]));
+  const observer = new IntersectionObserver(
+    (entries) => {
+      const seen = entries.filter((entry) => entry.isIntersecting);
+      if (!seen.length) return;
+      legalLinks.forEach((link) => link.removeAttribute('aria-current'));
+      linkFor.get(seen[0].target.id)?.setAttribute('aria-current', 'true');
+    },
+    { rootMargin: '-20% 0px -70% 0px' }
+  );
+  document.querySelectorAll('.legal-section').forEach((section) => observer.observe(section));
+}
+
 // Botón fijo "Crear mi figura" en celular: se muestra una vez que el botón de la portada quedó atrás
 // y se esconde cuando hay otro botón para crear la figura a la vista (precios) o al llegar al pie.
 const stickyCta = document.querySelector('#sticky-cta');

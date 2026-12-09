@@ -33,6 +33,7 @@ Preconditions:
 
 ## Gotchas
 
+- Since the in-depth Cinematográfica redesign (09-12-2026) the two tabs read `01 Sus fotos` / `02 Su figura` (the number is the first `span` of each `.studio-tab`), the wait steps are numbered `01`–`05` by a CSS counter (a `done` step shows `✓` instead), and `#model-stage` is a dark lit stage in both modes. The texts, ids and classes the recipes use did not change.
 - Do not set a real key to make this pass. A paid run needs the user's explicit OK in chat for that run, a key they provide, and `stop`/`start` with `TRIPO_API_KEY` exported; `forma.sh start` would still force it empty, so that run is a manual variant to agree with the user first.
 - A reservation from a paid run would also send real emails if SMTP were on; this instance forces `SMTP_PASS` empty.
 - The page asks the server for a one-use pass on load and refuses to generate in the first 4 seconds; a scripted submit that is too fast fails on purpose.
