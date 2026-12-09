@@ -1,47 +1,23 @@
-# Design: AMIGUITO 3D
+# Diseño: AMIGUITO 3D
 
-El sistema fijo del sitio. Toda página nueva o cambio de diseño lo lee primero y lo comparte. Se cambia a propósito; este archivo es la regla.
+El sistema visual del sitio, en la dirección Cinematográfica que aprobó el cliente (09-12-2026). Todo cambio de diseño parte de aquí; se cambia a propósito.
 
 ## Sistema
-- Género: editorial
-- Forma de la portada: Narrative Workflow (sus fotos, su figura, su tamaño). Creador, Mi pedido y panel: pantallas de trabajo.
-- Tema: la marca de AMIGUITO 3D (logo F + AMIGUITO 3D., verde bosque, Fraunces y DM Sans)
-- Ejes: papel claro / serif romana / verde · postura: restringida · modos: claro y oscuro (`:root[data-mode="dark"]`)
-
-## Tokens
-`scss/_tokens.scss` es la fuente de verdad. Los roles:
-```css
-:root {
-  --color-paper: oklch(96.7% 0.008 91);  --color-paper-2: oklch(94.4% 0.012 110);  --color-paper-3: oklch(92.4% 0.018 124);
-  --color-surface: oklch(99.1% 0.005 95);  --color-ink: oklch(27.3% 0.015 137);  --color-ink-2: oklch(38% 0.016 140);
-  --color-muted: oklch(49.5% 0.016 140);  --color-rule: oklch(88.5% 0.012 110);  --color-edge: oklch(62% 0.016 140);
-  --color-accent: oklch(49.9% 0.044 148);  --color-accent-ink: oklch(99.1% 0.005 95);  --color-focus: oklch(50% 0.13 148);
-  --color-field: oklch(36.7% 0.039 150);  --color-stage: oklch(74% 0.036 132);
-  --font-display: "Fraunces", Georgia, serif;  --font-body: "DM Sans", system-ui, sans-serif;  --font-outlier: "Manrope" (solo el logo);
-  --radius-card: 16px;  --radius-field: 12px;  --radius-pill: 999px;  --rule-hair: 1px;
-}
-```
-La escala de espacios (4 px), la de tipos (1,25 desde 16 px), las curvas y duraciones de movimiento y las capas están en `scss/_tokens.scss`.
-
-## Reglas que se mantienen
-- Ningún color ni familia tipográfica fuera de los tokens.
-- Títulos en Fraunces 500, enteros en un solo estilo: sin una palabra en cursiva o en otro color.
-- Etiquetas, notas y enlaces de navegación en DM Sans, en minúsculas normales; nunca en mayúsculas espaciadas ni como etiqueta sobre un título.
-- Sin flechas pegadas a los botones ni textos unidos con "·".
-- `--color-stage` (verde medio) es el fondo donde se muestran las figuras: visor 3D, diagrama a escala.
-- La portada muestra cosas reales: la foto y la figura que salió de ella. Nada dibujado, nada inventado (cifras, opiniones, logos).
-
-## Controles
-- Principal: relleno verde de la marca · píldora · 48 px de alto (44 en la barra)
-- Secundario: contorno (`--color-edge`) · misma forma y alto
-- Campos: borde constante, foco con contorno de 2 px (`--color-focus`), 48 px de alto, 16 px de letra en celular
-
-## Movimiento
-- Carácter: tranquilo. Una sola entrada suave al bajar por la portada; con "reducir movimiento", todo aparece de inmediato.
+- **Dirección:** Cinematográfica. Escenas oscuras con una luz celeste que sube desde abajo, títulos serif grandes, encabezados de sección como índice (número pequeño + título) e hilos finos de 1 px en vez de tarjetas con relleno.
+- **Modos:** abre en oscuro (noche azul marino); el botón ofrece el claro (paleta azul de día). Se lee en `:root[data-mode="dark"]`.
+- **Marca:** "AMIGUITO 3D", frase "Amigos que quedarán para siempre…". Logo temporal: la A en un círculo (`favicon.svg`, `.brand-symbol`) hasta que llegue el definitivo.
 
 ## Archivos
-- `scss/main.scss` une las partes; `npm run build:css` genera `css/main.css`.
-- `scss/_tokens.scss`, `_base.scss`, `_components.scss`, `_forms.scss`, `_mixins.scss` y una parte por página en `scss/pages/`.
+- `scss/_paleta-noche.scss`: los colores de los dos modos (la paleta en uso). `_paleta-azul.scss` y `_paleta-verde.scss` quedan como alternativas.
+- `scss/_tokens.scss`: espacios, tipos, radios, movimiento y capas. `scss/_fonts.scss`: Instrument Serif (títulos y logo) y Geist (texto), guardadas en `assets/fonts/`.
+- `scss/_base.scss`, `_components.scss` (barra, logo, botones, pie), `_forms.scss`, `_mixins.scss` (`phone` hasta 700 px, `tablet` hasta 60rem) y una parte por página en `scss/pages/`.
+- `scss/main.scss` une todo; `npm run build:css` genera `css/main.css`.
+- Imágenes de marca (vista al compartir e ícono de iPhone): `tools/marca/*.html`, generadas con `node tools/marca/render.mjs`.
 
-## Registro de Hallmark
-Las decisiones que dejó el rediseño con Hallmark están en el sello al principio de `scss/main.scss` (es el que lee el linter). Sirven de referencia si se vuelve a pasar por Hallmark.
+## Reglas
+- Ningún color escrito a mano: solo las variables de la paleta (así funcionan los dos modos). Las luces usan `--color-dusk-*`.
+- Títulos en Instrument Serif 400; texto, etiquetas y navegación en Geist.
+- Un botón principal por pantalla (píldora del acento); el secundario es de contorno.
+- La portada muestra cosas reales: la foto y la figura que salió de ella, y piezas del taller. Nada inventado.
+- Movimiento con el scroll solo dentro de `@media (prefers-reduced-motion: no-preference)` y con `.js`: sin script o con movimiento reducido, todo queda quieto y visible. El motor está en `js/main.js` (`[data-scroll]` → `--p`, `[data-pin]` → `--pin`, `:root` → `--page`).
+- Accesibilidad: contraste AA en ambos modos, foco visible (`--color-focus`), objetivos de 44 px como mínimo.

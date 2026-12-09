@@ -3,7 +3,7 @@ import js from '@eslint/js';
 import globals from 'globals';
 
 export default [
-  { ignores: ['node_modules/', 'css/', '.hallmark/', 'pedidos/'] },
+  { ignores: ['node_modules/', 'css/', 'pedidos/'] },
   js.configs.recommended,
   // Servidor y pruebas (Node.js, módulos).
   {
