@@ -101,7 +101,7 @@ En `extras` están las opciones que el cliente elige al reservar, cada una con s
 
 Los valores actuales son de ejemplo. Puedes cambiar textos y precios, o agregar y quitar opciones, y el formulario se arma solo. El servidor vuelve a calcular el precio con el catálogo: total = (talla + pintada + extras) × cantidad. La reserva guarda lo elegido, el nombre de la base, la cantidad, el precio unitario y el total.
 
-La portada dibuja las tallas a escala junto a una taza, a partir de la medida de cada una (`"8 cm"` → 8).
+La portada dibuja la figura de muestra a escala sobre el precio de cada talla, a partir de su medida (`"8 cm"` → 8, relativa a la talla más grande).
 
 ## Reservas
 
@@ -163,7 +163,7 @@ Para enterarte si el sitio se cae, crea un monitor gratis en [UptimeRobot](https
 
 ## Fuentes
 
-Las fuentes (DM Sans, Fraunces y Manrope) están en `assets/fonts/`, con sus licencias (SIL Open Font License), y se declaran en `scss/_fonts.scss`. Ya no se piden a Google Fonts: el sitio no conecta con terceros para mostrar el texto. Solo está el subconjunto latino (con tildes y ñ).
+Las fuentes (Instrument Serif y Geist) están en `assets/fonts/`, con sus licencias (SIL Open Font License), y se declaran en `scss/_fonts.scss`. Ya no se piden a Google Fonts: el sitio no conecta con terceros para mostrar el texto. Solo está el subconjunto latino (con tildes y ñ).
 
 ## Página no encontrada
 

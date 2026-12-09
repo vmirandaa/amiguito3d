@@ -27,7 +27,7 @@ function setTheme(isDark, savePreference = false) {
   document.documentElement.dataset.mode = isDark ? 'dark' : 'light';
   // La barra del navegador en el celular toma el color de fondo del modo elegido.
   const themeColor = document.querySelector('meta[name="theme-color"]');
-  if (themeColor) themeColor.content = isDark ? '#171b18' : '#f6f4ee';
+  if (themeColor) themeColor.content = isDark ? '#050912' : '#f4f6fa';
   // Sin aria-pressed: la etiqueta dice a qué modo cambia, y "Modo claro, presionado" se leía al revés.
   themeLabel.textContent = isDark ? 'Modo claro' : 'Modo oscuro';
   if (savePreference) {
@@ -37,8 +37,7 @@ function setTheme(isDark, savePreference = false) {
   }
 }
 
-// Sin una elección guardada, el tema sigue al del dispositivo (y cambia con él); el botón fija una preferencia.
-const deviceTheme = window.matchMedia('(prefers-color-scheme: dark)');
+// Sin una elección guardada el sitio queda en oscuro (como js/theme-boot.js); el botón fija una preferencia.
 function savedTheme() {
   try {
     const saved = localStorage.getItem('forma-theme');
@@ -47,138 +46,74 @@ function savedTheme() {
     return null;
   }
 }
-setTheme(savedTheme() ? savedTheme() === 'dark' : deviceTheme.matches);
-deviceTheme.addEventListener('change', (event) => {
-  if (!savedTheme()) setTheme(event.matches);
-});
+setTheme(savedTheme() !== 'light');
 themeButton.addEventListener('click', () => {
   const nextIsDark = document.documentElement.dataset.mode !== 'dark';
   if (document.startViewTransition) document.startViewTransition(() => setTheme(nextIsDark, true));
   else setTheme(nextIsDark, true);
 });
 
-const sizeGrid = document.querySelector('#size-grid');
-if (sizeGrid) {
+// Tallas de la portada: la misma figura dibujada a escala sobre cada precio, desde data/catalog.json.
+// La altura sale de la medida ("8 cm" → 8) relativa a la talla más grande, así que se actualiza sola.
+const sizeRow = document.querySelector('#size-row');
+if (sizeRow) {
   loadCatalog()
     .then((catalog) => {
-      sizeGrid.replaceChildren();
-      catalog.tallas.forEach((size) => {
-        sizeGrid.append(
-          el(
-            'article',
-            { className: 'size-card' + (size.destacada ? ' featured' : '') },
-            // La etiqueta va dentro del nombre: en su propia celda se montaba sobre él en anchos medianos.
+      const cms = catalog.tallas.map((size) => parseFloat(String(size.medida).replace(',', '.')) || 0);
+      const tallest = Math.max(...cms);
+      sizeRow.replaceChildren(
+        ...catalog.tallas.map((size, index) => {
+          const item = el(
+            'li',
+            { className: size.destacada ? 'size--featured' : '' },
+            el('img', {
+              className: 'size-figure',
+              src: 'assets/images/sample-figure.webp',
+              width: 900,
+              height: 1200,
+              alt: '',
+              loading: 'lazy'
+            }),
+            el('span', { className: 'size-cm' }, size.medida),
+            el('span', { className: 'size-price' }, formatPrice(size.precio)),
             el(
               'span',
-              { className: 'size-name' },
-              size.nombre,
-              size.destacada && el('span', { className: 'size-tag' }, 'Recomendada')
-            ),
-            el('div', { className: 'size-measure' }, size.medida),
-            el('p', size.descripcion),
-            el('div', { className: 'size-price' }, formatPrice(size.precio)),
-            canPaint(size) &&
-              el('span', { className: 'size-painted' }, 'Pintada por el taller: +' + formatPrice(size.pintada))
-          )
-        );
-      });
+              { className: 'size-note' },
+              size.destacada
+                ? 'La más elegida'
+                : canPaint(size)
+                  ? 'Pintada, +' + formatPrice(size.pintada)
+                  : size.descripcion
+            )
+          );
+          item.style.setProperty('--scale', tallest ? cms[index] / tallest : 1);
+          return item;
+        })
+      );
+      const formats = (catalog.extras?.formatos || []).filter((format) => format.precio > 0);
+      const formatsLine = document.querySelector('#size-formats');
+      if (formatsLine && formats.length)
+        formatsLine.textContent =
+          'También como ' +
+          formats
+            .map((format) => format.nombre[0].toLowerCase() + format.nombre.slice(1))
+            .join(', ')
+            .replace(/, ([^,]*)$/, ' o $1') +
+          '.';
       const shipping = document.querySelector('#shipping-note');
       if (shipping) shipping.textContent = catalog.envio || '';
-      buildSizeCompare(catalog.tallas);
     })
     .catch(() => {
-      sizeGrid.innerHTML =
-        '<p class="size-fallback">No pudimos cargar los precios. <a href="mailto:hola@forma3d.cl">Escríbenos</a> y te los enviamos.</p>';
+      sizeRow.replaceChildren(
+        el(
+          'li',
+          { className: 'size-fallback' },
+          'No pudimos cargar los precios. ',
+          el('a', { href: 'mailto:hola@forma3d.cl' }, 'Escríbenos'),
+          ' y te los enviamos.'
+        )
+      );
     });
-}
-
-// Comparador de tamaños: las tallas dibujadas a escala junto a una taza y una regla en centímetros.
-// La altura de cada figura sale de la medida del catálogo ("8 cm" → 8), así que se actualiza sola.
-const MUG_CM = 9;
-function buildSizeCompare(sizes) {
-  const box = document.querySelector('#size-compare');
-  const stage = document.querySelector('#compare-stage');
-  if (!box || !stage) return;
-  const svgNS = 'http://www.w3.org/2000/svg';
-  const items = sizes
-    .map((size) => ({ size, cm: parseFloat(String(size.medida).replace(',', '.')) }))
-    .filter((item) => item.cm > 0);
-  if (!items.length) return;
-  const tallest = Math.max(MUG_CM, ...items.map((item) => item.cm));
-  const rulerCm = Math.ceil(tallest) + 1;
-  stage.style.setProperty('--max-cm', rulerCm);
-  stage.replaceChildren();
-
-  const ruler = el('div', { className: 'compare-ruler', 'aria-hidden': 'true' });
-  for (let cm = 5; cm < rulerCm; cm += 5) {
-    const mark = el('span', String(cm));
-    mark.style.setProperty('--at', cm);
-    ruler.append(mark);
-  }
-  stage.append(ruler);
-
-  const makeItem = (cm, label, detail, art, extraClass) => {
-    const item = el(
-      'div',
-      { className: 'compare-item' + (extraClass ? ' ' + extraClass : '') },
-      art,
-      el('span', { className: 'compare-label' }, el('strong', label), ' ' + detail)
-    );
-    item.style.setProperty('--h', cm);
-    stage.append(item);
-  };
-  items.forEach(({ size, cm }) => {
-    // La silueta es un render real de la figura de muestra, recortado justo a su alto: así la escala en cm es exacta.
-    const art = el('img', {
-      src: 'assets/images/figure-silhouette.webp',
-      width: 191,
-      height: 480,
-      alt: '',
-      className: 'compare-art compare-figure'
-    });
-    makeItem(cm, size.id, size.medida, art, size.destacada ? 'featured' : '');
-  });
-  const mug = document.createElementNS(svgNS, 'svg');
-  mug.setAttribute('viewBox', '0 0 112 100');
-  mug.setAttribute('class', 'compare-art compare-mug');
-  mug.setAttribute('aria-hidden', 'true');
-  mug.innerHTML =
-    '<path d="M84 26h8a16 16 0 0 1 0 32h-9" fill="none" stroke-width="7"/>' +
-    '<path d="M4 2h80v76a20 20 0 0 1-20 20H24A20 20 0 0 1 4 78z"/>' +
-    '<path class="mug-shine" d="M14 12v58" fill="none" stroke-width="5" stroke-linecap="round"/>';
-  makeItem(MUG_CM, 'Taza', MUG_CM + ' cm', mug, 'reference');
-  stage.setAttribute('role', 'img');
-  stage.setAttribute(
-    'aria-label',
-    'Comparación a escala: ' +
-      items.map(({ size }) => 'talla ' + size.id + ' de ' + size.medida).join(', ') +
-      ', junto a una taza de ' +
-      MUG_CM +
-      ' cm.'
-  );
-
-  // En celular se compara una talla a la vez con la taza, para dibujarlas más grandes.
-  // Los botones solo se muestran en pantallas chicas; en computador se ven todas juntas.
-  const figures = [...stage.querySelectorAll('.compare-item:not(.reference)')];
-  const picker = el('div', { className: 'compare-picker', role: 'group', 'aria-label': 'Talla para comparar' });
-  const choose = (index) => {
-    figures.forEach((figure, i) => figure.classList.toggle('selected', i === index));
-    [...picker.children].forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
-  };
-  items.forEach(({ size }, index) => {
-    const button = el('button', { type: 'button', 'aria-label': 'Talla ' + size.id + ', ' + size.medida }, size.id);
-    button.addEventListener('click', () => choose(index));
-    picker.append(button);
-  });
-  box.querySelector('.compare-picker')?.remove();
-  box.prepend(picker);
-  choose(
-    Math.max(
-      0,
-      items.findIndex(({ size }) => size.destacada)
-    )
-  );
-  box.hidden = false;
 }
 
 function setMenu(open) {
@@ -211,10 +146,10 @@ if (heroModelSlot) {
   viewer.setAttribute('disable-pan', '');
   viewer.setAttribute('touch-action', 'pan-y');
   viewer.setAttribute('interaction-prompt', 'none');
-  viewer.setAttribute('shadow-intensity', '1');
+  viewer.setAttribute('shadow-intensity', '0');
   viewer.setAttribute('environment-image', 'neutral');
-  viewer.setAttribute('exposure', '0.9');
-  viewer.setAttribute('shadow-softness', '0.6');
+  // Más luz que en el resto del sitio: en la portada oscura la figura tiene que verse blanca.
+  viewer.setAttribute('exposure', '1.15');
   viewer.setAttribute('field-of-view', '24deg');
   viewer.setAttribute('camera-orbit', '25deg 78deg auto');
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -225,61 +160,46 @@ if (heroModelSlot) {
     'load',
     () => {
       paintMaterials(viewerMaterials(viewer), true, SAMPLE_WHITE);
-      document.querySelector('.hero-visual').classList.add('has-figure');
+      document.querySelector('.hero-stage').classList.add('has-figure');
       const caption = document.querySelector('#hero-caption');
       if (caption)
-        caption.innerHTML = 'Figura de muestra hecha con IA,<br>en blanco como llega. Arrástrala para girarla.';
+        caption.textContent = 'Figura de muestra hecha con IA, en blanco como llega. Arrástrala para girarla.';
     },
     { once: true }
   );
   heroModelSlot.append(viewer);
 }
 
-// Entrada suave de las secciones de la portada al bajar por la página.
-// Se revisa al desplazarse: aparece todo lo que ya está en pantalla o quedó más arriba,
-// así nada queda oculto si se salta con un enlace del menú. No se activa si se pide reducir el movimiento.
-const revealEnabled = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const revealPending = new Set();
-let revealQueued = false;
-function revealVisible() {
-  revealQueued = false;
-  const limit = window.innerHeight * 0.92;
-  revealPending.forEach((element) => {
-    if (element.getBoundingClientRect().top < limit) {
-      element.classList.add('visible');
-      revealPending.delete(element);
+// Movimiento con el scroll (portada): cada parte recibe su avance de 0 a 1 y el CSS decide qué mover.
+// --p: cuánto ha pasado por la pantalla ([data-scroll]). --pin: avance dentro de una escena fija ([data-pin]).
+// --page: avance de toda la página (la línea bajo la barra). Con "reducir movimiento" el CSS no usa estos valores.
+const flowing = [...document.querySelectorAll('[data-scroll]')];
+const pinned = [...document.querySelectorAll('[data-pin]')];
+if (flowing.length || pinned.length) {
+  const root = document.documentElement;
+  const clamp = (n) => Math.min(1, Math.max(0, n)).toFixed(4);
+  let scenesQueued = false;
+  const updateScenes = () => {
+    scenesQueued = false;
+    const vh = window.innerHeight;
+    for (const part of flowing) {
+      const box = part.getBoundingClientRect();
+      part.style.setProperty('--p', clamp((vh - box.top) / (vh + box.height)));
     }
-  });
-  if (!revealPending.size) window.removeEventListener('scroll', queueReveal);
-}
-function queueReveal() {
-  if (revealQueued) return;
-  revealQueued = true;
-  window.setTimeout(revealVisible, 60);
-}
-function revealOnScroll(elements) {
-  if (!revealEnabled) return;
-  const groups = new Map();
-  elements.forEach((element) => {
-    // Las tarjetas de una misma fila entran una tras otra.
-    const siblings = groups.get(element.parentElement) || 0;
-    groups.set(element.parentElement, siblings + 1);
-    element.style.setProperty('--reveal-delay', Math.min(siblings, 4) * 80 + 'ms');
-    element.classList.add('reveal');
-    revealPending.add(element);
-  });
-  window.addEventListener('scroll', queueReveal, { passive: true });
-  queueReveal();
-}
-if (document.querySelector('.how-section')) {
-  revealOnScroll(
-    document.querySelectorAll(
-      '.how-heading, .how-steps article, #la-foto .section-intro, .tip-grid .offer, #precios .section-intro, .faq-intro, .faq-list details'
-    )
-  );
-  loadCatalog()
-    .then(() => revealOnScroll(document.querySelectorAll('.size-card, .size-compare')))
-    .catch(() => {});
+    for (const part of pinned) {
+      const box = part.getBoundingClientRect();
+      part.style.setProperty('--pin', clamp(-box.top / Math.max(1, box.height - vh)));
+    }
+    root.style.setProperty('--page', clamp(window.scrollY / Math.max(1, root.scrollHeight - vh)));
+  };
+  const queueScenes = () => {
+    if (scenesQueued) return;
+    scenesQueued = true;
+    requestAnimationFrame(updateScenes);
+  };
+  window.addEventListener('scroll', queueScenes, { passive: true });
+  window.addEventListener('resize', queueScenes);
+  updateScenes();
 }
 
 // Botón fijo "Crear mi figura" en celular: se muestra una vez que el botón de la portada quedó atrás

@@ -1,293 +1,158 @@
-// Portada (index.html): un recorrido en tres etapas reales (sus fotos, su figura, su tamaño).
-
+// Portada: la dirección Cinematográfica. Escenas que se mueven con el scroll (js/main.js entrega --p, --pin y --page),
+// la figura iluminada por una luz celeste, la galería en una banda al revés y las tallas a escala.
+// Sin script o con "reducir movimiento", todo queda quieto y visible.
 @use '../mixins' as *;
 
-// --- Inicio: el título a la izquierda; a la derecha, la foto real y la figura 3D que salió de ella ---
-.hero {
-  padding-block: var(--space-2xl);
-  min-height: min(calc(100dvh - var(--nav-height)), 980px);
-  display: grid;
-  align-items: center;
+// --- Encabezado de sección: número y título, como un índice ---
+.section-head { display: grid; grid-template-columns: 4ch minmax(0, 1fr); gap: var(--space-lg); align-items: start; }
+.section-head h2 { max-width: 18ch; }
+.section-num { padding-top: 0.7em; font-size: var(--text-sm); color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.section-head--split { grid-template-columns: 4ch minmax(0, 1fr) auto; align-items: end; }
+.section-head--split .section-num { align-self: start; }
+.section-head--split p { font-size: var(--text-sm); color: var(--color-muted); max-width: 30ch; }
+.fine-print { font-size: var(--text-sm); color: var(--color-muted); max-width: 60ch; }
+
+// --- Portada: la luz sube desde abajo y la figura queda en el escenario ---
+.hero { position: relative; isolation: isolate; }
+.hero-sticky { position: relative; overflow: hidden; }
+.hero-light {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(60% 42% at 64% 100%, var(--color-dusk-ember), transparent 70%),
+    radial-gradient(75% 55% at 64% 96%, var(--color-dusk-glow), transparent 72%),
+    radial-gradient(110% 80% at 64% 120%, var(--color-dusk-blue), transparent 75%);
+  opacity: 0.55;
+  transform-origin: 64% 100%;
 }
 .hero-inner {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: var(--space-3xl);
-  align-items: end;
-}
-// El texto se apoya en la misma base que la foto y la figura.
-.hero-copy {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-lg);
-  padding-bottom: var(--space-xl);
-  h1 { max-width: none; }
-}
-.hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-sm) var(--space-lg);
-  margin-top: var(--space-xs);
-}
-.hero-visual {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--space-lg);
-  align-items: start;
-}
-.hero-pair {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-  figcaption { font-size: var(--text-sm); color: var(--color-muted); }
-}
-.hero-frame {
-  position: relative;
-  overflow: hidden;
-  aspect-ratio: 3 / 5;
-  border-radius: var(--radius-card);
-  outline: var(--rule-hair) solid color-mix(in oklab, var(--color-ink) 8%, transparent);
-  outline-offset: -1px;
-  > img { object-position: 50% 62%; }
-}
-.hero-stage { background: var(--color-stage); color: var(--color-ink); }
-// Imagen fija de la figura: se ve mientras carga el visor, y queda si el visor o el modelo no cargan.
-.hero-poster {
-  position: absolute;
-  inset: var(--space-lg);
-  width: calc(100% - 2 * var(--space-lg));
-  height: calc(100% - 2 * var(--space-lg));
-  object-fit: contain;
-  transition: opacity var(--dur-long) var(--ease-out);
-}
-.hero-visual.has-figure .hero-poster { opacity: 0; }
-.hero-model {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transition: opacity var(--dur-long) var(--ease-out);
-  model-viewer { width: 100%; height: 100%; --poster-color: transparent; }
-  model-viewer:focus-visible, model-viewer:focus-within { outline: 2px solid var(--color-focus); outline-offset: -4px; }
-}
-.hero-visual.has-figure .hero-model { opacity: 1; }
-
-// --- Cómo funciona: una franja con los tres pasos reales, numerados ---
-.how-section {
-  background: var(--color-paper-2);
-  color: var(--color-ink);
-  padding-block: var(--section-gap-s);
-}
-.how-heading {
-  display: grid;
-  grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
-  gap: var(--space-lg) var(--gap-columns);
-  align-items: end;
-  margin-bottom: var(--space-2xl);
-}
-.how-steps {
-  list-style: none;
-  counter-reset: paso;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
   gap: var(--gap-columns);
-  li {
-    counter-increment: paso;
-    padding-top: var(--space-lg);
-    border-top: var(--rule-hair) solid var(--color-edge);
-  }
-  li::before {
-    content: counter(paso);
-    display: block;
-    font-family: var(--font-display);
-    font-weight: var(--display-weight);
-    font-size: var(--text-display-s);
-    line-height: 1;
-    color: var(--color-ink);
-    margin-bottom: var(--space-lg);
-    font-variant-numeric: tabular-nums;
-  }
-  article { display: flex; flex-direction: column; gap: var(--space-sm); }
-  p { color: var(--color-ink-2); max-width: 45ch; }
-}
-
-// --- Qué fotos sirven: el título a la izquierda y los tres consejos en filas ---
-.photos-section { padding-block: var(--section-gap); }
-.photos-inner {
-  display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-  gap: var(--space-2xl) var(--gap-columns);
-  align-items: start;
-}
-.photos-section .section-intro {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-lg);
-  position: sticky;
-  top: calc(var(--nav-height) + var(--space-xl));
-}
-.tip-grid {
-  display: flex;
-  flex-direction: column;
-  .offer {
-    display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 4fr);
-    gap: var(--space-sm) var(--gap-columns);
-    padding-block: var(--space-xl);
-    border-top: var(--rule-hair) solid var(--color-rule);
-    p { color: var(--color-ink-2); }
-  }
-  .offer:first-child { border-top-color: var(--color-edge); padding-top: var(--space-lg); }
-}
-.fine-print { font-size: var(--text-sm); color: var(--color-muted); max-width: 65ch; }
-.tip-grid .fine-print { padding-top: var(--space-lg); border-top: var(--rule-hair) solid var(--color-rule); }
-
-// --- Tamaños y precios: las tallas como lista de precios, junto al diagrama a escala ---
-.price-section {
-  background: var(--color-paper-2);
-  color: var(--color-ink);
-  padding-block: var(--section-gap-s);
-}
-.price-section .section-intro {
-  display: grid;
-  grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
-  gap: var(--space-lg) var(--gap-columns);
   align-items: end;
-  margin-bottom: var(--space-2xl);
+  min-height: min(calc(100svh - var(--nav-height)), 820px);
+  padding-block: var(--space-2xl);
 }
-.price-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: var(--space-2xl) var(--gap-columns);
-  align-items: stretch;
-}
-.size-grid { display: flex; flex-direction: column; border-top: var(--rule-hair) solid var(--color-edge); }
-.size-fallback { padding-block: var(--space-lg); color: var(--color-muted); a { font-weight: 600; } }
-.size-card {
-  display: grid;
-  grid-template-columns: minmax(0, 7rem) minmax(0, 1fr) auto;
-  grid-template-areas: "medida nombre precio" "medida texto pintada";
-  gap: var(--space-2xs) var(--space-lg);
-  align-items: baseline;
-  padding-block: var(--space-lg);
-  border-bottom: var(--rule-hair) solid var(--color-rule);
-  .size-measure {
-    grid-area: medida;
-    font-family: var(--font-display);
-    font-weight: var(--display-weight);
-    font-size: var(--text-2xl);
-    line-height: 1;
-    letter-spacing: var(--tracking-display);
-    white-space: nowrap;
-  }
-  .size-name { grid-area: nombre; font-weight: 600; }
-  p { grid-area: texto; color: var(--color-ink-2); font-size: var(--text-sm); }
-  .size-price { grid-area: precio; justify-self: end; font-weight: 600; font-size: var(--text-lg); font-variant-numeric: tabular-nums; }
-  .size-painted { grid-area: pintada; justify-self: end; font-size: var(--text-sm); color: var(--color-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .size-tag { display: inline-block; margin-left: var(--space-xs); font-size: var(--text-sm); color: var(--color-accent); font-weight: 600; }
-}
-.size-card.featured .size-measure { color: var(--color-accent); }
-.price-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-lg);
-  margin-top: var(--space-2xl);
-}
-.price-cta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-sm) var(--space-lg);
-  > span { font-size: var(--text-sm); color: var(--color-muted); }
-}
+.hero-copy { display: grid; gap: var(--space-lg); align-self: end; padding-bottom: var(--space-xl); }
+.hero h1 { font-size: var(--text-display); max-width: 9ch; }
+.hero .lead { max-width: 30ch; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+.hero-stage { --stage-x: -62%; display: grid; gap: var(--space-sm); justify-items: center; align-self: stretch; align-content: end; }
+.hero-model { position: relative; width: 100%; height: min(58svh, 560px); display: grid; place-items: end center; }
+.hero-poster { height: 100%; width: auto; }
+.hero-model model-viewer { position: absolute; inset: 0; width: 100%; height: 100%; --poster-color: transparent; background: transparent; opacity: 0; }
+.has-figure .hero-poster { visibility: hidden; }
+.has-figure model-viewer { opacity: 1; transition: opacity var(--dur-long) var(--ease-out); }
+.hero-stage figcaption { font-size: var(--text-sm); color: var(--color-ink-2); text-align: center; }
+.hero-after { padding: 0 var(--gutter) var(--space-2xl); font-family: var(--font-display); font-size: var(--text-title); text-align: center; }
 
-// Diagrama a escala: las tallas junto a una taza de café (js/main.js lo dibuja con las medidas del catálogo).
-.size-compare {
-  container-type: inline-size;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: var(--space-lg);
-  background: var(--color-stage);
-  color: var(--color-ink);
+// --- Cómo funciona: tres escenas grandes ---
+.steps { border-top: var(--rule-hair) solid var(--color-rule); }
+.steps-sticky { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2xl); padding-block: var(--space-3xl) var(--space-2xl); }
+.step-track { display: grid; gap: var(--space-lg); list-style: none; padding-inline: var(--gutter); max-width: var(--container); margin-inline: auto; width: 100%; }
+.step-card {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+  min-height: min(58svh, 520px);
+  background: var(--color-paper-2);
+  border: var(--rule-hair) solid var(--color-rule);
   border-radius: var(--radius-card);
-  // Sobre el fondo verde, los textos secundarios usan el tono oscuro para mantener el contraste.
-  --color-muted: var(--color-ink-2);
-  --color-edge: var(--color-ink-2);
-  figcaption { margin-top: var(--space-sm); font-size: var(--text-sm); color: var(--color-muted); }
+  overflow: hidden;
 }
-.compare-stage {
-  --cm: clamp(5.5px, (100cqw - 90px) / 47, 15px);
-  --label: 44px;
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: var(--space-md);
-  padding: var(--space-sm) 0 0 var(--space-xl);
-  min-height: calc(var(--max-cm, 16) * var(--cm) + var(--label) + var(--space-sm));
+.step-media { position: relative; overflow: hidden; background: var(--color-paper-3); }
+.step-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.step-media--stage {
+  background: radial-gradient(70% 60% at 50% 100%, color-mix(in oklab, var(--color-dusk-glow) 45%, transparent), transparent 70%), var(--color-stage);
+  img { object-fit: contain; padding: 10%; }
 }
-.compare-stage::after {
-  content: "";
-  position: absolute;
-  left: var(--space-xl);
-  right: 0;
-  bottom: var(--label);
-  height: 2px;
-  background: var(--color-ink-2);
-}
-.compare-ruler {
-  position: absolute;
-  left: 0;
-  bottom: var(--label);
-  width: var(--space-lg);
-  height: calc(var(--max-cm, 16) * var(--cm));
-  border-right: var(--rule-hair) solid var(--color-edge);
-  background: repeating-linear-gradient(to top, var(--color-edge) 0 1px, transparent 1px var(--cm)) right bottom / 6px 100% no-repeat;
-  span {
-    position: absolute;
-    right: var(--space-sm);
-    bottom: calc(var(--at) * var(--cm) - 7px);
-    font-size: var(--text-xs);
-    line-height: 1;
-    color: var(--color-muted);
-    font-variant-numeric: tabular-nums;
-  }
-}
-.compare-item { display: flex; flex-direction: column; align-items: center; }
-.compare-art { display: block; height: calc(var(--h) * var(--cm)); width: auto; overflow: visible; }
-// La figura real en blanco, recortada a su alto exacto
-.compare-figure { aspect-ratio: 191 / 480; max-width: none; filter: drop-shadow(0 2px 3px var(--color-figure-shadow)); }
-.compare-mug { aspect-ratio: 112 / 100; fill: var(--color-paper-2); stroke: var(--color-paper-2); .mug-shine { stroke: var(--color-stage); } }
-.compare-label {
-  height: var(--label);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  font-size: var(--text-xs);
-  color: var(--color-muted);
-  white-space: nowrap;
-  line-height: 1.3;
-  font-variant-numeric: tabular-nums;
-  strong { font-size: var(--text-sm); font-weight: 600; color: var(--color-ink); }
-}
-.compare-item.featured .compare-label strong { color: var(--color-accent); }
-// Contraste (≥ 4,5:1): sobre el verde claro del escenario, en modo claro, el acento daba 2,6:1 y --color-ink-2 4,3:1.
-// Se usan los tonos más oscuros de la misma familia; en modo oscuro el escenario es oscuro y no hace falta.
-:root:not([data-mode="dark"]) .size-compare {
-  --color-muted: var(--color-ink);
-  .compare-item.featured .compare-label strong { color: var(--color-field); }
-}
-.compare-picker, .size-compare .phone-only { display: none; }
+.step-text { display: grid; align-content: space-between; gap: var(--space-xl); padding: var(--space-xl); }
+.step-num { font-family: var(--font-display); font-size: var(--text-display); line-height: 0.8; color: var(--color-muted); }
+.step-text h3 { font-size: var(--text-title); padding-bottom: var(--space-sm); }
+.step-text p { color: var(--color-ink-2); max-width: 34ch; }
 
-// --- Preguntas frecuentes: el título a la izquierda, las preguntas en filas ---
-.faq-section { padding-block: var(--section-gap); }
+// --- Galería: la banda que va al revés; pares sueltos en cuadrados del mismo tamaño ---
+.gallery { background: var(--color-band-paper); color: var(--color-band-ink); padding-block: var(--space-3xl); overflow: clip; }
+.gallery .section-num, .gallery .section-head--split p { color: var(--color-band-muted); }
+.gallery-sticky { position: relative; isolation: isolate; }
+// De noche la galería es un escenario: misma noche que el sitio y una luz celeste que sube desde abajo, como en la portada.
+:root[data-mode="dark"] {
+  .gallery { border-top: var(--rule-hair) solid var(--color-rule); }
+  // La luz va en una capa de todo el ancho de la pantalla (la escena mide lo que el contenedor) y se desvanece abajo,
+  // así no se ven sus bordes ni un corte al terminar la sección.
+  .gallery-sticky::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 50%;
+    z-index: -1;
+    width: 100vw;
+    translate: -50% 0;
+    pointer-events: none;
+    background:
+      radial-gradient(55% 45% at 50% 92%, color-mix(in oklab, var(--color-dusk-glow) 38%, transparent), transparent 72%),
+      radial-gradient(90% 65% at 50% 105%, var(--color-dusk-blue), transparent 78%);
+    mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  }
+  .pair-images img { box-shadow: 0 30px 60px -24px oklch(5% 0.02 262 / 0.9); }
+}
+.pairs { display: grid; gap: clamp(96px, 14vw, 200px); padding-top: var(--space-3xl); list-style: none; }
+// Alternan: las de número par a la izquierda, las otras a la derecha.
+.pair { --pair-w: min(100%, clamp(320px, 52vw, 680px)); width: var(--pair-w); justify-self: start; display: grid; gap: var(--space-md); }
+.pair:nth-child(even) { justify-self: end; }
+.pair--single { --pair-w: min(100%, clamp(240px, 30vw, 400px)); }
+.pair-images { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); }
+.pair--single .pair-images { grid-template-columns: minmax(0, 1fr); }
+.pair-images figure { display: grid; gap: var(--space-xs); }
+.pair-images img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-card); box-shadow: 0 24px 48px -20px color-mix(in oklab, var(--color-band-ink) 45%, transparent); }
+.pair-figure img {
+  object-fit: contain;
+  padding: 8%;
+  background: radial-gradient(70% 55% at 50% 100%, color-mix(in oklab, var(--color-dusk-glow) 40%, transparent), transparent 72%), var(--color-stage);
+}
+.pair-images figcaption { font-size: var(--text-xs); color: var(--color-band-muted); }
+.pair-cap {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+  padding-top: var(--space-sm);
+  border-top: var(--rule-hair) solid var(--color-band-ink);
+  font-size: var(--text-sm);
+  color: var(--color-band-muted);
+}
+.pair-name { font-family: var(--font-display); font-size: var(--text-title); line-height: 1; color: var(--color-band-ink); }
+
+// --- Qué fotos sirven: título a la izquierda, consejos en lista a la derecha ---
+.photos { padding-block: var(--space-3xl); }
+.photos-inner { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--gap-columns); align-items: start; }
+.tip-list { display: grid; gap: var(--space-xl); }
+.tip { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-lg); padding-top: var(--space-lg); border-top: var(--rule-hair) solid var(--color-rule); }
+.tip p { color: var(--color-ink-2); }
+
+// --- Tallas: la figura dibujada a escala sobre cada precio ---
+.sizes { padding-block: var(--space-3xl); border-top: var(--rule-hair) solid var(--color-rule); }
+.sizes .section-head { padding-bottom: var(--space-xl); }
+.size-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); list-style: none; border-top: var(--rule-hair) solid var(--color-rule); }
+.size-row li { display: grid; grid-template-rows: clamp(150px, 20vw, 260px) auto auto auto; gap: var(--space-xs); padding: var(--space-lg) var(--space-lg) var(--space-lg) 0; border-right: var(--rule-hair) solid var(--color-rule); }
+.size-row li + li { padding-left: var(--space-lg); }
+.size-row li:last-child { border-right: 0; }
+.size-row .size-fallback { display: block; grid-column: 1 / -1; border: 0; color: var(--color-muted); }
+.size-figure { align-self: end; justify-self: start; height: calc(var(--scale, 1) * 100%); width: auto; padding-bottom: var(--space-sm); }
+// De día la figura blanca se perdería sobre el fondo claro: una sombra le da el borde.
+:root:not([data-mode="dark"]) :is(.size-figure, .hero-model) { filter: drop-shadow(0 2px 3px var(--color-figure-shadow)) drop-shadow(0 10px 18px var(--color-figure-shadow)); }
+.size-cm { font-family: var(--font-display); font-size: var(--text-section); line-height: 1; }
+.size-price { font-size: var(--text-lg); font-variant-numeric: tabular-nums; }
+.size-note { font-size: var(--text-sm); color: var(--color-muted); }
+.size--featured .size-note { color: var(--color-accent); }
+.price-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-lg); padding-top: var(--space-xl); }
+.formats { color: var(--color-ink-2); max-width: 52ch; padding-bottom: var(--space-xs); }
+
+// --- Preguntas y contacto ---
+.faq-section { padding-block: var(--space-3xl); border-top: var(--rule-hair) solid var(--color-rule); }
 .faq-inner {
   display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: var(--space-2xl) var(--gap-columns);
   align-items: start;
 }
@@ -308,7 +173,6 @@
   .field-block { align-self: stretch; }
 }
 .faq-list {
-  border-top: var(--rule-hair) solid var(--color-edge);
   details { border-bottom: var(--rule-hair) solid var(--color-rule); }
   summary {
     display: flex;
@@ -317,15 +181,12 @@
     gap: var(--space-lg);
     min-height: 72px;
     padding-block: var(--space-md);
-    font-family: var(--font-display);
-    font-weight: var(--display-weight);
-    font-size: var(--text-title);
-    letter-spacing: -0.01em;
+    font-size: var(--text-lg);
     cursor: pointer;
     list-style: none;
     &::-webkit-details-marker { display: none; }
-    &:hover { color: var(--color-accent); }
-    span { flex-shrink: 0; font-family: var(--font-body); font-size: var(--text-xl); color: var(--color-accent); transition: transform var(--dur-short) var(--ease-out); }
+    &:hover { color: var(--color-ink); }
+    span { flex-shrink: 0; font-size: var(--text-xl); color: var(--color-muted); transition: transform var(--dur-short) var(--ease-out); }
   }
   details[open] summary span { transform: rotate(45deg); }
   details p { padding-bottom: var(--space-lg); color: var(--color-ink-2); max-width: 62ch; }
@@ -347,57 +208,103 @@
   }
 }
 
-// --- Entrada suave al bajar (js/main.js agrega .reveal; sin script, todo queda visible) ---
-.js .reveal { opacity: 0; transform: translateY(16px); transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out); transition-delay: var(--reveal-delay, 0ms); }
-.js .reveal.visible { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) { .js .reveal { opacity: 1; transform: none; } }
+
+// --- Cierre: la misma luz, más baja ---
+.closing { position: relative; isolation: isolate; overflow: hidden; padding-block: var(--space-3xl); border-top: var(--rule-hair) solid var(--color-rule); }
+.closing-light {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(55% 70% at 50% 120%, var(--color-dusk-glow), transparent 70%), radial-gradient(80% 90% at 50% 130%, var(--color-dusk-blue), transparent 75%);
+  opacity: 0.45;
+}
+.closing-inner { display: grid; justify-items: center; gap: var(--space-xl); text-align: center; }
+.closing h2 { font-size: var(--text-display); max-width: 12ch; }
 
 // --- Pantallas medianas y chicas ---
 @include tablet {
-  .hero { min-height: 0; padding-block: var(--space-xl) var(--space-2xl); }
-  .hero-inner { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); }
-  .how-heading, .price-section .section-intro { grid-template-columns: minmax(0, 1fr); }
-  .how-steps { grid-template-columns: minmax(0, 1fr); }
-  .photos-inner, .faq-inner, .price-layout { grid-template-columns: minmax(0, 1fr); }
-  .photos-section .section-intro { position: static; }
+  .hero-inner { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-block: var(--space-xl); }
+  .hero-stage { --stage-x: 0%; }
+  .hero-model { height: 46svh; }
+  .hero-copy { padding-bottom: 0; }
+  .section-head, .section-head--split { grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); }
+  .section-num { padding-top: 0; }
+  .step-card { grid-template-columns: minmax(0, 1fr); grid-template-rows: 260px auto; }
+  .photos-inner, .faq-inner, .tip { grid-template-columns: minmax(0, 1fr); }
+  .size-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .size-row li { border-right: 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
+  .size-row li + li { padding-left: 0; }
+  .size-row li:nth-child(even) { padding-left: var(--space-lg); border-left: var(--rule-hair) solid var(--color-rule); }
+  .pair { --pair-w: 100%; }
+  .pair--single { --pair-w: min(100%, 360px); }
 }
 @include phone {
-  .tip-grid .offer { grid-template-columns: minmax(0, 1fr); }
-  .size-card {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "medida precio" "nombre nombre" "texto texto" "pintada pintada";
-    row-gap: var(--space-xs);
-    .size-measure { font-size: var(--text-xl); }
-    .size-painted { justify-self: start; }
-  }
-  .size-compare { padding: var(--space-md) var(--space-sm); }
-  .size-compare .desktop-only { display: none; }
-  .size-compare .phone-only { display: inline; }
-  .compare-picker {
-    display: flex;
-    gap: var(--space-2xs);
-    padding: var(--space-2xs);
-    margin: 0 auto var(--space-xs);
-    width: max-content;
-    border-radius: var(--radius-pill);
-    background: var(--color-paper-2);
-    border: var(--rule-hair) solid var(--color-rule);
-    button {
-      min-width: 52px;
-      min-height: 40px;
-      border: 0;
-      border-radius: var(--radius-pill);
-      background: transparent;
-      color: var(--color-ink-2);
-      font-weight: 600;
-      font-size: var(--text-sm);
-      &:hover { color: var(--color-ink); }
-      &:active { transform: translateY(1px); }
-      &[aria-pressed="true"] { background: var(--color-accent); color: var(--color-accent-ink); }
-    }
-  }
-  .compare-stage { --cm: clamp(6px, (100cqw - 76px) / 22.5, 15px); gap: var(--space-xl); }
-  .compare-item:not(.reference):not(.selected) { display: none; }
-  .faq-list summary { font-size: var(--text-lg); }
+  .faq-list summary { font-size: var(--text-md); }
   .footer { padding-bottom: calc(var(--space-3xl) + var(--space-xl)); }
+}
+
+// --- Movimiento con el scroll: solo si no se pidió reducir movimiento ---
+@media (prefers-reduced-motion: no-preference) {
+  // Lo que entra a la pantalla sube y aparece (sin script, --p falta y queda visible).
+  .reveal { opacity: min(1, calc(var(--p, 1) * 4)); translate: 0 calc((1 - min(1, var(--p, 1) * 4)) * 48px); }
+
+  // Portada fija: el texto sube y se apaga, la figura avanza al centro y crece, la luz sube y entra la frase.
+  .js .hero { height: 200svh; }
+  .js .hero-sticky { position: sticky; top: 0; height: 100svh; display: grid; align-content: end; }
+  .hero-copy { translate: 0 calc(var(--pin, 0) * -22svh); opacity: calc(1 - var(--pin, 0) * 2); }
+  .hero-stage { translate: calc(var(--pin, 0) * var(--stage-x)) 0; scale: calc(1 + var(--pin, 0) * 0.22); transform-origin: 50% 100%; }
+  .hero-stage figcaption { opacity: calc(1 - var(--pin, 0) * 3); }
+  .hero-light { opacity: calc(0.55 + var(--pin, 0) * 0.4); scale: calc(1 + var(--pin, 0) * 0.35); }
+  .js .hero-after {
+    position: absolute;
+    inset: auto 0 14svh;
+    padding: 0 var(--gutter);
+    font-size: var(--text-section);
+    opacity: calc((var(--pin, 0) - 0.5) * 3);
+    translate: 0 calc((1 - var(--pin, 0)) * 60px);
+    pointer-events: none;
+  }
+
+  // Galería: la sección queda fija y las piezas se funden una tras otra, como la portada. Cada una ocupa su tramo
+  // del avance (--pin × --n − --i va de 0 a 1 en su turno): entra subiendo, se queda y sale hacia arriba.
+  // La primera ya está al llegar y la última se queda al final.
+  .js .gallery { height: calc(var(--n, 4) * 90svh + 100svh); padding-block: 0; }
+  .js .gallery-sticky {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: var(--space-lg);
+    padding-block: calc(var(--nav-height) + var(--space-xl)) var(--space-xl);
+  }
+  .js .pairs { padding-top: 0; align-items: center; }
+  // En celular, el botón fijo de abajo taparía el pie de cada pieza.
+  @include phone { .js .gallery-sticky { padding-bottom: calc(var(--space-3xl) + var(--space-sm)); } }
+  .js .pair {
+    --t: calc(var(--pin, 0) * var(--n, 4) - var(--i, 0));
+    grid-area: 1 / 1;
+    opacity: clamp(0, min((var(--t) + 0.15) / 0.3 + var(--keep-in, 0), (1.15 - var(--t)) / 0.3 + var(--keep-out, 0)), 1);
+    translate: 0 calc((0.5 - clamp(-0.2, var(--t), 1.2)) * 90px);
+  }
+  .js .pair:first-child { --keep-in: 9; }
+  .js .pair:last-child { --keep-out: 9; }
+
+  // Cierre: la luz sube mientras se llega.
+  .closing-light { translate: 0 calc((1 - var(--p, 1)) * 30%); }
+
+  // Cómo funciona, en pantallas anchas: la sección queda fija y las tres escenas pasan de lado.
+  @media (min-width: 60.0625rem) {
+    .js .steps { height: 320svh; }
+    .js .steps-sticky { position: sticky; top: 0; height: 100svh; align-content: center; padding-block: var(--nav-height) 0; overflow: hidden; }
+    .js .step-track {
+      display: flex;
+      width: max-content;
+      max-width: none;
+      margin: 0;
+      padding-inline: max(var(--gutter), (100vw - var(--container)) / 2 + var(--gutter));
+      translate: calc(var(--pin, 0) * (100vw - 100%)) 0;
+    }
+    .js .step-card { width: min(76vw, 900px); }
+  }
 }

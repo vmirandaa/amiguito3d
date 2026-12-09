@@ -7,11 +7,14 @@
   try {
     saved = localStorage.getItem('forma-theme');
   } catch (e) {
-    /* almacenamiento bloqueado: se sigue la preferencia del sistema */
+    /* almacenamiento bloqueado: queda el modo oscuro */
   }
-  if (saved === 'dark' || (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-    document.documentElement.dataset.mode = 'dark';
+  // El sitio abre en oscuro (la noche de la dirección Cinematográfica); el modo claro solo si la persona lo eligió.
+  // <meta name="theme-color"> ya trae el color oscuro en cada página.
+  if (saved === 'light') {
     var meta = document.querySelector('meta[name=theme-color]');
-    if (meta) meta.content = '#171b18';
+    if (meta) meta.content = '#f4f6fa';
+  } else {
+    document.documentElement.dataset.mode = 'dark';
   }
 })();

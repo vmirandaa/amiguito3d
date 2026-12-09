@@ -19,8 +19,9 @@
 
 @use 'fonts';
 @use 'tokens';
-// Paleta de colores: cambia esta línea por 'paleta-verde' para volver a la original.
-@use 'paleta-azul';
+// Paleta de colores: 'paleta-noche' (dirección Cinematográfica, abre en oscuro). Las anteriores siguen disponibles:
+// 'paleta-azul' (azul de prueba) y 'paleta-verde' (la original); al volver a ellas, revisa también js/theme-boot.js.
+@use 'paleta-noche';
 @use 'base';
 @use 'components';
 @use 'forms';

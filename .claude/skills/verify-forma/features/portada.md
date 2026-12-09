@@ -1,19 +1,18 @@
 # Portada
 
-The home page (`index.html`) presents the service: a turning sample figure, how it works, the photo tips, sizes and prices read from `data/catalog.json` with a to-scale comparison, a light/dark theme toggle and links to the creator.
+The home page (`index.html`) follows the Cinematográfica direction: a pinned hero with the turning sample figure under a blue light, a pinned "how it works" track, a gallery band, photo tips, sizes drawn to scale with prices from `data/catalog.json`, FAQ with the contact form and a closing call. Scenes move with the scroll (`js/main.js` sets `--p`, `--pin`, `--page`); with reduced motion everything stays still. The site opens in dark mode; the toggle offers light.
 
 ## Sub-features
 
 - `home-hero` shows the sample figure from `assets/models/sample-figure.glb` in `#hero-model` (falls back to the illustration without it).
-- `home-sizes` renders one card per size in `#size-grid` (S, M, L, XL) with prices from the catalog.
-- `home-compare` draws sizes to scale next to a mug in `#size-compare`.
-- `home-theme` switches theme with `#theme-toggle` (label `Modo oscuro` / `Modo claro`).
+- `home-sizes` renders one `<li>` per size in `#size-row` (8, 10, 12, 15 cm) with prices from the catalog, each with the sample figure scaled by `--scale`; `#size-formats` lists the extra formats.
+- `home-theme` switches theme with `#theme-toggle` (label `Modo claro` in the default dark mode, `Modo oscuro` in light).
 - `home-cta` links `Crear mi figura` to `crear.html`.
 - `home-404` an unknown page shows `404.html`.
 
 ## How to get to it (user POV)
 
-- Open `http://127.0.0.1:4180/`. Anchors `#como-funciona`, `#la-foto`, `#precios` from the nav.
+- Open `http://127.0.0.1:4180/`. Anchors `#como-funciona`, `#galeria`, `#precios`, `#contacto` from the numbered nav (`#la-foto` still exists).
 
 ## Driving it with the built-in browser
 
@@ -21,7 +20,7 @@ Preconditions:
 
 - Doctor is all `ok`.
 
-- **Sizes.** `navigate` to `/`, then `/#precios`. `#size-grid` text contains `8 cm`, `10 cm`, `12 cm`, `15 cm` and `$17.990`.
+- **Sizes.** `navigate` to `/`, then `/#precios`. `#size-row` text contains `8 cm`, `10 cm`, `12 cm`, `15 cm` and `$17.990`.
 - **Theme.** Click `#theme-toggle` (`find` "Modo"). `#theme-label` switches between `Modo oscuro` and `Modo claro`, `localStorage['forma-theme']` changes; reload and it stays.
 - **CTA.** Click `Crear mi figura`. The URL becomes `/crear.html`.
 - **404.** `navigate` to `/no-existe`. The page is `404.html`; `curl -s -o /dev/null -w '%{http_code}' -H 'accept: text/html' http://127.0.0.1:4180/no-existe` prints `404`.

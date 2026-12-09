@@ -17,7 +17,7 @@ const WAIT_STEPS = {
   viewer: 'Abriendo la figura en 3D…'
 };
 const WAIT_TIPS = [
-  'La medida de cada talla es el lado más largo de la figura. En la portada puedes compararlas con una taza.',
+  'La medida de cada talla es el lado más largo de la figura. En la portada las ves a escala, una junto a otra.',
   'La figura llega en blanco, lista para pintar o para dejarla así. Si prefieres, al reservar puedes pedirla pintada por el taller.',
   'Reservar no te cobra nada todavía: te escribimos para confirmar el pago y el envío.',
   'Con el código de tu reserva y tu correo puedes ver en qué etapa va en «Mi pedido».',

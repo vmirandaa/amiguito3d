@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f4ee">
+  <meta name="theme-color" content="#050912">
   <meta name="description" content="Convierte las fotos de tu perro o gato en una figura 3D. Mira la vista previa gratis, elige el tamaño y recíbela impresa.">
   <title>FORMA, la figura 3D de tu mascota desde su foto</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -31,85 +31,124 @@
       <a class="wordmark" href="#inicio" aria-label="FORMA, inicio"><span class="brand-symbol" aria-hidden="true">F</span>FORMA<span class="wordmark-dot">.</span></a>
       <button class="menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menú</button>
       <nav class="nav" aria-label="Principal">
-        <a href="#como-funciona">Cómo funciona</a>
-        <a href="#la-foto">Qué fotos sirven</a>
-        <a href="#precios">Tamaños y precios</a>
+        <a href="#como-funciona"><span class="nav-num">01</span>Cómo funciona</a>
+        <a href="#galeria"><span class="nav-num">02</span>Galería</a>
+        <a href="#precios"><span class="nav-num">03</span>Tallas</a>
+        <a href="#contacto"><span class="nav-num">04</span>Preguntas</a>
         <a href="ingresar.html">Mi pedido</a>
         <button class="theme-toggle" id="theme-toggle" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/></svg><span id="theme-label">Modo oscuro</span></button>
         <a href="crear.html" class="nav-cta">Crear mi figura</a>
       </nav>
     </div>
+    <span class="nav-progress" aria-hidden="true"></span>
   </header>
 
   <main>
-    <section class="hero" id="inicio">
-      <div class="container hero-inner">
-        <div class="hero-copy">
-          <h1>Su foto.<br>Su figura<br>en 3D.</h1>
-          <p class="lead">Sube sus fotos y mira gratis su figura antes de pagar.</p>
-          <div class="hero-actions"><a class="button button-dark" href="crear.html">Crear mi figura</a><a class="quiet-link" href="#como-funciona">Así funciona</a></div>
-        </div>
-        <div class="hero-visual" role="group" aria-label="La foto de un corgi y la figura 3D que se generó desde ella">
-          <figure class="hero-pair">
-            <div class="hero-frame" data-slot="hero-photo" data-alt="Foto de una mascota de cuerpo completo">
-              <img src="assets/images/corgi-photo.webp" width="1280" height="1917" alt="Un corgi de pie sobre las patas traseras, con la lengua afuera" fetchpriority="high">
-            </div>
-            <figcaption>Su foto</figcaption>
-          </figure>
-          <figure class="hero-pair">
-            <div class="hero-frame hero-stage"><img class="hero-poster" src="assets/images/sample-figure.webp" width="900" height="1200" alt="La figura de muestra en blanco, hecha desde la foto del corgi"><div class="hero-model" id="hero-model"></div></div>
-            <figcaption id="hero-caption">Su figura en 3D, hecha desde esa foto.</figcaption>
+    <!-- Portada en escena: al bajar, el texto se va, la figura pasa al centro y la luz sube (js/main.js mueve --pin) -->
+    <section class="hero" id="inicio" aria-labelledby="hero-title" data-pin>
+      <div class="hero-sticky">
+        <div class="hero-light" aria-hidden="true"></div>
+        <div class="container hero-inner">
+          <div class="hero-copy">
+            <h1 id="hero-title">Su mascota, hecha escultura.</h1>
+            <p class="lead">Sube sus fotos y mira gratis su figura en 3D antes de pagar.</p>
+            <div class="hero-actions"><a class="button button-dark" href="crear.html">Crear mi figura</a><a class="button button-light" href="#galeria">Ver la galería</a></div>
+          </div>
+          <figure class="hero-stage">
+            <div class="hero-model" id="hero-model"><img class="hero-poster" src="assets/images/sample-figure.webp" width="900" height="1200" alt="La figura de muestra en blanco, hecha desde la foto de un corgi" fetchpriority="high"></div>
+            <figcaption id="hero-caption">Figura de muestra hecha con IA, en blanco como llega.</figcaption>
           </figure>
         </div>
+        <p class="hero-after" aria-hidden="true">Cada figura parte de una foto real.</p>
       </div>
     </section>
 
-    <section class="how-section" id="como-funciona">
-      <div class="container">
-        <div class="how-heading">
-          <h2>Primero la ves.<br>Después decides.</h2>
-          <p class="lead">No pagas por adelantado: generamos la vista previa en 3D y solo si te convence haces el pedido.</p>
+    <!-- Cómo funciona: tres escenas que pasan de lado mientras se baja (en pantallas anchas) -->
+    <section class="steps" id="como-funciona" aria-labelledby="como-title" data-pin>
+      <div class="steps-sticky">
+        <div class="container section-head">
+          <span class="section-num">01</span>
+          <h2 id="como-title">Primero la ves. Después decides.</h2>
         </div>
-        <ol class="how-steps">
-          <li><article><h3>Sube sus fotos</h3><p>Dos o tres fotos desde distintos ángulos: de frente, de costado y una donde se vea la cola. Cuéntanos su nombre y si es perro o gato.</p></article></li>
-          <li><article><h3>Revisa la vista previa</h3><p>En unos minutos puedes girar su figura en 3D y revisarla por todos lados. Si no te convence, prueba con otras fotos.</p></article></li>
-          <li><article><h3>Elige el tamaño y pídela</h3><p>Escoge la talla, déjanos tus datos y te escribimos para confirmar el pago y el envío.</p></article></li>
+        <ol class="step-track">
+          <li class="step-card">
+            <div class="step-media"><img src="assets/images/corgi-photo.webp" width="1280" height="1917" alt="Foto de un corgi de pie en el pasto" loading="lazy"></div>
+            <div class="step-text"><span class="step-num">01</span><div><h3>Sube sus fotos</h3><p>Dos o tres fotos desde distintos ángulos: de frente, de costado y una donde se vea la cola.</p></div></div>
+          </li>
+          <li class="step-card">
+            <div class="step-media step-media--stage"><img src="assets/images/figure-silhouette.webp" width="191" height="480" alt="La figura del corgi en 3D, todavía sin pintar" loading="lazy"></div>
+            <div class="step-text"><span class="step-num">02</span><div><h3>Revisa la vista previa</h3><p>En unos minutos la giras en 3D y la revisas por todos lados. Gratis: si no te convence, pruebas con otras fotos.</p></div></div>
+          </li>
+          <li class="step-card">
+            <div class="step-media"><img src="assets/images/anfora-huella-chimenea.webp" width="899" height="1200" alt="Un ánfora con una huella, sobre la repisa de una chimenea" loading="lazy"></div>
+            <div class="step-text"><span class="step-num">03</span><div><h3>Elige el tamaño y pídela</h3><p>Escoge la talla y te escribimos para confirmar el pago y el envío. Llega en blanco, o pintada si la pides así.</p></div></div>
+          </li>
         </ol>
       </div>
     </section>
 
-    <section class="section photos-section" id="la-foto">
-      <div class="container photos-inner">
-        <div class="section-intro">
-          <h2>Las fotos que mejor funcionan.</h2>
-          <p class="lead">La figura sale de lo que se ve en las fotos. Lo que no aparece en ninguna, hay que inventarlo.</p>
+    <!-- Galería en la banda clara: la foto real junto a su figura, y piezas del taller sueltas. Al bajar, la sección
+         queda fija y las piezas se van fundiendo una tras otra, alternando izquierda y derecha (--pin, --i, --n).
+         FOTOS PROVISORIAS: cuando haya fotos de estudio de figuras impresas, reemplázalas aquí (con su foto de origen si se tiene). -->
+    <section class="gallery" id="galeria" aria-labelledby="galeria-title" data-pin style="--n: 4">
+      <div class="container gallery-sticky">
+        <div class="section-head section-head--split">
+          <span class="section-num">02</span>
+          <h2 id="galeria-title">Galería</h2>
+          <p>Su foto y su figura al mismo tamaño, y piezas hechas en el taller.</p>
         </div>
-        <div class="tip-grid">
-          <article class="offer"><h3>Dos o tres ángulos</h3><p>De frente, de costado y una donde se vea la cola. Así el modelo no tiene que adivinar su espalda.</p></article>
-          <article class="offer"><h3>Cuerpo completo y buena luz</h3><p>Que ocupe casi todo el cuadro, con luz de día y sin filtros. En mascotas de pelo oscuro esto marca la diferencia.</p></article>
-          <article class="offer"><h3>A su altura y con la boca cerrada</h3><p>Tomadas a la altura de sus ojos, sin correas ni manos que la tapen. La lengua afuera queda delgada y se quiebra al imprimir.</p></article>
+        <ul class="pairs">
+          <li class="pair" style="--i: 0">
+            <div class="pair-images">
+              <figure><img src="assets/images/corgi-photo.webp" width="1280" height="1917" alt="La foto de un corgi de pie" loading="lazy" style="object-position: 50% 35%"><figcaption>Su foto</figcaption></figure>
+              <figure class="pair-figure"><img src="assets/images/sample-figure.webp" width="900" height="1200" alt="La figura 3D hecha desde esa foto, en blanco" loading="lazy"><figcaption>Su figura</figcaption></figure>
+            </div>
+            <p class="pair-cap"><span class="pair-name">Desde su foto</span><span>Figura de muestra hecha con IA, en blanco</span></p>
+          </li>
+          <li class="pair pair--single" style="--i: 1">
+            <figure class="pair-images"><img src="assets/images/figura-bulldog-madera.webp" width="1024" height="1024" alt="Figura de un bulldog pintada color madera" loading="lazy"></figure>
+            <p class="pair-cap"><span class="pair-name">Pintada</span><span>Figura con acabado color madera</span></p>
+          </li>
+          <li class="pair pair--single" style="--i: 2">
+            <figure class="pair-images"><img src="assets/images/anfora-gato-falco.webp" width="1200" height="896" alt="Ánfora con la figura de un gato y su nombre" loading="lazy"></figure>
+            <p class="pair-cap"><span class="pair-name">Ánfora</span><span>Con un espacio para sus cenizas y su nombre</span></p>
+          </li>
+          <li class="pair pair--single" style="--i: 3">
+            <figure class="pair-images"><img src="assets/images/figura-gato-negro.webp" width="963" height="1200" alt="Figura de un gato pintada en negro" loading="lazy"></figure>
+            <p class="pair-cap"><span class="pair-name">Pintada</span><span>Figura de un gato, en negro</span></p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Qué fotos sirven -->
+    <section class="photos" id="la-foto" aria-labelledby="fotos-title">
+      <div class="container photos-inner">
+        <div class="section-head reveal" data-scroll><span class="section-num">03</span><h2 id="fotos-title">Las fotos que mejor funcionan.</h2></div>
+        <div class="tip-list">
+          <p class="lead reveal" data-scroll>La figura sale de lo que se ve en las fotos. Lo que no aparece en ninguna, hay que inventarlo.</p>
+          <article class="tip reveal" data-scroll><h3>Dos o tres ángulos</h3><p>De frente, de costado y una donde se vea la cola. Así el modelo no tiene que adivinar su espalda.</p></article>
+          <article class="tip reveal" data-scroll><h3>Cuerpo completo y buena luz</h3><p>Que ocupe casi todo el cuadro, con luz de día y sin filtros. En mascotas de pelo oscuro esto marca la diferencia.</p></article>
+          <article class="tip reveal" data-scroll><h3>A su altura y con la boca cerrada</h3><p>Tomadas a la altura de sus ojos, sin correas ni manos que la tapen. La lengua afuera queda delgada y se quiebra al imprimir.</p></article>
           <p class="fine-print">Los detalles muy finos, como pelos sueltos o bigotes, se simplifican para que la figura se pueda imprimir.</p>
         </div>
       </div>
     </section>
 
-    <!-- CASOS REALES: cuando tengas fotos de figuras impresas, agrega aquí una galería "su foto, su figura". -->
-
-    <section class="price-section section" id="precios">
+    <!-- Tallas: la misma figura a escala sobre cada precio (js/main.js la arma desde data/catalog.json) -->
+    <section class="sizes" id="precios" aria-labelledby="tallas-title">
       <div class="container">
-        <div class="section-intro">
-          <h2>Elige cuánto espacio ocupa.</h2>
-          <p class="lead">La medida corresponde al lado más largo de la figura. Todos los tamaños incluyen el modelado desde su foto y la vista previa.</p>
+        <div class="section-head section-head--split reveal" data-scroll>
+          <span class="section-num">04</span>
+          <h2 id="tallas-title">Cuatro tallas.</h2>
+          <p>La medida es el lado más largo de la figura. Todas incluyen el modelado desde su foto y la vista previa.</p>
         </div>
-        <div class="price-layout">
-          <div class="size-grid" id="size-grid" aria-live="polite"><p class="size-fallback">Cargando tamaños…</p></div>
-          <figure class="size-compare" id="size-compare" hidden>
-            <div class="compare-stage" id="compare-stage"></div>
-            <figcaption><span class="desktop-only">Las cuatro tallas a escala, junto a una taza de café común (unos 9 cm de alto).</span><span class="phone-only">Elige una talla para verla a escala junto a una taza de café común (unos 9 cm de alto).</span></figcaption>
-          </figure>
-        </div>
+        <ul class="size-row" id="size-row" aria-live="polite"><li class="size-fallback">Cargando tamaños…</li></ul>
         <div class="price-foot">
-          <p class="fine-print" id="shipping-note"></p>
+          <div>
+            <p class="formats" id="size-formats"></p>
+            <p class="fine-print" id="shipping-note"></p>
+          </div>
           <div class="price-cta"><a class="button button-dark" href="crear.html">Ver mi figura antes de pagar</a></div>
         </div>
       </div>
@@ -118,7 +157,7 @@
     <section class="faq-section" id="contacto">
       <div class="container faq-inner">
         <div class="faq-intro">
-          <h2>Preguntas frecuentes.</h2>
+          <div class="section-head"><span class="section-num">05</span><h2>¿Preguntas?</h2></div>
           <p>¿Tienes un caso especial, como dos mascotas juntas o una foto antigua? Escríbenos.</p>
           <form class="contact-form" id="contact-form" novalidate>
             <div class="field-block">
@@ -152,6 +191,15 @@
           <details name="preguntas"><summary>¿Puedo regalarla?<span aria-hidden="true">+</span></summary><p>Sí. Al reservar marca "Es un regalo" y cuéntanos para quién es y la dedicatoria. No cambia el precio, y la dirección de entrega la coordinamos por correo.</p></details>
           <details name="preguntas"><summary>¿Qué pasa con mis fotos?<span aria-hidden="true">+</span></summary><p>Se envían a un servicio externo de modelado 3D para crear la vista previa. Si no reservas, las borramos a las 24 horas. Si reservas, las guardamos mientras fabricamos tu figura y las borramos 30 días después de cancelar o 90 días después de enviarla; el modelo 3D y los datos de la reserva se conservan. El detalle está en la <a href="privacidad.html">política de privacidad</a>.</p></details>
         </div>
+      </div>
+    </section>
+
+    <!-- Cierre: la misma luz, más baja -->
+    <section class="closing" aria-labelledby="cierre-title" data-scroll>
+      <div class="closing-light" aria-hidden="true"></div>
+      <div class="container closing-inner">
+        <h2 id="cierre-title">Empieza con una foto.</h2>
+        <a class="button button-dark" href="crear.html">Crear mi figura</a>
       </div>
     </section>
   </main>
