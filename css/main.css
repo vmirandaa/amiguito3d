@@ -1458,7 +1458,29 @@ legend {
   color: var(--color-ink-2);
   max-width: 62ch;
 }
+.faq-list details[open] p {
+  animation: faq-open var(--dur-long) var(--ease-out);
+}
 
+@keyframes faq-open {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@supports (interpolate-size: allow-keywords) {
+  .faq-list {
+    interpolate-size: allow-keywords;
+  }
+  .faq-list details::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition: block-size var(--dur-long) var(--ease-out), content-visibility var(--dur-long) allow-discrete;
+  }
+  .faq-list details[open]::details-content {
+    block-size: auto;
+  }
+}
 .js .reveal {
   opacity: 0;
   transform: translateY(16px);

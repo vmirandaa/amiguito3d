@@ -329,6 +329,22 @@
   }
   details[open] summary span { transform: rotate(45deg); }
   details p { padding-bottom: var(--space-lg); color: var(--color-ink-2); max-width: 62ch; }
+  // Al abrir, la respuesta entra deslizándose en vez de aparecer de golpe.
+  details[open] p { animation: faq-open var(--dur-long) var(--ease-out); }
+}
+@keyframes faq-open { from { opacity: 0; transform: translateY(-8px); } }
+// Donde el navegador sabe animar la altura (Chrome y Edge recientes), la pregunta además se despliega y se recoge
+// con suavidad. En el resto se abre como antes, solo con el texto entrando suave.
+@supports (interpolate-size: allow-keywords) {
+  .faq-list {
+    interpolate-size: allow-keywords;
+    details::details-content {
+      block-size: 0;
+      overflow: clip;
+      transition: block-size var(--dur-long) var(--ease-out), content-visibility var(--dur-long) allow-discrete;
+    }
+    details[open]::details-content { block-size: auto; }
+  }
 }
 
 // --- Entrada suave al bajar (js/main.js agrega .reveal; sin script, todo queda visible) ---
