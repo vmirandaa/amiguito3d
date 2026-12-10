@@ -227,6 +227,17 @@
   .sticky-cta.visible { opacity: 1; pointer-events: auto; transform: none; }
 }
 
+// --- Navegación compacta en notebooks chicos: el menú entero en una línea ---
+// El botón de modo queda solo con su ícono; su texto sigue ahí para lectores de pantalla.
+@include nav-compact {
+  .header-inner { gap: var(--space-md); }
+  .nav { gap: var(--space-md); }
+  .nav-num { margin-right: 0.15em; }
+  .theme-toggle { padding-inline: var(--space-xs); }
+  #theme-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .nav-cta { padding-inline: var(--space-sm); }
+}
+
 // --- Navegación: menú desplegable cuando no cabe en una línea ---
 @include nav-collapse {
   .menu-toggle { display: inline-flex; }

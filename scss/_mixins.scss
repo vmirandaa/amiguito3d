@@ -25,11 +25,18 @@ $tablet-max: 60rem;
   }
 }
 
-// Hasta aquí el menú completo (logo, 5 secciones, Mi pedido, modo y botón) no cabe en una línea y se pliega.
-$nav-max: 75rem;
+// El menú completo (logo, 5 secciones, Mi pedido, modo y botón) se ve hasta tablet; más chico se pliega en "Menú".
+// Entre tablet y $nav-roomy va compacto (menos aire, el botón de modo solo con su ícono) para que entre en una línea.
+$nav-max: 60rem;
+$nav-roomy: 75rem;
 
 @mixin nav-collapse {
   @media (max-width: $nav-max) {
+    @content;
+  }
+}
+@mixin nav-compact {
+  @media (min-width: $nav-max + 0.0625rem) and (max-width: $nav-roomy) {
     @content;
   }
 }

@@ -663,7 +663,32 @@ figure {
     transform: none;
   }
 }
-@media (max-width: 75rem) {
+@media (min-width: 60.0625rem) and (max-width: 75rem) {
+  .header-inner {
+    gap: var(--space-md);
+  }
+  .nav {
+    gap: var(--space-md);
+  }
+  .nav-num {
+    margin-right: 0.15em;
+  }
+  .theme-toggle {
+    padding-inline: var(--space-xs);
+  }
+  #theme-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .nav-cta {
+    padding-inline: var(--space-sm);
+  }
+}
+@media (max-width: 60rem) {
   .menu-toggle {
     display: inline-flex;
   }
