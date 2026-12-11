@@ -236,7 +236,7 @@ function renderOrders(orders, states) {
           (order.petName || 'Sin nombre') + ', ' + (SPECIES_LABELS[order.species] || order.species || '').toLowerCase()
         )
       ),
-      field('Cliente', order.name, el('br'), mail)
+      order.dataDeletedAt ? field('Cliente', 'Datos borrados') : field('Cliente', order.name, el('br'), mail)
     );
 
     const select = el(
@@ -329,7 +329,15 @@ function renderOrders(orders, states) {
         order.giftTo ? 'Para ' + order.giftTo : 'Sin destinatario indicado',
         order.giftMessage && el('small', 'Dedicatoria: ' + order.giftMessage)
       );
-    if (order.photosDeletedAt)
+    if (order.dataDeletedAt)
+      notesField(
+        'Datos del cliente',
+        'Se borraron el ' +
+          shortDate(order.dataDeletedAt) +
+          ', un año después de ' +
+          (order.status === 'enviada' ? 'enviarla.' : 'cancelarla.')
+      );
+    else if (order.photosDeletedAt)
       notesField(
         'Fotos del cliente',
         'Sin fotos: se borraron el ' + shortDate(order.photosDeletedAt) + ' por antigüedad.'

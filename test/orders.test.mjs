@@ -20,7 +20,8 @@ const {
   saveOrderState,
   saveOrderDetails,
   notifyStatusChange,
-  purgeOldPhotos
+  purgeOldPhotos,
+  purgeOldOrderData
 } = await import('../lib/orders.mjs');
 const { tasks } = await import('../lib/previews.mjs');
 after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -261,6 +262,48 @@ test('las fotos de reservas canceladas o enviadas se borran pasado el plazo; el 
   assert.equal(listed.name, 'Ana');
   // Una segunda pasada no vuelve a borrar ni a anotar nada.
   assert.deepEqual(await purgeOldPhotos(), []);
+});
+
+test('un año después de enviada o cancelada se borran el modelo y los datos personales; el resto de la reserva queda', async () => {
+  const daysAgo = (days) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+  const codes = {};
+  for (const [id, status, age] of [
+    ['vieja', 'enviada', 366],
+    ['cancelada', 'cancelada', 400],
+    ['reciente', 'enviada', 364],
+    ['pagada', 'pagada', 500]
+  ]) {
+    codes[id] = await newOrder('anual-' + id);
+    await saveOrderState(codes[id], status);
+    await saveOrderDetails(codes[id], { notes: 'nota del taller', shipping: { carrier: 'X', number: '1' } });
+    const states = readStates();
+    states[codes[id]].updatedAt = daysAgo(age);
+    fs.writeFileSync(statesFile(), JSON.stringify(states));
+  }
+  // Una reserva nueva que llega mientras se reescribe pedidos.jsonl no se pierde.
+  const [purged, arriving] = await Promise.all([purgeOldOrderData(), newOrder('anual-llega')]);
+  assert.deepEqual(purged.map((item) => item.code).sort(), [codes.vieja, codes.cancelada].sort());
+  assert.ok(await findOrder(arriving));
+  const gone = await findOrder(codes.vieja);
+  for (const field of ['name', 'email', 'petName', 'notes']) assert.equal(gone[field], '', field);
+  assert.equal(gone.hasModel, false);
+  assert.deepEqual(gone.photos, []);
+  assert.equal(gone.price > 0 && gone.size !== '', true, 'quedan talla y precio');
+  assert.equal(gone.internalNotes, '');
+  assert.equal(gone.shipping, null);
+  assert.ok(gone.dataDeletedAt);
+  assert.ok(!fs.existsSync(path.join(dir, 'pedidos', codes.vieja + '-foto-1.jpg')));
+  // Mi pedido ya no la encuentra con el correo de antes.
+  assert.equal((await track(JSON.stringify({ code: codes.vieja, email: 'ana@prueba.test' }))).status, 404);
+  const kept = await findOrder(codes.reciente);
+  assert.equal(kept.name, 'Ana');
+  assert.equal(kept.hasModel, true);
+  assert.equal((await findOrder(codes.pagada)).hasModel, true);
+  // Con el plazo en 0 no se borra nada, y una segunda pasada no vuelve a tocar nada.
+  process.env.ORDER_RETENTION_DAYS = '0';
+  assert.deepEqual(await purgeOldOrderData(), []);
+  delete process.env.ORDER_RETENTION_DAYS;
+  assert.deepEqual(await purgeOldOrderData(), []);
 });
 
 test('si estados.json está dañado, un cambio no lo reemplaza (se perderían los estados de todas las reservas)', async () => {

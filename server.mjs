@@ -12,7 +12,7 @@ import { ProviderError } from './providers/shared.mjs';
 import { sendJson } from './lib/http.mjs';
 import { issuePass } from './lib/pass.mjs';
 import { handleGenerate, handleStatus, handleModel } from './lib/previews.mjs';
-import { handleOrder, handleTracking, handleTrackingModel, purgeOldPhotos } from './lib/orders.mjs';
+import { handleOrder, handleTracking, handleTrackingModel, purgeOldPhotos, purgeOldOrderData } from './lib/orders.mjs';
 import { handleAdminLogin, handleAdminLogout, handleAdmin } from './lib/admin.mjs';
 import { serveStatic } from './lib/static.mjs';
 import { handleContact } from './lib/contact.mjs';
@@ -95,6 +95,14 @@ async function runPhotoRetention() {
       );
   } catch (error) {
     console.error('Retención de fotos: no se pudo revisar. ' + error.message);
+  }
+  try {
+    for (const item of await purgeOldOrderData())
+      console.log(
+        'Borrado anual: se borraron el modelo y los datos personales de ' + item.code + ' (' + item.status + ').'
+      );
+  } catch (error) {
+    console.error('Borrado anual: no se pudo revisar. ' + error.message);
   }
 }
 runPhotoRetention();
