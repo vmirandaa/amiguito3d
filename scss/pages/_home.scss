@@ -43,9 +43,29 @@
 .hero-model { position: relative; width: 100%; height: min(58svh, 560px); display: grid; place-items: end center; }
 .hero-poster { height: 100%; width: auto; }
 .hero-model model-viewer { position: absolute; inset: 0; width: 100%; height: 100%; --poster-color: transparent; background: transparent; opacity: 0; }
+// La figura se gira con las flechas: con Tab recibe el foco y tiene que verse dónde está (como en el creador).
+.hero-model model-viewer:focus-visible, .hero-model model-viewer:focus-within { outline: 2px solid var(--color-focus); outline-offset: 4px; border-radius: var(--radius-card); }
 .has-figure .hero-poster { visibility: hidden; }
 .has-figure model-viewer { opacity: 1; transition: opacity var(--dur-long) var(--ease-out); }
 .hero-stage figcaption { font-size: var(--text-sm); color: var(--color-ink-2); text-align: center; }
+// De día la figura blanca se veía pálida sobre el fondo claro: detrás de ella va un halo azul grisáceo (el tono del
+// visor del creador de día), dentro del mismo recuadro de la figura, así acompaña su avance y su tamaño al bajar.
+:root:not([data-mode="dark"]) .hero-model {
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -8% -35% -4%;
+    z-index: -1;
+    background:
+      radial-gradient(closest-side, var(--color-stage), transparent),
+      radial-gradient(closest-side, color-mix(in oklab, var(--color-dusk-blue) 70%, transparent), transparent);
+    background-size: 62% 86%, 100% 100%;
+    background-position: 50% 60%, 50% 60%;
+    background-repeat: no-repeat;
+    pointer-events: none;
+  }
+}
 .hero-after { padding: 0 var(--gutter) var(--space-2xl); font-family: var(--font-display); font-size: var(--text-title); text-align: center; }
 
 // --- Cómo funciona: tres escenas grandes ---
@@ -247,19 +267,31 @@
   .pair--single { --pair-w: min(100%, 360px); }
 }
 @include phone {
+  // Portada quieta en celular: título, botones y figura caben en la primera pantalla (con las barras de Safari a la vista),
+  // y la frase de cierre de la portada queda justo debajo, como texto normal.
+  .hero-inner { padding-block: var(--space-lg) var(--space-md); gap: var(--space-lg); }
+  .hero-model { height: 36svh; }
+  .hero-after { padding-bottom: var(--space-xl); }
+  // Sin la escena fija, la luz terminaba en un corte recto contra la sección siguiente: se desvanece antes del borde.
+  .hero-light { mask-image: linear-gradient(to bottom, #000 72%, transparent); }
+  // El halo de día, más angosto: a lo ancho del celular se cortaba en los bordes de la pantalla.
+  :root:not([data-mode="dark"]) .hero-model::before { inset: -6% 4% -2%; }
   // El número del paso a tamaño de título de sección: a tamaño portada dejaba la tarjeta alta y vacía.
   .step-num { font-size: var(--text-section); }
   .faq-list summary { font-size: var(--text-md); }
   .footer { padding-bottom: calc(var(--space-3xl) + var(--space-xl)); }
 }
 
-// --- Movimiento con el scroll: solo si no se pidió reducir movimiento ---
-@media (prefers-reduced-motion: no-preference) {
+// --- Movimiento con el scroll: solo si no se pidió reducir movimiento, y nunca en celular ---
+// En iPhone las escenas fijas se sentían pegadas y lentas al deslizar: en celular la portada se lee de corrido, quieta.
+// El mismo ancho está en js/main.js (MOTION_QUERY), que en celular no calcula las escenas.
+@media (prefers-reduced-motion: no-preference) and (min-width: 700.0625px) {
   // Lo que entra a la pantalla sube y aparece (sin script, --p falta y queda visible).
   .reveal { opacity: min(1, calc(var(--p, 1) * 4)); translate: 0 calc((1 - min(1, var(--p, 1) * 4)) * 48px); }
 
   // Portada fija: el texto sube y se apaga, la figura avanza al centro y crece, la luz sube y entra la frase.
-  .js .hero { height: 200svh; }
+  // Cada escena fija dura lo que se baja de más (alto − 100svh). Se acortaron un tercio: con touchpad se sentían lentas.
+  .js .hero { height: 160svh; }
   .js .hero-sticky { position: sticky; top: 0; height: 100svh; display: grid; align-content: end; }
   .hero-copy { translate: 0 calc(var(--pin, 0) * -22svh); opacity: calc(1 - var(--pin, 0) * 2); }
   .hero-stage { translate: calc(var(--pin, 0) * var(--stage-x)) 0; scale: calc(1 + var(--pin, 0) * 0.22); transform-origin: 50% 100%; }
@@ -267,22 +299,21 @@
   .hero-light { opacity: calc(0.55 + var(--pin, 0) * 0.4); scale: calc(1 + var(--pin, 0) * 0.35); }
   .js .hero-after {
     position: absolute;
-    inset: auto 0 14svh;
+    // Arriba, donde se apagó el título: abajo quedaba encima de las patas de la figura, que ya creció.
+    inset: calc(var(--nav-height) + var(--space-xl)) 0 auto;
     padding: 0 var(--gutter);
     font-size: var(--text-section);
     opacity: calc((var(--pin, 0) - 0.5) * 3);
     translate: 0 calc((1 - var(--pin, 0)) * 60px);
     pointer-events: none;
   }
-  // En celular la figura ocupa casi todo el alto: la frase va arriba, donde estaba el título, para no taparla.
-  @include phone { .js .hero-after { inset: calc(var(--nav-height) + var(--space-xl)) 0 auto; } }
 
   @media (min-width: 60.0625rem) {
     // Galería, en pantallas anchas como Cómo funciona (en celular y tablet es una lista quieta): la sección queda
     // fija y las piezas se funden una tras otra, como la portada. Cada una ocupa su tramo del avance
     // (--pin × --n − --i va de 0 a 1 en su turno): entra subiendo, se queda y sale hacia arriba.
     // La primera ya está al llegar y la última se queda al final.
-    .js .gallery { height: calc(var(--n, 4) * 90svh + 100svh); padding-block: 0; }
+    .js .gallery { height: calc(var(--n, 4) * 60svh + 100svh); padding-block: 0; }
     // Escena fija: ya deja espacio al menú por dentro, así que el salto desde el menú la deja arriba del todo (anula scroll-padding-top).
     .js .gallery { scroll-margin-top: calc(-1 * (var(--nav-height) + var(--space-lg))); }
     .js .gallery-sticky {
@@ -310,7 +341,7 @@
 
   // Cómo funciona, en pantallas anchas: la sección queda fija y las tres escenas pasan de lado.
   @media (min-width: 60.0625rem) {
-    .js .steps { height: 220svh; scroll-margin-top: calc(-1 * (var(--nav-height) + var(--space-lg))); }
+    .js .steps { height: 180svh; scroll-margin-top: calc(-1 * (var(--nav-height) + var(--space-lg))); }
     .js .steps-sticky { position: sticky; top: 0; height: 100svh; align-content: center; padding-block: var(--nav-height) 0; overflow: hidden; }
     .js .step-track {
       display: flex;

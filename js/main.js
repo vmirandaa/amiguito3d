@@ -172,6 +172,8 @@ if (heroModelSlot) {
 // --page: avance de toda la página (la línea bajo la barra). Con "reducir movimiento" el CSS no usa estos valores.
 const flowing = [...document.querySelectorAll('[data-scroll]')];
 const pinned = [...document.querySelectorAll('[data-pin]')];
+// Mismo ancho que scss/pages/_home.scss: en celular, o con "reducir movimiento", el CSS no mueve nada y no se calcula.
+const MOTION_QUERY = window.matchMedia('(prefers-reduced-motion: no-preference) and (min-width: 700.0625px)');
 if (flowing.length || pinned.length) {
   const root = document.documentElement;
   const clamp = (n) => Math.min(1, Math.max(0, n)).toFixed(4);
@@ -179,6 +181,8 @@ if (flowing.length || pinned.length) {
   const updateScenes = () => {
     scenesQueued = false;
     const vh = window.innerHeight;
+    root.style.setProperty('--page', clamp(window.scrollY / Math.max(1, root.scrollHeight - vh)));
+    if (!MOTION_QUERY.matches) return;
     for (const part of flowing) {
       const box = part.getBoundingClientRect();
       part.style.setProperty('--p', clamp((vh - box.top) / (vh + box.height)));
@@ -187,7 +191,6 @@ if (flowing.length || pinned.length) {
       const box = part.getBoundingClientRect();
       part.style.setProperty('--pin', clamp(-box.top / Math.max(1, box.height - vh)));
     }
-    root.style.setProperty('--page', clamp(window.scrollY / Math.max(1, root.scrollHeight - vh)));
   };
   const queueScenes = () => {
     if (scenesQueued) return;
@@ -196,8 +199,26 @@ if (flowing.length || pinned.length) {
   };
   window.addEventListener('scroll', queueScenes, { passive: true });
   window.addEventListener('resize', queueScenes);
+  MOTION_QUERY.addEventListener('change', queueScenes);
   updateScenes();
 }
+
+// iPhone: tocar fuera de un campo no cierra el teclado. Un toque corto (no al deslizar, que termina en pointercancel)
+// sobre algo que no es un control saca el foco del campo y el teclado se cierra.
+let tapStart = null;
+document.addEventListener(
+  'pointerdown',
+  (event) => (tapStart = event.pointerType === 'touch' ? [event.clientX, event.clientY] : null),
+  { passive: true }
+);
+document.addEventListener('pointerup', (event) => {
+  if (!tapStart || Math.hypot(event.clientX - tapStart[0], event.clientY - tapStart[1]) > 10) return;
+  tapStart = null;
+  const field = document.activeElement;
+  if (!field?.matches('input, textarea, select')) return;
+  if (event.target.closest('input, textarea, select, label, button, a, summary, [role="button"]')) return;
+  field.blur();
+});
 
 // Índice de términos y privacidad: marca con aria-current la sección que se está leyendo (la que cruza la franja
 // alta de la pantalla). Solo visual; sin script el índice sigue llevando a cada sección.

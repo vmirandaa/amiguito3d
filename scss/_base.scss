@@ -1,6 +1,11 @@
 // Base del sitio: lo común a todas las páginas (cajas, tipografía, enlaces, foco y movimiento reducido).
 
 *, *::before, *::after { box-sizing: border-box; }
+// En iPhone, dos toques rápidos (por ejemplo, el "+" de la cantidad) acercaban la página. Así los controles responden
+// a cada toque sin ese zoom; sobre el texto se mantiene, y acercar con dos dedos sigue funcionando.
+a, button, input, select, textarea, label, summary { touch-action: manipulation; }
+// La barra gris de carga que trae model-viewer aparecía sobre la figura; cada visor del sitio ya avisa a su manera.
+model-viewer::part(default-progress-bar) { display: none; }
 html, body { overflow-x: clip; }
 html { scrollbar-color: var(--color-muted) var(--color-paper); scroll-padding-top: calc(var(--nav-height) + var(--space-lg)); scroll-behavior: smooth; }
 body {
