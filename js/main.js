@@ -164,6 +164,12 @@ if (heroModelSlot) {
     },
     { once: true }
   );
+  // El foco queda dentro del visor (su sombra), donde la página no lo puede pintar: se marca solo cuando llega con
+  // el teclado, así el contorno se ve al usar Tab y no al hacer clic para girar la figura.
+  viewer.addEventListener('focusin', () =>
+    viewer.toggleAttribute('data-keyboard-focus', Boolean(viewer.shadowRoot?.activeElement?.matches(':focus-visible')))
+  );
+  viewer.addEventListener('focusout', () => viewer.removeAttribute('data-keyboard-focus'));
   heroModelSlot.append(viewer);
 }
 

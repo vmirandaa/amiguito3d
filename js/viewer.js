@@ -3,6 +3,10 @@ const VIEWER_SCRIPT = 'https://ajax.googleapis.com/ajax/libs/model-viewer/4.4.0/
 let viewerLoading = null;
 // Carga model-viewer una sola vez por página (la única copia de su dirección). Si falla, el siguiente intento
 // vuelve a pedirlo.
+// Cómo se mueve la figura: con el dedo en celular y tablet (sin rueda), con el mouse en el computador.
+export const VIEWER_HINT = window.matchMedia('(pointer: coarse)').matches
+  ? 'Desliza un dedo para girarla. Con dos dedos, acércala.'
+  : 'Arrastra para girarla. Con la rueda, acércala.';
 export function loadViewer() {
   if (customElements.get('model-viewer')) return Promise.resolve();
   viewerLoading ||= new Promise((resolve, reject) => {

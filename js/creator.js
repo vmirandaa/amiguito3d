@@ -4,7 +4,7 @@
 //   wizard.js  el formulario en tres pantallas en celular
 //   waiting.js  pantalla de espera mientras se genera
 //   order.js   tamaño, extras, total y reserva
-import { loadViewer, viewerMaterials } from './viewer.js';
+import { loadViewer, viewerMaterials, VIEWER_HINT } from './viewer.js';
 import { requestJson } from './api.js';
 import {
   form,
@@ -198,6 +198,7 @@ async function runGeneration(resume = null) {
     await waitForViewerLoad('/api/model/' + encodeURIComponent(id) + '?v=' + Date.now());
     previewReady(id, viewerMaterials(viewer));
     modelStage.classList.add('ready');
+    viewerHint.textContent = VIEWER_HINT;
     viewerHint.hidden = false;
     figureTitle.textContent = petName ? 'La figura de ' + petName : 'Su figura';
     setModelState('Vista previa lista', true);

@@ -46,7 +46,7 @@
 .hero-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
 .hero-model model-viewer { position: absolute; inset: 0; width: 100%; height: 100%; --poster-color: transparent; background: transparent; opacity: 0; }
 // La figura se gira con las flechas: con Tab recibe el foco y tiene que verse dónde está (como en el creador).
-.hero-model model-viewer:focus-visible, .hero-model model-viewer:focus-within { outline: 2px solid var(--color-focus); outline-offset: 4px; border-radius: var(--radius-card); }
+.hero-model model-viewer[data-keyboard-focus] { outline: 2px solid var(--color-focus); outline-offset: 4px; border-radius: var(--radius-card); }
 .has-figure .hero-poster { visibility: hidden; }
 .has-figure model-viewer { opacity: 1; transition: opacity var(--dur-long) var(--ease-out); }
 .hero-stage figcaption { font-size: var(--text-sm); color: var(--color-ink-2); text-align: center; }
@@ -293,7 +293,7 @@
 
   // Portada fija: el texto sube y se apaga, la figura avanza al centro y crece, la luz sube y entra la frase.
   // Cada escena fija dura lo que se baja de más (alto − 100svh). Se acortaron un tercio: con touchpad se sentían lentas.
-  .js .hero { height: 160svh; }
+  .js .hero { height: 145svh; }
   .js .hero-sticky { position: sticky; top: 0; height: 100svh; display: grid; align-content: end; }
   .hero-copy { translate: 0 calc(var(--pin, 0) * -22svh); opacity: calc(1 - var(--pin, 0) * 2); }
   .hero-stage { translate: calc(var(--pin, 0) * var(--stage-x)) 0; scale: calc(1 + var(--pin, 0) * 0.22); transform-origin: 50% 100%; }
@@ -315,7 +315,7 @@
     // fija y las piezas se funden una tras otra, como la portada. Cada una ocupa su tramo del avance
     // (--pin × --n − --i va de 0 a 1 en su turno): entra subiendo, se queda y sale hacia arriba.
     // La primera ya está al llegar y la última se queda al final.
-    .js .gallery { height: calc(var(--n, 4) * 60svh + 100svh); padding-block: 0; }
+    .js .gallery { height: calc(var(--n, 4) * 45svh + 100svh); padding-block: 0; }
     // Escena fija: ya deja espacio al menú por dentro, así que el salto desde el menú la deja arriba del todo (anula scroll-padding-top).
     .js .gallery { scroll-margin-top: calc(-1 * (var(--nav-height) + var(--space-lg))); }
     .js .gallery-sticky {
@@ -343,7 +343,7 @@
 
   // Cómo funciona, en pantallas anchas: la sección queda fija y las tres escenas pasan de lado.
   @media (min-width: 60.0625rem) {
-    .js .steps { height: 180svh; scroll-margin-top: calc(-1 * (var(--nav-height) + var(--space-lg))); }
+    .js .steps { height: 160svh; scroll-margin-top: calc(-1 * (var(--nav-height) + var(--space-lg))); }
     .js .steps-sticky { position: sticky; top: 0; height: 100svh; align-content: center; padding-block: var(--nav-height) 0; overflow: hidden; }
     .js .step-track {
       display: flex;

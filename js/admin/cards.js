@@ -1,0 +1,271 @@
+// Tarjetas de reservas. Cada una se dibuja una sola vez al cargar: buscar, filtrar o cambiar un estado solo la
+// muestra, la oculta o ajusta lo que cambió, así lo escrito sin guardar (notas, envío) nunca se pierde.
+import { formatPrice, figureText, SPECIES_LABELS, STATE_LABELS, STATUS_MAIL } from '../rules.js';
+import { el } from '../dom.js';
+import { boardMessage, setMessage, field, shortDate, postOrder } from './shared.js';
+import { photoThumb } from './photos.js';
+import { openModel, downloadModel } from './model.js';
+
+const ordersBox = document.querySelector('#admin-orders');
+// código → { order, card, select, shippingBox, carrier, number, notes }
+const cards = new Map();
+const emptyLine = el('p', { className: 'admin-empty', hidden: true });
+const SHIPPING_STATES = ['pagada', 'enviada'];
+
+// onStatusChange: se llama después de cada cambio de estado, para poner al día el resumen y los filtros.
+export function renderCards(orders, states, onStatusChange) {
+  cards.clear();
+  ordersBox.replaceChildren(...orders.map((order) => buildCard(order, states, onStatusChange)), emptyLine);
+}
+export function clearCards() {
+  cards.clear();
+  ordersBox.replaceChildren();
+}
+// Deja a la vista solo las reservas de visibleCodes; si no queda ninguna, el aviso que corresponde.
+export function showCards(visibleCodes, total) {
+  for (const [code, entry] of cards) entry.card.hidden = !visibleCodes.has(code);
+  emptyLine.hidden = visibleCodes.size > 0;
+  emptyLine.textContent = total
+    ? 'No hay reservas que coincidan con el filtro o la búsqueda.'
+    : 'Todavía no hay reservas. Aparecerán aquí cuando alguien reserve su figura.';
+}
+
+// --- Lo escrito sin guardar: { código: { notes, shipping: { carrier, number } } } ---
+// Se lee de los campos y se compara con lo guardado. Sirve para "Actualizar" (que vuelve a dibujar las tarjetas)
+// y para el reingreso cuando la sesión vence.
+function shippingChanged(entry) {
+  const saved = entry.order.shipping || {};
+  return entry.carrier.value !== (saved.carrier || '') || entry.number.value !== (saved.number || '');
+}
+export function unsavedDrafts() {
+  const drafts = {};
+  for (const [code, entry] of cards) {
+    const draft = {};
+    if (entry.notes.value !== (entry.order.internalNotes || '')) draft.notes = entry.notes.value;
+    if (shippingChanged(entry)) draft.shipping = { carrier: entry.carrier.value, number: entry.number.value };
+    if (Object.keys(draft).length) drafts[code] = draft;
+  }
+  return drafts;
+}
+export function restoreDrafts(drafts) {
+  for (const [code, draft] of Object.entries(drafts || {})) {
+    const entry = cards.get(code);
+    if (!entry || !draft) continue;
+    if (typeof draft.notes === 'string') entry.notes.value = draft.notes;
+    if (draft.shipping) {
+      entry.carrier.value = String(draft.shipping.carrier ?? '');
+      entry.number.value = String(draft.shipping.number ?? '');
+    }
+  }
+}
+
+// Lo que depende del estado, ajustado en la misma tarjeta (color y editor de envío).
+function showStatus(entry) {
+  entry.card.dataset.status = entry.order.status;
+  entry.select.value = entry.order.status;
+  // También en pagada: así el envío queda guardado antes de marcarla enviada y va en el correo de "va en camino".
+  entry.shippingBox.hidden = !SHIPPING_STATES.includes(entry.order.status);
+}
+
+function buildCard(order, states, onStatusChange) {
+  const card = el('dl', { className: 'order-card' });
+  const date = new Date(order.createdAt);
+  const when = Number.isNaN(date.getTime())
+    ? ''
+    : date.toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' });
+  const mail = el(
+    'a',
+    {
+      href:
+        'mailto:' +
+        encodeURIComponent(order.email) +
+        '?subject=' +
+        encodeURIComponent('Tu figura AMIGUITO 3D · reserva ' + order.code)
+    },
+    order.email
+  );
+  card.append(
+    field('Reserva', el('strong', order.code), el('small', when)),
+    field(
+      'Figura',
+      el('strong', figureText(order) + ', ' + formatPrice(order.price)),
+      order.extrasText && el('small', order.extrasText),
+      el(
+        'small',
+        (order.petName || 'Sin nombre') + ', ' + (SPECIES_LABELS[order.species] || order.species || '').toLowerCase()
+      )
+    ),
+    order.dataDeletedAt ? field('Cliente', 'Datos borrados') : field('Cliente', order.name, el('br'), mail)
+  );
+
+  const select = el(
+    'select',
+    { 'aria-label': 'Estado de la reserva ' + order.code },
+    ...states.map((state) => el('option', { value: state }, STATE_LABELS[state] || state))
+  );
+  const view = el(
+    'button',
+    // El nombre accesible lleva el código: con lector de pantalla, cada tarjeta repetía "Ver en 3D" sin decir de cuál.
+    {
+      type: 'button',
+      disabled: !order.hasModel,
+      'aria-label': (order.hasModel ? 'Ver en 3D la reserva ' : 'Sin copia del modelo de la reserva ') + order.code
+    },
+    order.hasModel ? 'Ver en 3D' : 'Sin copia del modelo'
+  );
+  view.addEventListener('click', () => openModel(order));
+  const download = el(
+    'button',
+    { type: 'button', hidden: !order.hasModel, 'aria-label': 'Descargar el modelo de la reserva ' + order.code },
+    'Descargar modelo'
+  );
+  download.addEventListener('click', async () => {
+    download.disabled = true;
+    try {
+      await downloadModel(order.code);
+    } catch (error) {
+      setMessage(boardMessage, error.message, true);
+    } finally {
+      download.disabled = false;
+    }
+  });
+  card.append(el('div', { className: 'order-actions' }, select, view, download));
+
+  const notesField = (label, ...content) =>
+    card.append(Object.assign(field(label, ...content), { className: 'order-notes' }));
+  if (order.photos && order.photos.length) {
+    const strip = el(
+      'div',
+      { className: 'photo-strip' },
+      ...order.photos.map((photo, index) => photoThumb(order, index))
+    );
+    notesField(order.photos.length === 1 ? 'Foto del cliente' : 'Fotos del cliente', strip);
+  }
+  if (order.petNotes) notesField('Detalles de la mascota', order.petNotes);
+  if (order.notes) notesField('Comentarios', order.notes);
+  if (order.gift)
+    notesField(
+      'Regalo',
+      order.giftTo ? 'Para ' + order.giftTo : 'Sin destinatario indicado',
+      order.giftMessage && el('small', 'Dedicatoria: ' + order.giftMessage)
+    );
+  if (order.dataDeletedAt)
+    notesField(
+      'Datos del cliente',
+      'Se borraron el ' +
+        shortDate(order.dataDeletedAt) +
+        ', un año después de ' +
+        (order.status === 'enviada' ? 'enviarla.' : 'cancelarla.')
+    );
+  else if (order.photosDeletedAt)
+    notesField(
+      'Fotos del cliente',
+      'Sin fotos: se borraron el ' + shortDate(order.photosDeletedAt) + ' por antigüedad.'
+    );
+
+  const entry = { order, card, select, ...shippingEditor(order), ...notesEditor(order) };
+  card.append(entry.shippingBox, entry.notesBox);
+  cards.set(order.code, entry);
+  showStatus(entry);
+
+  select.addEventListener('change', async () => {
+    // Con las flechas del teclado cada paso dispara "change": sin esta pregunta, recorrer la lista mandaría correos.
+    const label = (STATE_LABELS[select.value] || select.value).toLowerCase();
+    if (
+      STATUS_MAIL.includes(select.value) &&
+      !window.confirm('Se avisará por correo al cliente que su reserva quedó ' + label + '. ¿Seguir?')
+    ) {
+      select.value = order.status;
+      return;
+    }
+    select.disabled = true;
+    try {
+      // El correo de "va en camino" lleva el envío guardado: si quedó escrito sin guardar, se guarda primero.
+      if (select.value === 'enviada' && shippingChanged(entry)) {
+        order.shipping = (
+          await postOrder(
+            order,
+            'shipping',
+            { carrier: entry.carrier.value, number: entry.number.value },
+            'No se pudo guardar el envío.'
+          )
+        ).shipping;
+      }
+      const result = await postOrder(order, 'status', { status: select.value }, 'No se pudo guardar el estado.');
+      order.status = result.status;
+      setMessage(
+        boardMessage,
+        'Reserva ' + order.code + ' marcada como ' + (STATE_LABELS[result.status] || result.status).toLowerCase() + '.'
+      );
+    } catch (error) {
+      setMessage(boardMessage, error.message, true);
+    }
+    select.disabled = false;
+    showStatus(entry);
+    onStatusChange();
+    // Deshabilitado mientras guardaba, el selector pierde el foco: vuelve a él (si sigue a la vista con el filtro).
+    if (document.activeElement === document.body) select.focus();
+  });
+  return card;
+}
+
+// --- Datos que el taller agrega a la reserva: envío y notas internas ---
+function textField(id, label, input) {
+  input.id = id;
+  return el('div', { className: 'field-block' }, el('label', { htmlFor: id }, label), input);
+}
+function editor(label, ...content) {
+  return Object.assign(field(label, el('div', { className: 'order-edit' }, ...content)), { className: 'order-notes' });
+}
+async function saveDetail(order, kind, payload, button, onSaved) {
+  button.disabled = true;
+  try {
+    onSaved(await postOrder(order, kind, payload, 'No se pudo guardar.'));
+  } catch (error) {
+    setMessage(boardMessage, error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+}
+function shippingEditor(order) {
+  const input = (value) => el('input', { type: 'text', maxLength: 60, autocomplete: 'off', value: value || '' });
+  const carrier = input(order.shipping?.carrier);
+  const number = input(order.shipping?.number);
+  const save = el(
+    'button',
+    { type: 'button', className: 'button button-light', 'aria-label': 'Guardar el envío de la reserva ' + order.code },
+    'Guardar envío'
+  );
+  save.addEventListener('click', () =>
+    saveDetail(order, 'shipping', { carrier: carrier.value, number: number.value }, save, (result) => {
+      order.shipping = result.shipping;
+      setMessage(boardMessage, 'Envío de la reserva ' + order.code + ' guardado.');
+    })
+  );
+  const shippingBox = editor(
+    'Envío',
+    textField('carrier-' + order.code, 'Empresa de envío', carrier),
+    textField('shipping-number-' + order.code, 'Número de seguimiento', number),
+    save
+  );
+  return { shippingBox, carrier, number };
+}
+function notesEditor(order) {
+  const notes = el('textarea', { rows: 2, maxLength: 1000, value: order.internalNotes || '' });
+  const save = el(
+    'button',
+    { type: 'button', className: 'button button-light', 'aria-label': 'Guardar la nota de la reserva ' + order.code },
+    'Guardar nota'
+  );
+  save.addEventListener('click', () =>
+    saveDetail(order, 'notes', { notes: notes.value }, save, (result) => {
+      order.internalNotes = result.notes;
+      notes.value = result.notes;
+      setMessage(boardMessage, 'Nota de la reserva ' + order.code + ' guardada.');
+    })
+  );
+  const box = textField('notes-' + order.code, 'Nota interna de la reserva ' + order.code, notes);
+  // El título "Notas internas" ya lo dice a la vista: la etiqueta queda solo para el lector de pantalla.
+  box.querySelector('label').className = 'visually-hidden';
+  return { notesBox: editor('Notas internas (solo las ves tú)', box, save), notes };
+}

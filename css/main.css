@@ -1122,7 +1122,7 @@ legend {
   opacity: 0;
 }
 
-.hero-model model-viewer:focus-visible, .hero-model model-viewer:focus-within {
+.hero-model model-viewer[data-keyboard-focus] {
   outline: 2px solid var(--color-focus);
   outline-offset: 4px;
   border-radius: var(--radius-card);
@@ -1682,7 +1682,7 @@ legend {
     translate: 0 calc((1 - min(1, var(--p, 1) * 4)) * 48px);
   }
   .js .hero {
-    height: 160svh;
+    height: 145svh;
   }
   .js .hero-sticky {
     position: sticky;
@@ -1719,7 +1719,7 @@ legend {
 }
 @media (prefers-reduced-motion: no-preference) and (min-width: 700.0625px) and (min-width: 60.0625rem) {
   .js .gallery {
-    height: calc(var(--n, 4) * 60svh + 100svh);
+    height: calc(var(--n, 4) * 45svh + 100svh);
     padding-block: 0;
   }
   .js .gallery {
@@ -1758,7 +1758,7 @@ legend {
 }
 @media (prefers-reduced-motion: no-preference) and (min-width: 700.0625px) and (min-width: 60.0625rem) {
   .js .steps {
-    height: 180svh;
+    height: 160svh;
     scroll-margin-top: calc(-1 * (var(--nav-height) + var(--space-lg)));
   }
   .js .steps-sticky {
@@ -3639,12 +3639,18 @@ li:not(.done) > .step-mark::before {
   gap: var(--space-sm);
 }
 .photo-dialog-stage img {
-  width: 100%;
+  grid-column: 2;
+  justify-self: center;
+  width: auto;
+  height: auto;
+  max-width: 100%;
   max-height: 70dvh;
-  object-fit: contain;
   border-radius: var(--radius-field);
   background: radial-gradient(55% 45% at 50% 100%, color-mix(in oklab, var(--color-dusk-glow) 42%, transparent), transparent 72%), radial-gradient(95% 70% at 50% 118%, color-mix(in oklab, var(--color-dusk-blue) 85%, transparent), transparent 78%), color-mix(in oklab, var(--color-band-paper) 88%, var(--color-dusk-blue));
   color: var(--color-band-ink);
+}
+.photo-dialog-stage #photo-next {
+  grid-column: 3;
 }
 
 .photo-step {
