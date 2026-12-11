@@ -145,19 +145,43 @@ async function addPhoto(file, label) {
 export function currentUploadMode() {
   return uploadMode;
 }
+// Se guardan los bytes de cada foto, no el archivo: en iPhone, un archivo guardado tal cual en IndexedDB dejaba de
+// poder leerse al recargar, y la vista previa fallaba con "No pudimos leer las fotos".
 export function savedPhotos() {
-  return selectedFiles.map((entry) => ({ file: entry.file, sourceKey: entry.sourceKey, label: entry.label }));
+  return Promise.all(
+    selectedFiles.map(async (entry) => ({
+      data: await entry.file.arrayBuffer(),
+      name: entry.file.name,
+      type: entry.file.type,
+      sourceKey: entry.sourceKey,
+      label: entry.label
+    }))
+  );
 }
-export function restorePhotos(mode, photos) {
+// Arma un archivo nuevo en memoria con los bytes guardados (o, en borradores de antes, leyendo el archivo guardado).
+// Si no se puede leer, la foto se descarta y hay que volver a subirla.
+async function readSavedPhoto(photo) {
+  try {
+    const type = photo?.type ?? photo?.file?.type;
+    if (!PHOTO_TYPES.includes(type) || !ANGLE_SLOTS.some((slot) => slot.label === photo.label)) return null;
+    const data =
+      photo.data instanceof ArrayBuffer
+        ? photo.data
+        : photo.file instanceof Blob
+          ? await photo.file.arrayBuffer()
+          : null;
+    if (!data?.byteLength) return null;
+    const file = new File([data], String(photo.name || photo.file?.name || 'foto.jpg'), { type });
+    return { file, sourceKey: photo.sourceKey, label: photo.label };
+  } catch {
+    return null;
+  }
+}
+export async function restorePhotos(mode, photos) {
   // Un borrador dañado o de otra versión no debe trabar el creador: se toma una foto válida por ángulo,
   // y en "Foto suelta" solo la primera (las que no se ven en pantalla igual se enviarían).
   const angles = mode === 'angles';
-  const usable = (Array.isArray(photos) ? photos : []).filter(
-    (photo) =>
-      photo?.file instanceof Blob &&
-      PHOTO_TYPES.includes(photo.file.type) &&
-      ANGLE_SLOTS.some((slot) => slot.label === photo.label)
-  );
+  const usable = (await Promise.all((Array.isArray(photos) ? photos : []).map(readSavedPhoto))).filter(Boolean);
   const valid = usable.filter((photo, index) => usable.findIndex((other) => other.label === photo.label) === index);
   if (!valid.length) return;
   if (!angles) valid.splice(1);

@@ -41,7 +41,9 @@
 .hero-note { margin-top: calc(var(--space-sm) - var(--space-lg)); font-size: var(--text-sm); color: var(--color-muted); }
 .hero-stage { --stage-x: -62%; display: grid; gap: var(--space-sm); justify-items: center; align-self: stretch; align-content: end; }
 .hero-model { position: relative; width: 100%; height: min(58svh, 560px); display: grid; place-items: end center; }
-.hero-poster { height: 100%; width: auto; }
+// La imagen fija ocupa el mismo recuadro que el visor y se apoya abajo: antes se salía de él (en iPhone se veía grande
+// y cortada, y saltaba al tamaño del modelo cuando este cargaba).
+.hero-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
 .hero-model model-viewer { position: absolute; inset: 0; width: 100%; height: 100%; --poster-color: transparent; background: transparent; opacity: 0; }
 // La figura se gira con las flechas: con Tab recibe el foco y tiene que verse dónde está (como en el creador).
 .hero-model model-viewer:focus-visible, .hero-model model-viewer:focus-within { outline: 2px solid var(--color-focus); outline-offset: 4px; border-radius: var(--radius-card); }

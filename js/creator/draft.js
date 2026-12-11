@@ -7,6 +7,8 @@ const KEY = 'actual';
 let dbPromise = null;
 let saveTimer = 0;
 let stopped = false;
+// Sube con cada borrado: un guardado que empezó antes (leyendo las fotos) ya no escribe encima.
+let clearedAt = 0;
 // Si esta pestaña guardó el borrador que hay ahora (ver scheduleSave).
 let savedHere = false;
 
@@ -60,15 +62,18 @@ export async function loadDraft() {
     return null;
   }
 }
-// Guarda lo que devuelva collect(), medio segundo después del último cambio (se escribe una vez aunque se tipee rápido).
+// Guarda lo que devuelva collect() (puede ser una promesa), medio segundo después del último cambio (se escribe una vez aunque se tipee rápido).
 // Si collect() devuelve null no hay nada que valga la pena guardar, y se borra lo que guardó esta pestaña. Todas las
 // pestañas comparten el borrador: otra pestaña del creador abierta y vacía borraba el de esta al tocar cualquier campo.
 export function scheduleSave(collect) {
   if (stopped) return;
   window.clearTimeout(saveTimer);
-  saveTimer = window.setTimeout(() => {
+  saveTimer = window.setTimeout(async () => {
     if (stopped) return;
-    const data = collect();
+    const started = clearedAt;
+    const data = await collect();
+    // Mientras se leían las fotos pudo hacerse la reserva o "Empezar de cero": entonces no se guarda.
+    if (stopped || started !== clearedAt) return;
     if (!data && !savedHere) return;
     savedHere = Boolean(data);
     run('readwrite', (store) => (data ? store.put({ ...data, savedAt: Date.now() }, KEY) : store.delete(KEY))).catch(
@@ -83,6 +88,7 @@ export function resumeSaving() {
 // Borra el borrador. Con stop, deja de guardar (la reserva ya se hizo y el creador debe quedar vacío al volver).
 export async function clearDraft({ stop = false } = {}) {
   if (stop) stopped = true;
+  clearedAt += 1;
   window.clearTimeout(saveTimer);
   try {
     await run('readwrite', (store) => store.delete(KEY));

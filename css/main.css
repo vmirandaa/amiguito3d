@@ -1104,8 +1104,12 @@ legend {
 }
 
 .hero-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
   height: 100%;
-  width: auto;
+  object-fit: contain;
+  object-position: 50% 100%;
 }
 
 .hero-model model-viewer {

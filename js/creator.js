@@ -265,12 +265,12 @@ form.addEventListener('submit', (event) => {
 
 // --- Borrador: lo avanzado se guarda en este navegador y se recupera al volver ---
 // La casilla de aceptación no se guarda: cada vez se acepta de nuevo el envío de las fotos.
-function collectDraft() {
+async function collectDraft() {
   // Sin fotos ni vista previa no hay nada que recuperar.
   if (!selectedFiles.length && !pendingTaskId && !state.taskId) return null;
   return {
     uploadMode: currentUploadMode(),
-    photos: savedPhotos(),
+    photos: await savedPhotos(),
     petName: petNameInput.value,
     species: speciesSelect.value,
     tail: tailChoice(),
@@ -303,7 +303,7 @@ async function restoreDraft() {
     draftLoaded = true;
     return;
   }
-  restorePhotos(draft.uploadMode, draft.photos);
+  await restorePhotos(draft.uploadMode, draft.photos);
   petNameInput.value = String(draft.petName || '');
   if ([...speciesSelect.options].some((option) => option.value === draft.species)) speciesSelect.value = draft.species;
   const tail = form.querySelector('input[name="tail"][value="' + CSS.escape(String(draft.tail || '')) + '"]');
