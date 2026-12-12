@@ -35,8 +35,10 @@ legend { padding: 0; }
   &:hover { border-color: var(--color-ink-2); }
   &:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 0; }
   &:disabled { opacity: 0.55; cursor: not-allowed; }
-  &[aria-invalid="true"] { border-color: var(--color-error); }
+  &[aria-invalid="true"] { border-color: var(--color-error); box-shadow: 0 0 0 1px var(--color-error); }
 }
+// Mensaje bajo el campo que falta (lo agrega el formulario al validar).
+.field-error { margin: 0; color: var(--color-error); font-size: var(--text-sm); font-weight: 600; }
 .field-block textarea { resize: vertical; min-height: 96px; }
 .field-block select {
   appearance: none;

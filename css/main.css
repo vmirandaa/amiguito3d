@@ -804,6 +804,14 @@ legend {
 .field-block input[type=text][aria-invalid=true], .field-block input[type=email][aria-invalid=true], .field-block input[type=password][aria-invalid=true],
 .field-block input:not([type])[aria-invalid=true], .field-block select[aria-invalid=true], .field-block textarea[aria-invalid=true], .base-name input[aria-invalid=true] {
   border-color: var(--color-error);
+  box-shadow: 0 0 0 1px var(--color-error);
+}
+
+.field-error {
+  margin: 0;
+  color: var(--color-error);
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 
 .field-block textarea {

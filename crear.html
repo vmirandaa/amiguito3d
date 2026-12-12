@@ -178,25 +178,25 @@
                 <p class="order-total" id="order-total" aria-live="polite" hidden></p>
                 <div class="field-block">
                   <label for="order-name">Tu nombre</label>
-                  <input id="order-name" type="text" maxlength="80" autocomplete="name" required>
+                  <input id="order-name" name="name" type="text" maxlength="80" autocomplete="name" required>
                 </div>
                 <div class="field-block">
                   <label for="order-email">Tu correo</label>
-                  <input id="order-email" type="email" maxlength="120" autocomplete="email" required>
+                  <input id="order-email" name="email" type="email" maxlength="120" autocomplete="email" required>
                 </div>
                 <div class="field-block">
                   <label for="order-notes">Comentarios <span>(opcional)</span></label>
-                  <textarea id="order-notes" maxlength="400" rows="2" placeholder="Ej.: la necesito antes del 20."></textarea>
+                  <textarea id="order-notes" name="notes" maxlength="400" rows="2" placeholder="Ej.: la necesito antes del 20."></textarea>
                 </div>
-                <label class="consent-row"><input id="order-gift" type="checkbox" aria-controls="gift-fields" aria-expanded="false"><span>Es un regalo</span></label>
+                <label class="consent-row"><input id="order-gift" name="gift" type="checkbox" aria-controls="gift-fields" aria-expanded="false"><span>Es un regalo</span></label>
                 <div class="gift-fields" id="gift-fields" hidden>
                   <div class="field-block">
                     <label for="gift-to">Para quién <span>(opcional)</span></label>
-                    <input id="gift-to" type="text" maxlength="80" autocomplete="off" placeholder="Ej.: mi hermana Javiera">
+                    <input id="gift-to" name="giftTo" type="text" maxlength="80" autocomplete="off" placeholder="Ej.: mi hermana Javiera">
                   </div>
                   <div class="field-block">
                     <label for="gift-message">Dedicatoria <span>(opcional)</span></label>
-                    <textarea id="gift-message" maxlength="200" rows="2" placeholder="Ej.: ¡Feliz cumpleaños!"></textarea>
+                    <textarea id="gift-message" name="giftMessage" maxlength="200" rows="2" placeholder="Ej.: ¡Feliz cumpleaños!"></textarea>
                     <small>No cambia el precio. La dirección de entrega la coordinamos por correo.</small>
                   </div>
                 </div>

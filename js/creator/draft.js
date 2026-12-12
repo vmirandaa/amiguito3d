@@ -1,9 +1,11 @@
-// Borrador del creador: guarda en este navegador las fotos ya preparadas y lo elegido, para no perderlo al recargar.
+// Borrador del creador: guarda en este navegador las fotos ya preparadas y lo elegido, para no perderlo al recargar (hasta 24 horas).
 // Va en IndexedDB porque las fotos son archivos (localStorage solo guarda texto y tiene poco espacio).
 // Si IndexedDB no está disponible (modo privado, bloqueado), todo sigue funcionando, solo que sin guardar.
 const DB_NAME = 'forma-creador';
 const STORE = 'borrador';
 const KEY = 'actual';
+// Un borrador sin cambios por más de 24 horas se borra al abrir el creador (lo promete privacidad.html).
+const MAX_AGE = 24 * 60 * 60 * 1000;
 let dbPromise = null;
 let saveTimer = 0;
 let stopped = false;
@@ -54,10 +56,16 @@ async function run(mode, action) {
   });
 }
 
-// El borrador guardado, o null si no hay (o si no se puede leer).
+// El borrador guardado, o null si no hay, si no se puede leer o si venció (entonces también se borra).
 export async function loadDraft() {
   try {
-    return (await run('readonly', (store) => store.get(KEY))) || null;
+    const draft = await run('readonly', (store) => store.get(KEY));
+    if (!draft) return null;
+    if (!(Date.now() - draft.savedAt < MAX_AGE)) {
+      await clearDraft();
+      return null;
+    }
+    return draft;
   } catch {
     return null;
   }

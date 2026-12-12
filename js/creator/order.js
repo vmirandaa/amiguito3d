@@ -14,7 +14,6 @@ const orderForm = document.querySelector('#order-form');
 const sizeOptions = document.querySelector('#size-options');
 const orderName = document.querySelector('#order-name');
 const orderEmail = document.querySelector('#order-email');
-const orderNotes = document.querySelector('#order-notes');
 const orderSubmit = document.querySelector('#order-submit');
 const orderStatus = document.querySelector('#order-status');
 const paintOption = document.querySelector('#paint-option');
@@ -24,8 +23,6 @@ const orderTotal = document.querySelector('#order-total');
 const extrasBox = document.querySelector('#extras-options');
 const giftInput = document.querySelector('#order-gift');
 const giftFields = document.querySelector('#gift-fields');
-const giftTo = document.querySelector('#gift-to');
-const giftMessage = document.querySelector('#gift-message');
 const orderBar = document.querySelector('#order-bar');
 const orderBarTotal = document.querySelector('#order-bar-total');
 const orderBarButton = orderBar.querySelector('button');
@@ -37,6 +34,28 @@ let catalogSizes = [];
 let catalogExtras = { formatos: [], estilos: [], bases: [], cantidadMaxima: 10 };
 let baseNameInput = null;
 let quantityInput = null;
+
+// Aviso junto al campo que falta: borde rojo, el mensaje debajo y el foco ahí.
+function showFieldError(input, message) {
+  setOrderStatus('');
+  const id = input.id + '-error';
+  let note = document.getElementById(id);
+  if (!note) {
+    note = el('p', { id, className: 'field-error' });
+    input.after(note);
+  }
+  note.textContent = message;
+  input.setAttribute('aria-invalid', 'true');
+  input.setAttribute('aria-describedby', id);
+  input.focus();
+}
+function clearFieldError(input) {
+  if (!input.hasAttribute('aria-invalid')) return;
+  input.removeAttribute('aria-invalid');
+  input.removeAttribute('aria-describedby');
+  document.getElementById(input.id + '-error')?.remove();
+}
+orderForm.addEventListener('input', (event) => clearFieldError(event.target));
 
 export function setOrderStatus(message, kind) {
   orderStatus.textContent = message || '';
@@ -115,8 +134,8 @@ function checkedValue(name, fallback) {
 }
 function selectedExtras() {
   const find = (list, id) => list.find((item) => item.id === id) || list[0] || { id: '', precio: 0 };
-  const formato = find(catalogExtras.formatos, checkedValue('formato', ''));
-  const estilo = find(catalogExtras.estilos, checkedValue('estilo', ''));
+  const formato = find(catalogExtras.formatos, checkedValue('format', ''));
+  const estilo = find(catalogExtras.estilos, checkedValue('style', ''));
   const base = find(catalogExtras.bases, checkedValue('base', ''));
   const max = maxQuantity(catalogExtras);
   const quantity = Math.min(max, Math.max(1, Math.round(Number(quantityInput && quantityInput.value) || 1)));
@@ -160,8 +179,8 @@ function buildExtras(extras) {
   catalogExtras = { ...catalogExtras, ...extras };
   extrasBox.replaceChildren();
   const groups = [
-    buildChoiceGroup('Formato', 'formato', extras.formatos),
-    buildChoiceGroup('Estilo', 'estilo', extras.estilos),
+    buildChoiceGroup('Formato', 'format', extras.formatos),
+    buildChoiceGroup('Estilo', 'style', extras.estilos),
     buildChoiceGroup('Base', 'base', extras.bases)
   ].filter(Boolean);
   extrasBox.append(...groups);
@@ -169,6 +188,7 @@ function buildExtras(extras) {
   // Nombre para la base: aparece solo con una base que lo lleva.
   baseNameInput = el('input', {
     id: 'base-name',
+    name: 'baseName',
     type: 'text',
     maxLength: BASE_NAME_MAX,
     autocomplete: 'off',
@@ -189,7 +209,15 @@ function buildExtras(extras) {
   const max = maxQuantity(extras);
   const minus = el('button', { type: 'button', 'aria-label': 'Una menos' }, '−');
   const plus = el('button', { type: 'button', 'aria-label': 'Una más' }, '+');
-  quantityInput = el('input', { id: 'order-quantity', type: 'number', min: 1, max, value: 1, inputMode: 'numeric' });
+  quantityInput = el('input', {
+    id: 'order-quantity',
+    name: 'quantity',
+    type: 'number',
+    min: 1,
+    max,
+    value: 1,
+    inputMode: 'numeric'
+  });
   const step = (delta) => {
     quantityInput.value = Math.min(max, Math.max(1, (Number(quantityInput.value) || 1) + delta));
     updateOrderTotal();
@@ -242,41 +270,42 @@ orderForm.querySelectorAll('input[name="finish"]').forEach((radio) =>
 );
 
 // Regalo: la casilla muestra "Para quién" y la dedicatoria.
-giftInput.addEventListener('change', () => {
+function showGiftFields() {
   giftFields.hidden = !giftInput.checked;
   giftInput.setAttribute('aria-expanded', String(giftInput.checked));
-});
-
-// --- Borrador: lo elegido para la reserva (talla, acabado y extras), para guardarlo y recuperarlo ---
-export function readOrderChoices() {
-  return {
-    size: selectedSize(),
-    finish: selectedFinish(),
-    format: checkedValue('formato', ''),
-    style: checkedValue('estilo', ''),
-    base: checkedValue('base', ''),
-    baseName: baseNameInput ? baseNameInput.value : '',
-    quantity: quantityInput ? quantityInput.value : '1'
-  };
 }
-// Marca de nuevo lo guardado. Lo que ya no exista en el catálogo se ignora y queda lo que había.
+giftInput.addEventListener('change', showGiftFields);
+
+// Los datos de la reserva salen del formulario por el atributo name de cada campo: un campo nuevo con name se
+// guarda en el borrador, se recupera y se envía sin tocar este archivo. Los textos van sin espacios en los bordes.
+function orderData() {
+  return Object.fromEntries(
+    [...new FormData(orderForm)].map(([key, value]) => [key, typeof value === 'string' ? value.trim() : value])
+  );
+}
+
+// --- Borrador: todo el formulario de la reserva, para guardarlo y recuperarlo ---
+export function readOrderChoices() {
+  return Object.fromEntries(new FormData(orderForm));
+}
+// Devuelve cada dato a su campo por el nombre. Una opción que ya no exista en el catálogo se ignora y queda la que
+// había; una casilla marcada se guardó con su nombre y una sin marcar no aparece.
 export function applyOrderChoices(saved) {
-  if (!saved) return;
-  const check = (name, value) => {
-    const input = value && orderForm.querySelector('input[name="' + name + '"][value="' + CSS.escape(value) + '"]');
-    if (input) input.checked = true;
-  };
-  check('size', saved.size);
-  check('formato', saved.format);
-  check('estilo', saved.style);
-  check('base', saved.base);
-  if (baseNameInput) baseNameInput.value = String(saved.baseName || '');
+  if (!saved || typeof saved !== 'object') return;
+  for (const field of orderForm.elements) {
+    if (!field.name || field.type === 'submit' || field.type === 'button') continue;
+    clearFieldError(field);
+    const value = saved[field.name];
+    if (field.type === 'radio') {
+      if (field.value === value) field.checked = true;
+    } else if (field.type === 'checkbox') field.checked = value !== undefined;
+    else if (value !== undefined) field.value = String(value);
+  }
   // Con el mismo tope que el total: si el catálogo bajó el máximo, el campo no muestra más de lo que se cobra.
   if (quantityInput)
-    quantityInput.value = String(Math.min(maxQuantity(catalogExtras), Math.max(1, Number(saved.quantity) || 1)));
-  updateOrderTotal();
-  // El acabado va después del total: si la talla no se puede pintar, updateOrderTotal la deja en blanco.
-  if (saved.finish === 'pintada' && !paintOption.hidden) check('finish', 'pintada');
+    quantityInput.value = String(Math.min(maxQuantity(catalogExtras), Math.max(1, Number(quantityInput.value) || 1)));
+  showGiftFields();
+  // Si la talla guardada no se puede pintar, updateOrderTotal deja el acabado en blanco.
   updateOrderTotal();
   notifyChange();
 }
@@ -311,22 +340,18 @@ export const orderReady = loadCatalog()
 orderForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (!state.hasGeneratedModel || orderBusy || orderSent) return;
-  const name = orderName.value.trim();
-  const email = orderEmail.value.trim();
-  if (!name) {
-    setOrderStatus('Escribe tu nombre para reservar.', 'error');
-    orderName.focus();
+  const data = orderData();
+  if (!data.name) {
+    showFieldError(orderName, 'Escribe tu nombre para reservar.');
     return;
   }
-  if (!orderEmail.checkValidity() || !email) {
-    setOrderStatus('Revisa tu correo: lo usaremos para confirmar el pedido.', 'error');
-    orderEmail.focus();
+  if (!orderEmail.checkValidity() || !data.email) {
+    showFieldError(orderEmail, 'Revisa tu correo: lo usaremos para confirmar el pedido.');
     return;
   }
   const extras = selectedExtras();
   if (extras.base.conNombre && !extras.baseName) {
-    setOrderStatus('Escribe el nombre que va en la base.', 'error');
-    baseNameInput.focus();
+    showFieldError(baseNameInput, 'Escribe el nombre que va en la base.');
     return;
   }
   orderBusy = true;
@@ -338,22 +363,8 @@ orderForm.addEventListener('submit', async (event) => {
       {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          taskId: state.taskId,
-          size: selectedSize(),
-          finish: selectedFinish(),
-          name,
-          email,
-          notes: orderNotes.value.trim(),
-          format: extras.formato.id,
-          style: extras.estilo.id,
-          base: extras.base.id,
-          baseName: extras.baseName,
-          quantity: extras.quantity,
-          gift: giftInput.checked,
-          giftTo: giftInput.checked ? giftTo.value.trim() : '',
-          giftMessage: giftInput.checked ? giftMessage.value.trim() : ''
-        })
+        // Lo que no corresponde (la dedicatoria sin regalo, el nombre sin una base que lo lleve) lo descarta el servidor.
+        body: JSON.stringify({ ...data, taskId: state.taskId, quantity: extras.quantity, gift: 'gift' in data })
       },
       'No se pudo registrar la reserva.'
     );
@@ -367,7 +378,7 @@ orderForm.addEventListener('submit', async (event) => {
     orderStatus.append(
       'Reserva ',
       codeText,
-      ' recibida. Te escribiremos a ' + email + ' para confirmar el pago y el envío.'
+      ' recibida. Te escribiremos a ' + data.email + ' para confirmar el pago y el envío.'
     );
     const trackLink = el(
       'a',
