@@ -212,6 +212,10 @@ const ALERT_TEXT = {
   'clave-invalida': {
     subject: 'Tripo rechazó la clave',
     text: 'Las vistas previas están detenidas: Tripo no aceptó la clave. Revisa TRIPO_API_KEY en el archivo .env del servidor y reinícialo; mientras tanto, los clientes ven el mensaje "La vista previa no está disponible".'
+  },
+  caido: {
+    subject: 'Tripo no responde hace más de una hora',
+    text: 'Los clientes que intentan crear una vista previa reciben un error: Tripo no responde (servicio caído o sin conexión desde el servidor). Revisa el estado de Tripo y la conexión del servidor. Si se arregla solo no hace falta nada: el sitio vuelve a funcionar en cuanto Tripo responda.'
   }
 };
 export function buildProviderAlertEmail(kind, detail, config) {

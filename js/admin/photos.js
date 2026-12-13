@@ -20,7 +20,8 @@ function photoSrc(photo) {
 export function photoThumb(order, index) {
   const photo = order.photos[index];
   const label = photoLabel(photo);
-  const image = el('img', { alt: '', loading: 'lazy', src: photoSrc(photo) });
+  // Medidas del recuadro (las fija el CSS): la página no se mueve mientras cargan.
+  const image = el('img', { alt: '', loading: 'lazy', width: 84, height: 84, src: photoSrc(photo) });
   const button = el(
     'button',
     {

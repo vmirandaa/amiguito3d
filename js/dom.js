@@ -22,3 +22,24 @@ export function el(tag, props, ...children) {
   node.append(...children.filter((child) => child !== null && child !== undefined && child !== false && child !== ''));
   return node;
 }
+
+// Aviso junto al campo que falta o está mal: borde rojo, el mensaje debajo (lo lee el lector de pantalla) y el foco
+// ahí. Cada formulario lo borra al escribir con clearFieldError en su evento input.
+export function showFieldError(input, message) {
+  const id = input.id + '-error';
+  let note = document.getElementById(id);
+  if (!note) {
+    note = el('p', { id, className: 'field-error' });
+    input.after(note);
+  }
+  note.textContent = message;
+  input.setAttribute('aria-invalid', 'true');
+  input.setAttribute('aria-describedby', id);
+  input.focus();
+}
+export function clearFieldError(input) {
+  if (!input.hasAttribute('aria-invalid')) return;
+  input.removeAttribute('aria-invalid');
+  input.removeAttribute('aria-describedby');
+  document.getElementById(input.id + '-error')?.remove();
+}

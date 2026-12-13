@@ -13,7 +13,8 @@ process.env.PORT = '0';
 process.env.SMTP_HOST = ' ';
 const { handleContact, readContacts } = await import('../lib/contact.mjs');
 const { issuePass } = await import('../lib/pass.mjs');
-const { alertShop } = await import('../lib/previews.mjs');
+const { alertShop, providerWorked } = await import('../lib/previews.mjs');
+const { ProviderError } = await import('../providers/shared.mjs');
 const { canWrite } = await import('../lib/health.mjs');
 const { mailConfig, buildContactEmail, buildProviderAlertEmail } = await import('../mailer.mjs');
 after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -97,6 +98,7 @@ test('la alerta al taller nombra el problema y escapa el detalle', () => {
   assert.match(noCredits.text, /Recarga créditos/);
   assert.match(noCredits.html, /código 2010 &lt;b&gt;/);
   assert.match(buildProviderAlertEmail('clave-invalida', '', config).text, /TRIPO_API_KEY/);
+  assert.match(buildProviderAlertEmail('caido', '', config).subject, /no responde/);
   assert.equal(buildProviderAlertEmail('otro', '', config), null);
 });
 
@@ -116,6 +118,28 @@ test('el aviso por Tripo sale una vez cada 6 horas por tipo y solo por créditos
   assert.equal(alertShop(new Error('otro'), start, fakeSend), false);
   assert.equal(alertShop({ code: 2010, message: 'x' }, start + 6 * hour, fakeSend), true);
   assert.deepEqual(kinds, ['sin-creditos', 'clave-invalida', 'sin-creditos']);
+});
+
+test('el aviso por Tripo caído sale solo si falla sin respuesta por más de una hora seguida', () => {
+  const kinds = [];
+  const fakeSend = async (kind, detail) => {
+    kinds.push(kind);
+    assert.match(detail, /^Falla desde /);
+    return { configured: false };
+  };
+  const hour = 60 * 60 * 1000;
+  const start = Date.now() + 200 * hour;
+  const down = () => new ProviderError('Tripo POST /task: sin respuesta');
+  assert.equal(alertShop(down(), start, fakeSend), false, 'la primera falla no avisa');
+  assert.equal(alertShop(down(), start + 0.5 * hour, fakeSend), false);
+  providerWorked();
+  assert.equal(alertShop(down(), start + 1.2 * hour, fakeSend), false, 'volvió entre medio: la cuenta parte de nuevo');
+  assert.equal(alertShop(down(), start + 2.3 * hour, fakeSend), true);
+  assert.equal(alertShop(down(), start + 3 * hour, fakeSend), false, 'no repite antes de 6 horas');
+  // Un error con código de Tripo (por ejemplo fotos malas) no cuenta como caído.
+  assert.equal(alertShop(new ProviderError('x', { code: 2008 }), start + 9 * hour, fakeSend), false);
+  assert.deepEqual(kinds, ['caido']);
+  providerWorked();
 });
 
 test('la ruta de salud detecta una carpeta donde no se puede escribir', async () => {

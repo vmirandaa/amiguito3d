@@ -1,8 +1,10 @@
 // Datos públicos del negocio que entrega el servidor (/api/site). Se piden una sola vez por página.
 // Sin servidor (GitHub Pages) o sin número configurado, phone queda vacío y no se muestra nada.
+import { NO_SERVER } from './api.js';
+
 let site;
 export function loadSite() {
-  site ??= fetch('/api/site')
+  site ??= (NO_SERVER ? Promise.reject() : fetch('/api/site'))
     .then((response) => (response.ok ? response.json() : {}))
     .catch(() => ({}))
     .then((data) => ({ phone: /^\d{10,15}$/.test(data?.phone) ? data.phone : '' }));

@@ -2,7 +2,7 @@
 import { loadViewer, SAMPLE_WHITE, viewerMaterials, paintMaterials } from './viewer.js';
 import { ORDER_CODE, formatPrice, figureText, SPECIES_LABELS } from './rules.js';
 import { request, requestJson } from './api.js';
-import { el } from './dom.js';
+import { el, showFieldError, clearFieldError } from './dom.js';
 import { loadSite, whatsappLink } from './site.js';
 
 const trackForm = document.querySelector('#tracking-form');
@@ -119,20 +119,14 @@ function renderTracking(order) {
   // El formulario se ocultó con el foco adentro: se lleva al título del resultado, que el lector de pantalla anuncia.
   document.querySelector('#tracking-title').focus({ preventScroll: true });
 }
+trackForm.addEventListener('input', (event) => clearFieldError(event.target));
 trackForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const code = trackCode.value.trim();
   const email = trackEmail.value.trim();
-  if (!code) {
-    setAccountMessage(trackMessage, 'Escribe el código de tu reserva.', true);
-    trackCode.focus();
-    return;
-  }
-  if (!email || !trackEmail.checkValidity()) {
-    setAccountMessage(trackMessage, 'Revisa tu correo.', true);
-    trackEmail.focus();
-    return;
-  }
+  setAccountMessage(trackMessage, '');
+  if (!code) return showFieldError(trackCode, 'Escribe el código de tu reserva.');
+  if (!email || !trackEmail.checkValidity()) return showFieldError(trackEmail, 'Revisa tu correo.');
   setAccountMessage(trackMessage, 'Buscando tu reserva…');
   try {
     const result = await requestJson(

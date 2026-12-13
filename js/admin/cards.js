@@ -69,7 +69,7 @@ function showStatus(entry) {
 
 function buildCard(order, states, onStatusChange) {
   const card = el('dl', { className: 'order-card' });
-  const date = new Date(order.createdAt);
+  const date = new Date(order.createdAt || NaN); // new Date(null) daría 1970
   const when = Number.isNaN(date.getTime())
     ? ''
     : date.toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' });
@@ -168,8 +168,27 @@ function buildCard(order, states, onStatusChange) {
   cards.set(order.code, entry);
   showStatus(entry);
 
-  select.addEventListener('change', async () => {
-    // Con las flechas del teclado cada paso dispara "change": sin esta pregunta, recorrer la lista mandaría correos.
+  // Con el selector cerrado, cada flecha (o letra) cambia el valor y dispara "change": esos pasos no se guardan al
+  // tiro, sino al apretar Enter o salir del selector. Con el mouse se guarda al elegir.
+  let keyStep = false;
+  let pending = false;
+  select.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && pending) {
+      event.preventDefault();
+      saveStatus();
+    } else if (!event.altKey && (event.key.startsWith('Arrow') || /^(Home|End|Page(Up|Down)|.)$/.test(event.key)))
+      keyStep = true;
+  });
+  select.addEventListener('change', () => {
+    if (keyStep) pending = true;
+    else saveStatus();
+    keyStep = false;
+  });
+  select.addEventListener('blur', () => pending && saveStatus());
+
+  async function saveStatus() {
+    pending = false;
+    if (select.value === order.status) return;
     const label = (STATE_LABELS[select.value] || select.value).toLowerCase();
     if (
       STATUS_MAIL.includes(select.value) &&
@@ -205,7 +224,7 @@ function buildCard(order, states, onStatusChange) {
     onStatusChange();
     // Deshabilitado mientras guardaba, el selector pierde el foco: vuelve a él (si sigue a la vista con el filtro).
     if (document.activeElement === document.body) select.focus();
-  });
+  }
   return card;
 }
 

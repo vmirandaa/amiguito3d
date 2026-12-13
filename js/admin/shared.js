@@ -13,7 +13,7 @@ export function field(label, ...content) {
   return el('div', {}, el('dt', label), el('dd', {}, ...content));
 }
 export function shortDate(value) {
-  const date = new Date(value);
+  const date = new Date(value || NaN); // new Date(null) daría 1970
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('es-CL', { dateStyle: 'medium' });
 }
 

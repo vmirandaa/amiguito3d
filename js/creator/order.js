@@ -1,6 +1,6 @@
 // Reserva de la figura: tamaño, acabado (en blanco o pintada), extras, cantidad, total y envío del pedido.
 // También el acabado del visor, porque elegir "pintada" muestra la vista previa con sus colores.
-import { el, PHONE_QUERY } from '../dom.js';
+import { el, PHONE_QUERY, showFieldError, clearFieldError } from '../dom.js';
 import { loadCatalog } from '../catalog.js';
 import { requestJson } from '../api.js';
 import { paintMaterials } from '../viewer.js';
@@ -35,26 +35,6 @@ let catalogExtras = { formatos: [], estilos: [], bases: [], cantidadMaxima: 10 }
 let baseNameInput = null;
 let quantityInput = null;
 
-// Aviso junto al campo que falta: borde rojo, el mensaje debajo y el foco ahí.
-function showFieldError(input, message) {
-  setOrderStatus('');
-  const id = input.id + '-error';
-  let note = document.getElementById(id);
-  if (!note) {
-    note = el('p', { id, className: 'field-error' });
-    input.after(note);
-  }
-  note.textContent = message;
-  input.setAttribute('aria-invalid', 'true');
-  input.setAttribute('aria-describedby', id);
-  input.focus();
-}
-function clearFieldError(input) {
-  if (!input.hasAttribute('aria-invalid')) return;
-  input.removeAttribute('aria-invalid');
-  input.removeAttribute('aria-describedby');
-  document.getElementById(input.id + '-error')?.remove();
-}
 orderForm.addEventListener('input', (event) => clearFieldError(event.target));
 
 export function setOrderStatus(message, kind) {
@@ -341,6 +321,7 @@ orderForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (!state.hasGeneratedModel || orderBusy || orderSent) return;
   const data = orderData();
+  setOrderStatus('');
   if (!data.name) {
     showFieldError(orderName, 'Escribe tu nombre para reservar.');
     return;

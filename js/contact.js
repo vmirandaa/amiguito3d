@@ -1,6 +1,7 @@
 // Formulario de contacto de la portada (preguntas frecuentes). Lo recibe el servidor en /api/contact, con la misma
 // protección que el creador: un pase firmado que se pide al abrir la página y que sirve una vez.
-import { requestJson } from './api.js';
+import { requestJson, NO_SERVER } from './api.js';
+import { showFieldError, clearFieldError } from './dom.js';
 
 const form = document.querySelector('#contact-form');
 const nameInput = document.querySelector('#contact-name');
@@ -16,6 +17,7 @@ function setStatus(text, isError) {
   statusBox.className = 'account-message' + (isError ? ' error' : '');
 }
 async function refreshPass() {
+  if (NO_SERVER) return;
   try {
     pass = (await requestJson('/api/pass', { cache: 'no-store' })).pass || '';
   } catch {
@@ -34,6 +36,7 @@ function post(body) {
   );
 }
 refreshPass();
+form.addEventListener('input', (event) => clearFieldError(event.target));
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -43,10 +46,12 @@ form.addEventListener('submit', async (event) => {
     message: messageInput.value.trim(),
     website: document.querySelector('#contact-website').value
   };
-  if (!body.name) return (setStatus('Escribe tu nombre.', true), nameInput.focus());
+  setStatus('');
+  if (!body.name) return showFieldError(nameInput, 'Escribe tu nombre.');
   if (!body.email || !emailInput.checkValidity())
-    return (setStatus('Revisa tu correo: lo usaremos para responderte.', true), emailInput.focus());
-  if (!body.message) return (setStatus('Escribe tu mensaje.', true), messageInput.focus());
+    return showFieldError(emailInput, 'Revisa tu correo: lo usaremos para responderte.');
+  if (!body.message) return showFieldError(messageInput, 'Escribe tu mensaje.');
+  if (NO_SERVER) return setStatus('El formulario todavía no está activo.' + FALLBACK, true);
   submit.disabled = true;
   setStatus('Enviando tu mensaje…');
   try {

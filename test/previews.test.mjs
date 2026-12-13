@@ -11,9 +11,13 @@ process.env.PREVIEW_DAILY_BUDGET = '1';
 process.env.PORT = '0';
 const { handleGenerate } = await import('../lib/previews.mjs');
 const { issuePass } = await import('../lib/pass.mjs');
+const { photoType } = await import('../lib/previews.mjs');
+// El comienzo de un JPG: el servidor revisa los primeros bytes, no el tipo que dice el navegador.
+const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
+const jpeg = (size = 0) => Buffer.concat([JPEG, Buffer.alloc(size)]);
 
 // Una solicitud de vista previa con una foto, como la que envía el creador.
-async function generate(type = 'image/jpeg', photo = 'foto') {
+async function generate(type = 'image/jpeg', photo = jpeg()) {
   const form = new FormData();
   form.append('images', new Blob([photo], { type }), 'foto.jpg');
   form.append('image_label', 'Front');
@@ -38,9 +42,21 @@ test('con el tope en 1, de dos solicitudes simultáneas solo una pasa', async ()
 
 test('un envío rechazado (formato malo, servicio caído) devuelve el cupo', async () => {
   // Con el tope en 1: si el rechazo gastara cupo, la siguiente sería 429.
-  assert.equal(await generate('text/plain'), 400);
+  assert.equal(await generate('text/plain', 'no soy una foto'), 400);
   assert.notEqual(await generate(), 429);
   assert.notEqual(await generate(), 429, 'el servicio no respondió: tampoco gasta cupo');
+});
+
+test('una foto se reconoce por sus primeros bytes, no por el tipo que declara el navegador', async () => {
+  const blob = (bytes) => new Blob([Buffer.from(bytes)]);
+  assert.equal(await photoType(blob(JPEG)), 'image/jpeg');
+  assert.equal(await photoType(blob([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0])), 'image/png');
+  assert.equal(await photoType(new Blob(['RIFF', Buffer.alloc(4), 'WEBPVP8 '])), 'image/webp');
+  assert.equal(await photoType(new Blob(['<html>hola</html>'])), '');
+  assert.equal(await photoType(new Blob(['RIFF', Buffer.alloc(4), 'WAVE'])), '', 'un audio no es WEBP');
+  assert.equal(await photoType(new Blob([])), '');
+  // Un archivo de texto que dice ser JPG se rechaza.
+  assert.equal(await generate('image/jpeg', 'no soy una foto'), 400);
 });
 
 test('con el servicio 3D caído (sin respuesta) se responde 502 con un mensaje para el cliente, no 500', async () => {
@@ -49,9 +65,9 @@ test('con el servicio 3D caído (sin respuesta) se responde 502 con un mensaje p
 });
 
 test('una foto de más de 5 MB se rechaza con 413; una de 4 MB pasa el límite de peso', async () => {
-  assert.equal(await generate('image/jpeg', Buffer.alloc(6 * 1024 * 1024)), 413);
+  assert.equal(await generate('image/jpeg', jpeg(6 * 1024 * 1024)), 413);
   // Llega hasta el servicio 3D (caído en esta prueba): 502, no 413.
-  assert.equal(await generate('image/jpeg', Buffer.alloc(4 * 1024 * 1024)), 502);
+  assert.equal(await generate('image/jpeg', jpeg(4 * 1024 * 1024)), 502);
 });
 
 test('se procesan como máximo 3 subidas a la vez; las demás esperan su turno y también empiezan', async () => {
