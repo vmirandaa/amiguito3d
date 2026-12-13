@@ -1,0 +1,210 @@
+/* global document -- las funciones de waitForFunction corren dentro del navegador */
+// Prueba del panel en un navegador de verdad (Edge o Chrome ya instalados, sin ventana), con el servidor real y
+// tres reservas de ejemplo: ingreso, filtros, búsqueda, estados, lo escrito sin guardar, notas, envío y salir.
+// Si el equipo no tiene Edge ni Chrome, la prueba se salta (lo dice al correr). Se corre con: npm test
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ordersDir = fs.mkdtempSync(path.join(os.tmpdir(), 'forma-panel-'));
+const ADMIN = { user: 'admin-prueba', password: 'clave-prueba-' + Date.now() };
+const [ANA, BERTA, CARLOS] = ['F-0000A001', 'F-0000B002', 'F-0000C003'];
+
+function seedOrder(code, name, email, petName) {
+  return {
+    code,
+    createdAt: new Date().toISOString(),
+    size: 'M',
+    measure: '10 cm',
+    finish: 'blanco',
+    basePrice: 22990,
+    paintPrice: 0,
+    format: 'figura',
+    style: 'realista',
+    base: 'sin-base',
+    baseName: '',
+    extraPrice: 0,
+    extrasText: '',
+    quantity: 1,
+    unitPrice: 22990,
+    price: 22990,
+    name,
+    email,
+    petName,
+    species: 'perro',
+    petNotes: '',
+    notes: '',
+    photos: [],
+    provider: 'tripo',
+    providerTask: 'prueba-panel'
+  };
+}
+fs.writeFileSync(
+  path.join(ordersDir, 'pedidos.jsonl'),
+  [
+    seedOrder(ANA, 'Ana Pérez', 'ana@example.test', 'Toby'),
+    seedOrder(BERTA, 'Berta Soto', 'berta@example.test', 'Luna'),
+    seedOrder(CARLOS, 'Carlos Ruiz', 'carlos@example.test', 'Max')
+  ]
+    .map((order) => JSON.stringify(order) + '\n')
+    .join('')
+);
+
+// Edge viene con Windows; si no está, Chrome. Sin ninguno, la prueba se salta.
+async function launchBrowser() {
+  for (const channel of ['msedge', 'chrome']) {
+    try {
+      return await chromium.launch({ channel });
+    } catch {
+      /* se prueba el siguiente */
+    }
+  }
+  return null;
+}
+function freePort() {
+  return new Promise((resolve) => {
+    const probe = net.createServer().listen(0, '127.0.0.1', () => {
+      const { port } = probe.address();
+      probe.close(() => resolve(port));
+    });
+  });
+}
+
+let browser;
+let site;
+after(async () => {
+  await browser?.close();
+  if (site && site.exitCode === null && site.signalCode === null) {
+    const exited = new Promise((resolve) => site.once('exit', resolve));
+    site.kill();
+    await exited;
+  }
+  fs.rmSync(ordersDir, { recursive: true, force: true });
+});
+
+browser = await launchBrowser();
+test('panel en el navegador', { timeout: 60_000, skip: !browser && 'no hay Edge ni Chrome' }, async () => {
+  const port = await freePort();
+  // Un espacio deja vacía la variable y evita que .env la llene. Sin Tripo: el panel no lo usa.
+  const env = {
+    ...process.env,
+    PORT: String(port),
+    HOST: '127.0.0.1',
+    ORDERS_DIR: ordersDir,
+    ADMIN_USER: ADMIN.user,
+    ADMIN_PASSWORD: ADMIN.password,
+    TRIPO_API_KEY: ' ',
+    SMTP_HOST: ' ',
+    SMTP_USER: ' ',
+    TRUST_PROXY: ' ',
+    COOKIE_SECURE: ' '
+  };
+  site = spawn(process.execPath, ['server.mjs'], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] });
+  let log = '';
+  site.stdout.on('data', (chunk) => (log += chunk));
+  site.stderr.on('data', (chunk) => (log += chunk));
+  for (let i = 0; i < 50 && !log.includes('AMIGUITO 3D disponible'); i += 1)
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.match(log, /AMIGUITO 3D disponible/, 'el servidor no arrancó:\n' + log);
+
+  const page = await browser.newPage();
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  // Lo que el panel guarda, para comprobar cuántas veces y qué.
+  const saves = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && /\/api\/admin\/orders\//.test(request.url()))
+      saves.push(request.url().split('/orders/')[1] + ' ' + request.postData());
+  });
+  const status = (code) => page.getByLabel('Estado de la reserva ' + code);
+  const note = (code) => page.getByLabel('Nota interna de la reserva ' + code);
+  const visibleCards = () => page.locator('.order-card:visible');
+  const filter = (name) => page.locator('#admin-filters button', { hasText: name });
+  const savedOrders = async () =>
+    (await page.evaluate(() => fetch('/api/admin/orders').then((response) => response.json()))).orders;
+  const answerConfirm = (accept) => page.once('dialog', (dialog) => (accept ? dialog.accept() : dialog.dismiss()));
+
+  // Ingreso.
+  await page.goto('http://127.0.0.1:' + port + '/admin.html');
+  await page.locator('#admin-user').fill(ADMIN.user);
+  await page.locator('#admin-password').fill(ADMIN.password);
+  await page.locator('#admin-password').press('Enter');
+  await visibleCards().first().waitFor();
+  assert.equal(await visibleCards().count(), 3);
+
+  // Una nota escrita sin guardar sobrevive a filtros, búsqueda y cambios de estado de otra reserva.
+  await note(ANA).fill('Llamar el lunes');
+  await status(BERTA).selectOption('contactada');
+  await page.waitForFunction(() => document.querySelector('#board-message').textContent.includes('como contactada'));
+  await filter('Contactada').click();
+  assert.equal(await visibleCards().count(), 1);
+  assert.match(await page.locator('#admin-count').textContent(), /Mostrando 1 de 3 reservas/);
+  assert.equal(await page.evaluate(() => document.activeElement.textContent.startsWith('Contactada')), true);
+  await filter('Todas').click();
+  await page.locator('#admin-search').fill('berta');
+  assert.equal(await visibleCards().count(), 1);
+  await page.locator('#admin-search').fill('nadie-se-llama-asi');
+  assert.equal(await visibleCards().count(), 0);
+  assert.match(await page.locator('.admin-empty').first().textContent(), /No hay reservas que coincidan/);
+  assert.equal(await page.locator('#admin-csv').isDisabled(), true);
+  await page.locator('#admin-search').fill('');
+  assert.equal(await visibleCards().count(), 3);
+  assert.equal(await note(ANA).inputValue(), 'Llamar el lunes');
+
+  // "Actualizar" vuelve a pedir las reservas y la nota sin guardar sigue ahí.
+  await page.locator('#admin-refresh').click();
+  await page.waitForFunction(() => !document.querySelector('#board-message').textContent.includes('Cargando'));
+  assert.equal(await note(ANA).inputValue(), 'Llamar el lunes');
+
+  // Pasar a "Pagada" pide confirmación: si se cancela, el estado vuelve atrás y no se guarda nada.
+  const before = saves.length;
+  answerConfirm(false);
+  await status(CARLOS).selectOption('pagada');
+  assert.equal(await status(CARLOS).inputValue(), 'nueva');
+  assert.equal(saves.length, before);
+  answerConfirm(true);
+  await status(CARLOS).selectOption('pagada');
+  await page.locator('#carrier-' + CARLOS).waitFor();
+
+  // Con el envío escrito sin guardar, pasar a "Enviada" lo guarda primero.
+  await page.locator('#carrier-' + CARLOS).fill('Starken');
+  await page.locator('#shipping-number-' + CARLOS).fill('123456789');
+  answerConfirm(true);
+  await status(CARLOS).selectOption('enviada');
+  await page.waitForFunction(() => document.querySelector('#board-message').textContent.includes('como enviada'));
+  const carlos = (await savedOrders()).find((order) => order.code === CARLOS);
+  assert.equal(carlos.status, 'enviada');
+  assert.deepEqual(carlos.shipping, { carrier: 'Starken', number: '123456789' });
+
+  // Con el teclado, las flechas no guardan; Enter guarda una sola vez el estado elegido.
+  const beforeKeys = saves.length;
+  await status(ANA).focus();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(saves.length, beforeKeys, 'las flechas no deben guardar');
+  assert.equal(await status(ANA).inputValue(), 'pagada');
+  answerConfirm(true);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('#board-message').textContent.includes('como pagada'));
+  assert.deepEqual(saves.slice(beforeKeys), [ANA + '/status {"status":"pagada"}']);
+
+  // Guardar la nota y recargar: queda guardada.
+  await page.getByLabel('Guardar la nota de la reserva ' + ANA).click();
+  await page.waitForFunction(() => document.querySelector('#board-message').textContent.includes('Nota'));
+  await page.reload();
+  await visibleCards().first().waitFor();
+  assert.equal(await note(ANA).inputValue(), 'Llamar el lunes');
+
+  // Salir vuelve al ingreso.
+  await page.locator('#admin-logout').click();
+  await page.locator('#admin-form').waitFor();
+  assert.equal(await page.locator('#admin-board').isHidden(), true);
+  assert.deepEqual(pageErrors, [], 'errores en la página');
+});

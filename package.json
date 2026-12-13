@@ -11,6 +11,7 @@
     "dev:fake": "node tools/fake-tripo.mjs --site",
     "backup": "node tools/backup.mjs backup",
     "restore": "node tools/backup.mjs restore",
+    "correos": "node tools/ver-correos.mjs",
     "mail:test": "node tools/mail-check.mjs",
     "build:css": "sass scss/main.scss css/main.css --no-source-map --style=expanded",
     "watch:css": "sass scss/main.scss css/main.css --no-source-map --style=expanded --watch",
@@ -26,6 +27,7 @@
     "@eslint/js": "^9.39.5",
     "eslint": "^9.39.5",
     "globals": "^16.5.0",
+    "playwright-core": "^1.66.0",
     "prettier": "^3.10.1",
     "sass": "^1.108.2"
   }

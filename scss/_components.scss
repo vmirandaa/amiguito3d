@@ -41,6 +41,21 @@
 }
 // Línea de avance de la página bajo la barra (portada): la mueve --page desde js/main.js.
 .nav-progress { position: absolute; left: 0; bottom: -1px; width: 100%; height: 1px; background: var(--color-dusk-glow); transform-origin: left; transform: scaleX(var(--page, 0)); pointer-events: none; }
+// Esqueleto: bloques del tamaño de lo que viene mientras llega el catálogo, para que la página no salte.
+// Late suave solo si se permite el movimiento.
+.skeleton { display: block; border-radius: var(--radius-field); background: var(--color-rule); }
+.skeleton--figure { width: 55%; height: 100%; align-self: end; }
+.skeleton--title { width: 45%; height: 1.6em; }
+.skeleton--line { width: 70%; height: 1em; }
+.skeleton--short { width: 50%; height: 0.85em; }
+// En las tallas de la portada miden lo mismo que el texto que reemplazan (la página no salta al llegar).
+.size-skeleton .size-cm { height: 1em; }
+.size-skeleton .size-badge { height: 1.5em; }
+.size-skeleton :is(.size-price, .size-note) { height: 1.5em; border-block: 0.3em solid transparent; background-clip: padding-box; }
+@keyframes skeleton-pulse { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: no-preference) { .skeleton { animation: skeleton-pulse 1.6s ease-in-out infinite; } }
+// Con "reducir movimiento" no se mueve nada con el scroll, tampoco esta línea.
+@media (prefers-reduced-motion: reduce) { .nav-progress { display: none; } }
 .nav-num { margin-right: var(--space-2xs); font-size: var(--text-xs); color: var(--color-muted); font-variant-numeric: tabular-nums; }
 .header-inner {
   display: flex;

@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { fileURLToPath } from 'node:url';
+import zlib from 'node:zlib';
 
 // Una carpeta de reservas dentro de una carpeta pública (data/), como si ORDERS_DIR apuntara ahí. Se borra al terminar.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -56,4 +57,36 @@ test('nunca entrega las reservas, la configuración ni el código del servidor',
   assert.equal(await status('/server.mjs::$DATA'), 404);
   assert.equal(await status('/package.json'), 404);
   assert.equal(await status('/../server.mjs'), 403);
+});
+
+// Pide un archivo con Accept-Encoding y devuelve { headers, body } ya juntado.
+function fetchFile(url, acceptEncoding) {
+  const response = new PassThrough();
+  const chunks = [];
+  response.writeHead = (code, headers) => (response.headers = headers);
+  response.on('data', (chunk) => chunks.push(chunk));
+  return new Promise((resolve) => {
+    response.on('finish', () => resolve({ headers: response.headers, body: Buffer.concat(chunks) }));
+    serveStatic(url, response, false, '', acceptEncoding);
+  });
+}
+
+test('comprime el texto y la figura si el navegador lo acepta, y deja igual lo demás', async () => {
+  const css = fs.readFileSync(path.join(root, 'css', 'main.css'));
+  const br = await fetchFile('/css/main.css', 'gzip, deflate, br');
+  assert.equal(br.headers['content-encoding'], 'br');
+  assert.equal(br.headers.vary, 'accept-encoding');
+  assert.ok(br.body.length < css.length / 3);
+  assert.deepEqual(zlib.brotliDecompressSync(br.body), css);
+  const gzip = await fetchFile('/css/main.css', 'gzip, br;q=0');
+  assert.equal(gzip.headers['content-encoding'], 'gzip');
+  assert.deepEqual(zlib.gunzipSync(gzip.body), css);
+  // La página comprimida conserva su política de seguridad.
+  const page = await fetchFile('/index.html', 'br');
+  assert.equal(page.headers['content-encoding'], 'br');
+  assert.ok(page.headers['content-security-policy']);
+  assert.deepEqual(zlib.brotliDecompressSync(page.body), fs.readFileSync(path.join(root, 'index.html')));
+  // Sin Accept-Encoding, o una imagen (ya comprimida), va tal cual.
+  assert.equal((await fetchFile('/css/main.css', '')).headers['content-encoding'], undefined);
+  assert.equal((await fetchFile('/assets/images/sample-figure.webp', 'br')).headers['content-encoding'], undefined);
 });

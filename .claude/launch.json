@@ -40,6 +40,20 @@
         "set HOST=0.0.0.0&& node tools/fake-tripo.mjs --site"
       ],
       "port": 4174
+    },
+    {
+      "name": "correos",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4197",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        ".verify"
+      ],
+      "port": 4197
     }
   ]
 }

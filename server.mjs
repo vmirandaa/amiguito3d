@@ -36,17 +36,24 @@ const ROUTES = {
 async function route(request, response) {
   // Una dirección como "//x" se lee como otro servidor y no se puede armar: se trata como página que no existe.
   const pathname = URL.parse(request.url, 'http://' + HOST + ':' + PORT)?.pathname ?? '/404';
-  const fixed = ROUTES[request.method + ' ' + pathname];
+  // HEAD es un GET sin cuerpo (lo usan los monitores); Node no manda el cuerpo por su cuenta.
+  const method = request.method === 'HEAD' ? 'GET' : request.method;
+  const fixed = ROUTES[method + ' ' + pathname];
   if (fixed) return await fixed(request, response);
   if (pathname.startsWith('/api/admin/')) return await handleAdmin(request, response, pathname);
   const statusMatch = pathname.match(/^\/api\/status\/([0-9a-f-]{36})$/i);
-  if (request.method === 'GET' && statusMatch) return await handleStatus(statusMatch[1], response);
+  if (method === 'GET' && statusMatch) return await handleStatus(statusMatch[1], response);
   const modelMatch = pathname.match(/^\/api\/model\/([0-9a-f-]{36})$/i);
-  if (request.method === 'GET' && modelMatch) return await handleModel(modelMatch[1], response);
-  if (request.method !== 'GET' && request.method !== 'HEAD')
-    return sendJson(response, 405, { error: 'Método no permitido.' });
+  if (method === 'GET' && modelMatch) return await handleModel(modelMatch[1], response);
+  if (method !== 'GET') return sendJson(response, 405, { error: 'Método no permitido.' });
   const wantsHtml = String(request.headers.accept || '').includes('text/html') && !pathname.startsWith('/api/');
-  return await serveStatic(pathname, response, wantsHtml, request.headers['if-modified-since']);
+  return await serveStatic(
+    pathname,
+    response,
+    wantsHtml,
+    request.headers['if-modified-since'],
+    request.headers['accept-encoding']
+  );
 }
 
 const server = http.createServer(async (request, response) => {

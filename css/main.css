@@ -394,6 +394,62 @@ figure {
   pointer-events: none;
 }
 
+.skeleton {
+  display: block;
+  border-radius: var(--radius-field);
+  background: var(--color-rule);
+}
+
+.skeleton--figure {
+  width: 55%;
+  height: 100%;
+  align-self: end;
+}
+
+.skeleton--title {
+  width: 45%;
+  height: 1.6em;
+}
+
+.skeleton--line {
+  width: 70%;
+  height: 1em;
+}
+
+.skeleton--short {
+  width: 50%;
+  height: 0.85em;
+}
+
+.size-skeleton .size-cm {
+  height: 1em;
+}
+
+.size-skeleton .size-badge {
+  height: 1.5em;
+}
+
+.size-skeleton :is(.size-price, .size-note) {
+  height: 1.5em;
+  border-block: 0.3em solid transparent;
+  background-clip: padding-box;
+}
+
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    animation: skeleton-pulse 1.6s ease-in-out infinite;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-progress {
+    display: none;
+  }
+}
 .nav-num {
   margin-right: var(--space-2xs);
   font-size: var(--text-xs);
@@ -995,6 +1051,10 @@ legend {
 }
 .size-option[hidden] {
   display: none;
+}
+.size-option.size-skeleton {
+  cursor: default;
+  gap: var(--space-xs);
 }
 
 @media (max-width: 700px) {

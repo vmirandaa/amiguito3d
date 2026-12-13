@@ -148,6 +148,7 @@ legend { padding: 0; }
   &:has(input:checked) { border-color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent); background: color-mix(in oklab, var(--color-accent) 7%, var(--color-surface)); }
   &:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
   &[hidden] { display: none; }
+  &.size-skeleton { cursor: default; gap: var(--space-xs); }
 }
 
 @include phone {

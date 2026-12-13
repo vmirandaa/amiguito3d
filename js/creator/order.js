@@ -292,6 +292,10 @@ export function applyOrderChoices(saved) {
 
 // Las tallas y los extras se arman cuando llega el catálogo: el borrador se aplica después de esto.
 export const orderReady = loadCatalog()
+  .finally(() => {
+    sizeOptions.querySelectorAll('.size-skeleton').forEach((placeholder) => placeholder.remove());
+    sizeOptions.removeAttribute('aria-busy');
+  })
   .then((catalog) => {
     catalogSizes = catalog.tallas;
     buildExtras(catalog.extras);

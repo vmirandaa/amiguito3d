@@ -58,6 +58,7 @@ themeButton.addEventListener('click', () => {
 const sizeRow = document.querySelector('#size-row');
 if (sizeRow) {
   loadCatalog()
+    .finally(() => sizeRow.removeAttribute('aria-busy'))
     .then((catalog) => {
       const cms = catalog.tallas.map((size) => parseFloat(String(size.medida).replace(',', '.')) || 0);
       const tallest = Math.max(...cms);
@@ -130,7 +131,9 @@ document.addEventListener('keydown', (event) => {
 // Figura 3D de muestra en la portada. Si existe assets/models/sample-figure.glb se carga el visor y la figura gira
 // sobre la imagen fija (assets/images/figura-muestra.webp); si el modelo o el visor no cargan, queda esa imagen.
 const heroModelSlot = document.querySelector('#hero-model');
-if (heroModelSlot) {
+// Se arma después de que la página terminó de cargar: el visor (1 MB) y la figura (0,5 MB comprimida) no compiten
+// con la imagen fija, los textos y las fuentes, que es lo que se ve primero (sobre todo con datos móviles).
+function startHeroModel() {
   // Sin visor o sin modelo (evento error) queda la imagen fija. 'eager': el espacio está oculto hasta que
   // carga, así que con 'lazy' nunca empezaría.
   loadViewer().catch(() => {});
@@ -171,6 +174,10 @@ if (heroModelSlot) {
   );
   viewer.addEventListener('focusout', () => viewer.removeAttribute('data-keyboard-focus'));
   heroModelSlot.append(viewer);
+}
+if (heroModelSlot) {
+  if (document.readyState === 'complete') startHeroModel();
+  else window.addEventListener('load', startHeroModel, { once: true });
 }
 
 // Movimiento con el scroll (portada): cada parte recibe su avance de 0 a 1 y el CSS decide qué mover.
