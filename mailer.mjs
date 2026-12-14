@@ -30,7 +30,7 @@ function layout(title, rows, closing) {
   const cells = rows
     .map(
       ([label, value]) =>
-        '<tr><td style="padding:6px 16px 6px 0;color:#71776e;font-size:13px;vertical-align:top">' +
+        '<tr><td style="padding:6px 16px 6px 0;color:#55606e;font-size:13px;vertical-align:top">' +
         escapeHtml(label) +
         '</td><td style="padding:6px 0;font-size:14px">' +
         escapeHtml(value) +
@@ -38,7 +38,7 @@ function layout(title, rows, closing) {
     )
     .join('');
   return (
-    '<div style="font-family:Arial,Helvetica,sans-serif;color:#242922;max-width:520px">' +
+    '<div style="font-family:Arial,Helvetica,sans-serif;color:#192334;max-width:520px">' +
     '<h2 style="font-size:20px;margin:0 0 14px">' +
     escapeHtml(title) +
     '</h2>' +
