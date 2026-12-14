@@ -24,6 +24,7 @@ import {
   readOrders
 } from './lib/orders.mjs';
 import { overdueReason } from './lib/order-rules.mjs';
+import { flowSetup } from './lib/flow.mjs';
 import { handleAdminLogin, handleAdminLogout, handleAdmin } from './lib/admin.mjs';
 import { serveStatic } from './lib/static.mjs';
 import { handleContact } from './lib/contact.mjs';
@@ -41,6 +42,8 @@ const ROUTES = {
   // Flow: aviso del pago (servidor a servidor) y regreso del cliente después de pagar.
   'POST /api/flow/confirm': handleFlowConfirm,
   'POST /api/flow/return': handleFlowReturn,
+  // Por si un proxy convierte el regreso en GET (redirección de http a https): el token llega en la dirección.
+  'GET /api/flow/return': handleFlowReturn,
   'POST /api/tracking': handleTracking,
   'POST /api/tracking/model': handleTrackingModel,
   'POST /api/admin/login': handleAdminLogin,
@@ -93,6 +96,14 @@ server.listen(PORT, HOST, () => {
       (provider.configured()
         ? ' (configurado).'
         : ' (falta ' + provider.keyName + ' en .env: las vistas previas están desactivadas).')
+  );
+  const flow = flowSetup();
+  console.log(
+    !flow
+      ? 'Pago con Flow desactivado: se reserva sin cobrar (faltan FLOW_API_KEY y FLOW_SECRET_KEY).'
+      : flow.off
+        ? 'Pago con Flow DESACTIVADO: ' + flow.off
+        : 'Pago con Flow activado (' + flow.apiBase + ').'
   );
   console.log(
     mailConfig()

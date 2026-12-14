@@ -25,6 +25,8 @@ const {
   purgeUnpaidOrders
 } = await import('../lib/orders.mjs');
 const { tasks } = await import('../lib/previews.mjs');
+const { startFakeFlow, flowEnv } = await import('../tools/fake-flow.mjs');
+const { flowConfig, createFlowPayment, FLOW_STATUS } = await import('../lib/flow.mjs');
 after(() => fs.rmSync(dir, { recursive: true, force: true }));
 const catalog = JSON.parse(fs.readFileSync(new URL('../data/catalog.json', import.meta.url), 'utf8'));
 
@@ -412,4 +414,51 @@ test('las reservas que esperan el pago de Flow no se ven, y pasadas 3 horas sin 
   assert.ok(!fs.existsSync(path.join(dir, 'pedidos', 'F-0000F001.glb')));
   assert.ok(await findOrder('F-0000F002', { all: true }), 'la reciente sigue esperando su pago');
   assert.ok((await readOrders()).length > 0, 'las demás reservas siguen');
+});
+
+test('antes de borrar una reserva sin pagar se le pregunta a Flow: pagada tarde se confirma, pendiente espera, con otro monto queda para revisar', async () => {
+  const fake = await startFakeFlow();
+  try {
+    const flow = flowConfig(flowEnv(fake));
+    const ordersFile = path.join(dir, 'pedidos', 'pedidos.jsonl');
+    const old = new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString();
+    const cases = {
+      'F-0000E001': FLOW_STATUS.PAID,
+      'F-0000E002': FLOW_STATUS.PENDING,
+      'F-0000E003': FLOW_STATUS.REJECTED,
+      'F-0000E004': FLOW_STATUS.PAID
+    };
+    for (const [code, status] of Object.entries(cases)) {
+      const { token } = await createFlowPayment(flow, {
+        code,
+        amount: 17990,
+        email: 'a@example.test',
+        subject: 'x',
+        baseUrl: 'http://127.0.0.1:9'
+      });
+      fake.payments.get(token).status = status;
+      // La E004 se pagó por 17.990 pero la reserva vale otra cosa: no se confirma, queda para revisar.
+      const price = code === 'F-0000E004' ? 22990 : 17990;
+      fs.appendFileSync(
+        ordersFile,
+        JSON.stringify({ code, createdAt: old, price, payment: 'flow', flowToken: token, photos: [] }) + '\n'
+      );
+    }
+    assert.deepEqual(await purgeUnpaidOrders(Date.now(), flow), ['F-0000E003'], 'solo se borra la rechazada');
+    assert.equal((await findOrder('F-0000E001')).status, 'pagada', 'pagada tarde: confirmada');
+    assert.equal(await findOrder('F-0000E002'), null, 'pendiente: sigue oculta');
+    assert.ok(await findOrder('F-0000E002', { all: true }), 'pendiente: no se borra');
+    assert.equal(await findOrder('F-0000E004'), null, 'otro monto: no se confirma');
+    assert.ok(readStates()['F-0000E004'].paymentReview, 'otro monto: marcada para revisar');
+    // Una semana después, la pendiente se borra; la que está para revisar nunca.
+    // (Otras reservas de pruebas anteriores, sin token, también vencen: se miran solo las de esta prueba.)
+    const later = await purgeUnpaidOrders(Date.now() + 8 * 24 * 60 * 60 * 1000, flow);
+    assert.deepEqual(
+      later.filter((code) => code.startsWith('F-0000E')),
+      ['F-0000E002']
+    );
+    assert.ok(await findOrder('F-0000E004', { all: true }));
+  } finally {
+    await fake.close();
+  }
 });

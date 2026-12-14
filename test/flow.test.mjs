@@ -11,7 +11,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { startFakeTripo, siteEnv } from '../tools/fake-tripo.mjs';
 import { startFakeFlow, flowEnv } from '../tools/fake-flow.mjs';
-import { flowSignature } from '../lib/flow.mjs';
+import { flowSignature, flowSetup } from '../lib/flow.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ordersDir = fs.mkdtempSync(path.join(os.tmpdir(), 'forma-flow-'));
@@ -29,6 +29,15 @@ test('firma de Flow: parámetros ordenados, "nombrevalor" pegados, HMAC-SHA256 e
   const params = { currency: 'CLP', apiKey: 'clave', amount: 5000, s: 'se-ignora' };
   const expected = createHmac('sha256', 'secreto').update('amount5000apiKeyclavecurrencyCLP').digest('hex');
   assert.equal(flowSignature(params, 'secreto'), expected);
+});
+
+test('cobrar de verdad exige SITE_URL con https; el sandbox y el simulador no', () => {
+  const keys = { FLOW_API_KEY: 'k', FLOW_SECRET_KEY: 's' };
+  assert.equal(flowSetup({}), null);
+  assert.match(flowSetup(keys).off, /SITE_URL/);
+  assert.match(flowSetup({ ...keys, SITE_URL: 'http://amiguito3d.cl' }).off, /https/);
+  assert.equal(flowSetup({ ...keys, SITE_URL: 'https://amiguito3d.cl/' }).siteUrl, 'https://amiguito3d.cl');
+  assert.equal(flowSetup({ ...keys, FLOW_API_BASE: 'https://sandbox.flow.cl/api' }).off, undefined);
 });
 
 let tripo;
@@ -112,6 +121,9 @@ test(
     const token = new URL(reserved.payUrl).searchParams.get('token');
     assert.equal(flow.payments.get(token).amount, 17_990, 'Flow cobra el precio calculado en el servidor');
     assert.match(await (await fetch(reserved.payUrl)).text(), /Flow simulado/);
+    // Volver atrás y reservar otra vez con la misma figura reutiliza el pago abierto: no hay un segundo cobro.
+    assert.deepEqual(await (await json('/api/order', order(previews[0]))).json(), reserved);
+    assert.equal(flow.payments.size, 1);
 
     // Pagar: Flow avisa al sitio y el cliente vuelve al creador con "pago=ok".
     const paid = await fetch(flow.url + '/pagar', {
@@ -132,7 +144,7 @@ test(
     assert.equal(tracked.status, 'pagada');
     assert.equal(tracked.history.length, 1, 'el aviso repetido (confirmación y regreso) la marca una sola vez');
     // La misma vista previa ya pagada no crea otro cobro.
-    assert.deepEqual(await (await json('/api/order', order(previews[0]))).json(), { code: reserved.code });
+    assert.deepEqual(await (await json('/api/order', order(previews[0]))).json(), { code: reserved.code, paid: true });
 
     // Rechazado: vuelve con "pago=fallido" y la reserva nunca aparece.
     const second = await (await json('/api/order', order(previews[1]))).json();
@@ -150,6 +162,18 @@ test(
     });
     assert.equal(back2.headers.get('location'), '/crear.html?pago=fallido');
     assert.equal((await track(second.code)).status, 404);
+    // Después de un rechazo, reintentar abre un pago nuevo (el anterior ya no sirve).
+    const retry = await (await json('/api/order', order(previews[1]))).json();
+    assert.notEqual(retry.payUrl, second.payUrl);
+    // Si un proxy convierte el regreso en GET, el token llega en la dirección y funciona igual.
+    const token3 = new URL(retry.payUrl).searchParams.get('token');
+    await fetch(flow.url + '/pagar', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ token: token3, accion: 'pagar' })
+    });
+    const back3 = await fetch(base + '/api/flow/return?token=' + token3, { redirect: 'manual' });
+    assert.equal(back3.headers.get('location'), '/crear.html?pago=ok&codigo=' + retry.code);
 
     // Un token que Flow no conoce no confirma nada.
     const bogus = await fetch(base + '/api/flow/confirm', {

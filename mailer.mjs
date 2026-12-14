@@ -221,6 +221,10 @@ const ALERT_TEXT = {
     subject: 'Tripo rechazó la clave',
     text: 'Las vistas previas están detenidas: Tripo no aceptó la clave. Revisa TRIPO_API_KEY en el archivo .env del servidor y reinícialo; mientras tanto, los clientes ven el mensaje "La vista previa no está disponible".'
   },
+  'pago-revisar': {
+    subject: 'Revisa un pago en Flow',
+    text: 'Flow recibió un pago que el sitio no pudo confirmar solo (un monto distinto al de la reserva, o un segundo pago por la misma figura). La reserva no se borra: revisa el pago en el panel de Flow y, si corresponde, devuelve el cobro o márcala a mano. El detalle va arriba.'
+  },
   caido: {
     subject: 'Tripo no responde hace más de una hora',
     text: 'Los clientes que intentan crear una vista previa reciben un error: Tripo no responde (servicio caído o sin conexión desde el servidor). Revisa el estado de Tripo y la conexión del servidor. Si se arregla solo no hace falta nada: el sitio vuelve a funcionar en cuanto Tripo responda.'

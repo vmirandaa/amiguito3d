@@ -357,11 +357,25 @@ orderForm.addEventListener('submit', async (event) => {
     // Con Flow: a pagar. El borrador queda guardado; si el pago no se completa, al volver está todo.
     if (result.payUrl) {
       setOrderStatus('Te llevamos a Flow para pagar…');
+      // Al volver, "pagada" se muestra solo si es el pago que salió de esta pestaña (ver readPaymentResult).
+      try {
+        window.sessionStorage.setItem(PAYING_KEY, result.code);
+      } catch {
+        /* sin almacenamiento: al volver se muestra el aviso general */
+      }
       await flushDraft();
       window.location.assign(result.payUrl);
       return;
     }
-    showReserved(result.code, ' recibida. Te escribiremos a ' + data.email + ' para confirmar el pago y el envío.');
+    if (result.review) {
+      orderSent = false;
+      setOrderStatus(REVIEW_TEXT(result.code), 'error');
+      return;
+    }
+    showReserved(
+      result.code,
+      result.paid ? PAID_TEXT : ' recibida. Te escribiremos a ' + data.email + ' para confirmar el pago y el envío.'
+    );
   } catch (error) {
     setOrderStatus(error.message || 'No se pudo registrar la reserva.', 'error');
   } finally {
@@ -407,10 +421,24 @@ export function readPaymentResult() {
   if (!result) return { paid: false, notice: null };
   const code = /^F-[0-9A-F]{8}$/.test(params.get('codigo') || '') ? params.get('codigo') : '';
   window.history.replaceState(null, '', window.location.pathname);
-  if (result === 'ok' && code) {
-    showReserved(code, ' pagada. Te llegará la confirmación por correo y te avisaremos cuando salga del taller.');
+  let paying = '';
+  try {
+    paying = window.sessionStorage.getItem(PAYING_KEY) || '';
+    if (result === 'ok' || result === 'revisar') window.sessionStorage.removeItem(PAYING_KEY);
+  } catch {
+    /* sin almacenamiento */
+  }
+  // Un enlace armado a mano (o abierto en otra pestaña) no muestra "pagada" ni borra el borrador de nadie.
+  if (result === 'ok' && code && code === paying) {
+    showReserved(code, PAID_TEXT);
     return { paid: true, notice: null };
   }
+  if (result === 'ok')
+    return {
+      paid: false,
+      notice: ['Si pagaste, te llegará un correo con tu reserva; también puedes buscarla en Mi pedido.']
+    };
+  if (result === 'revisar' && code) return { paid: false, notice: [REVIEW_TEXT(code), 'error'] };
   if (result === 'pendiente' && code)
     return {
       paid: false,
@@ -428,3 +456,18 @@ export function readPaymentResult() {
     ]
   };
 }
+
+const PAYING_KEY = 'forma-pagando';
+const PAID_TEXT = ' pagada. Te llegará la confirmación por correo y te avisaremos cuando salga del taller.';
+const REVIEW_TEXT = (code) =>
+  'Flow recibió tu pago, pero tenemos que revisarlo antes de confirmar la reserva ' +
+  code +
+  '. Te escribiremos pronto; no vuelvas a pagar.';
+// Volver atrás desde Flow puede restaurar la página tal como quedó ("Te llevamos a Flow…" y el botón apagado):
+// se deja lista para reintentar, y el servidor reutiliza el pago abierto en vez de crear otro.
+window.addEventListener('pageshow', (event) => {
+  if (!event.persisted || !orderSent || orderSubmit.textContent === 'Reserva enviada') return;
+  orderSent = false;
+  setOrderStatus('');
+  notifyChange();
+});
