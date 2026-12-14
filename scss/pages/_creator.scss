@@ -464,8 +464,7 @@
 // --- Creador por pasos en celular (js/creator/wizard.js agrega .wizard bajo 700 px) ---
 .wizard-head, .wizard-nav { display: none; }
 .studio-form.wizard[data-wizard-current="1"] [data-wizard-step]:not([data-wizard-step="1"]),
-.studio-form.wizard[data-wizard-current="2"] [data-wizard-step]:not([data-wizard-step="2"]),
-.studio-form.wizard[data-wizard-current="3"] [data-wizard-step]:not([data-wizard-step="3"]) { display: none !important; }
+.studio-form.wizard[data-wizard-current="2"] [data-wizard-step]:not([data-wizard-step="2"]) { display: none !important; }
 .studio-form.wizard .studio-form-heading { display: none; }
 .studio-form.wizard .wizard-head {
   // Recibe el foco al cambiar de paso solo para anunciarlo; no es un control, así que no lleva contorno.

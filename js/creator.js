@@ -1,7 +1,7 @@
 // Creador (crear.html): coordina las partes que están en js/creator/ y genera la vista previa.
 //   shared.js   estado compartido y mensajes
 //   photos.js  subida de fotos (libre o por ángulos)
-//   wizard.js  el formulario en tres pantallas en celular
+//   wizard.js  el formulario en dos pantallas en celular
 //   waiting.js  pantalla de espera mientras se genera
 //   order.js   tamaño, extras, total y reserva
 import { loadViewer, viewerMaterials, VIEWER_HINT } from './viewer.js';

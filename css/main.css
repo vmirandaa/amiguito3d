@@ -2773,8 +2773,7 @@ legend {
 }
 
 .studio-form.wizard[data-wizard-current="1"] [data-wizard-step]:not([data-wizard-step="1"]),
-.studio-form.wizard[data-wizard-current="2"] [data-wizard-step]:not([data-wizard-step="2"]),
-.studio-form.wizard[data-wizard-current="3"] [data-wizard-step]:not([data-wizard-step="3"]) {
+.studio-form.wizard[data-wizard-current="2"] [data-wizard-step]:not([data-wizard-step="2"]) {
   display: none !important;
 }
 
