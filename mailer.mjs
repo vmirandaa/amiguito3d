@@ -38,8 +38,10 @@ function layout(title, rows, closing) {
     )
     .join('');
   return (
-    '<div style="font-family:Arial,Helvetica,sans-serif;color:#192334;max-width:520px">' +
-    '<h2 style="font-size:20px;margin:0 0 14px">' +
+    // El azul de la marca (paleta azul del sitio, en hexadecimal: los correos no entienden sus variables).
+    '<div style="font-family:Arial,Helvetica,sans-serif;color:#192334;max-width:520px;border-top:4px solid #2b519c;padding-top:14px">' +
+    '<p style="margin:0 0 12px;font-size:13px;font-weight:bold;letter-spacing:0.08em;color:#2b519c">AMIGUITO 3D</p>' +
+    '<h2 style="font-size:20px;margin:0 0 14px;color:#2b519c">' +
     escapeHtml(title) +
     '</h2>' +
     '<table style="border-collapse:collapse">' +

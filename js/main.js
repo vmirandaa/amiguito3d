@@ -121,6 +121,11 @@ function setMenu(open) {
 }
 menuButton.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
 nav.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => setMenu(false)));
+// Tocar fuera del menú abierto lo cierra, como el teclado al tocar fuera de un campo.
+document.addEventListener('click', (event) => {
+  if (nav.classList.contains('open') && !nav.contains(event.target) && !menuButton.contains(event.target))
+    setMenu(false);
+});
 // Escape cierra el menú abierto y devuelve el foco al botón, como cualquier menú desplegable.
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape' || !nav.classList.contains('open')) return;
@@ -175,9 +180,22 @@ function startHeroModel() {
   viewer.addEventListener('focusout', () => viewer.removeAttribute('data-keyboard-focus'));
   heroModelSlot.append(viewer);
 }
-if (heroModelSlot) {
-  if (document.readyState === 'complete') startHeroModel();
-  else window.addEventListener('load', startHeroModel, { once: true });
+// Y recién cuando el navegador queda libre: así la portada se pinta antes de que el visor ocupe el procesador
+// (en un celular lento, ~1 s de trabajo que de otro modo atrasa todo lo demás).
+function startWhenIdle() {
+  // Dos cuadros: el primero es el pintado de la portada; recién después se espera a que el navegador quede libre.
+  window.requestAnimationFrame(() =>
+    window.requestAnimationFrame(() => {
+      if ('requestIdleCallback' in window) window.requestIdleCallback(startHeroModel, { timeout: 3000 });
+      else window.setTimeout(startHeroModel, 200);
+    })
+  );
+}
+// En pantallas táctiles (celular, tablet) queda la imagen fija: el visor es ~1 MB de código que un celular tarda en
+// procesar, y la figura 0,5 MB más de datos.
+if (heroModelSlot && !window.matchMedia('(pointer: coarse)').matches) {
+  if (document.readyState === 'complete') startWhenIdle();
+  else window.addEventListener('load', startWhenIdle, { once: true });
 }
 
 // Movimiento con el scroll (portada): cada parte recibe su avance de 0 a 1 y el CSS decide qué mover.

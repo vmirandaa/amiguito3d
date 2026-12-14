@@ -32,6 +32,7 @@ function status(url, ifModifiedSince) {
 test('entrega las páginas y los archivos del sitio', async () => {
   assert.equal(await status('/'), 200);
   assert.equal(await status('/js/rules.js'), 200);
+  assert.equal(await status('/robots.txt'), 200);
 });
 
 test('el navegador revalida los archivos: 304 si no cambiaron, completo si cambiaron', async () => {
