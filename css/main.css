@@ -776,6 +776,30 @@ figure {
     justify-content: flex-start;
   }
 }
+.demo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs) var(--space-md);
+  padding: var(--space-xs) var(--gutter);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+.demo-bar button {
+  min-height: 32px;
+  padding: 0 var(--space-sm);
+  border: var(--rule-hair) solid currentColor;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 fieldset {
   margin: 0;
   padding: 0;

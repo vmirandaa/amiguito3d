@@ -252,3 +252,28 @@
   .footer-inner { grid-template-columns: minmax(0, 1fr); }
   .footer-links { justify-content: flex-start; }
 }
+
+// Franja de la demo de GitHub Pages (js/demo.js): avisa que nada se envía ni se cobra.
+.demo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs) var(--space-md);
+  padding: var(--space-xs) var(--gutter);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-size: var(--text-sm);
+  text-align: center;
+  button {
+    min-height: 32px;
+    padding: 0 var(--space-sm);
+    border: var(--rule-hair) solid currentColor;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}

@@ -5,7 +5,7 @@
 //   waiting.js  pantalla de espera mientras se genera
 //   order.js   tamaño, extras, total y reserva
 import { loadViewer, viewerMaterials, VIEWER_HINT } from './viewer.js';
-import { requestJson, NO_SERVER } from './api.js';
+import { requestJson } from './api.js';
 import { loadSite } from './site.js';
 import {
   form,
@@ -117,13 +117,6 @@ form.querySelectorAll('input[name="tail"]').forEach((radio) =>
 tailNotesInput.addEventListener('input', syncButtons);
 
 async function checkServer() {
-  if (NO_SERVER) {
-    state.serviceReady = false;
-    state.serviceProblem = 'La vista previa todavía no está disponible en esta versión del sitio.';
-    showState(state.serviceProblem);
-    syncButtons();
-    return;
-  }
   try {
     const result = await requestJson('/api/health');
     state.serviceReady = Boolean(result.ready);
@@ -142,7 +135,6 @@ checkServer();
 // El servidor lo entrega al abrir la página y lo exige para generar. Cada pase sirve una vez.
 let previewPass = '';
 async function refreshPass() {
-  if (NO_SERVER) return;
   try {
     const result = await requestJson('/api/pass', { cache: 'no-store' });
     previewPass = result.pass || '';

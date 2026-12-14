@@ -2,6 +2,7 @@
 // todas las fotos de todas las reservas al abrir, solo las que se ven.
 import { ANGLE_LABELS } from '../rules.js';
 import { el } from '../dom.js';
+import { DEMO } from '../api.js';
 
 const photoDialog = document.querySelector('#photo-dialog');
 const photoTitle = document.querySelector('#photo-dialog-title');
@@ -15,7 +16,7 @@ function photoLabel(photo) {
   return ANGLE_LABELS[photo.label] || '';
 }
 function photoSrc(photo) {
-  return '/api/admin/photo/' + photo.file;
+  return DEMO ? photo.file : '/api/admin/photo/' + photo.file; // en la demo, la foto misma
 }
 export function photoThumb(order, index) {
   const photo = order.photos[index];

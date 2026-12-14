@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050912">
+  <meta name="robots" content="noindex">
+  <title>Pago simulado | AMIGUITO 3D</title>
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+</head>
+<!-- Solo para la demo de GitHub Pages: hace de la página de pago de Flow. En el sitio real, Flow tiene la suya. -->
+<body class="error-page">
+  <script src="js/theme-boot.js"></script>
+  <main class="error-main">
+    <div class="container error-copy">
+      <p>Flow · pago simulado</p>
+      <h1>Pagar <span id="amount"></span></h1>
+      <p class="lead">Reserva <strong id="code"></strong>. En el sitio real aquí está la página de Flow, con tarjeta o transferencia. En la demo no se cobra nada: elige cómo termina el pago.</p>
+      <div class="error-actions">
+        <button class="button button-dark" type="button" data-result="ok">Pagar</button>
+        <button class="button button-light" type="button" data-result="fallido">Rechazar el pago</button>
+        <button class="button button-light" type="button" data-result="fallido">Cancelar y volver</button>
+      </div>
+    </div>
+  </main>
+  <script type="module">
+    import { requestJson } from './js/api.js';
+    import { formatPrice } from './js/rules.js';
+    const params = new URLSearchParams(location.search);
+    const code = /^F-[0-9A-F]{8}$/.test(params.get('codigo') || '') ? params.get('codigo') : '';
+    document.querySelector('#code').textContent = code;
+    document.querySelector('#amount').textContent = formatPrice(Number(params.get('monto')) || 0);
+    for (const button of document.querySelectorAll('[data-result]'))
+      button.addEventListener('click', async () => {
+        const result = button.dataset.result;
+        if (result === 'ok') await requestJson('/api/demo/pagar/' + code, { method: 'POST' }).catch(() => {});
+        location.assign('crear.html?pago=' + result + '&codigo=' + code);
+      });
+  </script>
+</body>
+</html>

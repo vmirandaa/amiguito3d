@@ -1,7 +1,11 @@
 // Llamadas al servidor desde el navegador, con un mensaje que la persona entiende si algo falla en el camino.
 const CONNECTION_ERROR = 'No pudimos conectar con el sitio. Inténtalo de nuevo.';
-// La copia en GitHub Pages es solo páginas, sin servidor: ahí no se pide nada a /api (evita errores 404 en la consola).
-export const NO_SERVER = globalThis.location?.hostname.endsWith('.github.io') ?? false;
+// La copia en GitHub Pages es solo páginas, sin servidor: ahí demo.js responde /api dentro del navegador.
+// Para probar la demo en otro lado (un servidor de archivos simple): localStorage 'amiguito-demo' = '1'.
+export const DEMO =
+  (globalThis.location?.hostname.endsWith('.github.io') ?? false) ||
+  globalThis.localStorage?.getItem('amiguito-demo') === '1';
+if (DEMO) await import('./demo.js');
 
 // La respuesta como JSON. Si llega otra cosa (la página de error del hosting mientras se reinicia, o no hay servidor),
 // lanza CONNECTION_ERROR en vez de "Unexpected token '<'…".

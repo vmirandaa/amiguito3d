@@ -177,6 +177,10 @@ Para enterarte si el sitio se cae, crea un monitor gratis en [UptimeRobot](https
 
 Las fuentes (Nunito y Geist) están en `assets/fonts/`, con sus licencias (SIL Open Font License), y se declaran en `scss/_fonts.scss`. Ya no se piden a Google Fonts: el sitio no conecta con terceros para mostrar el texto. Solo está el subconjunto latino (con tildes y ñ).
 
+## Demo en GitHub Pages
+
+GitHub Pages solo publica las páginas, sin servidor. Ahí `js/api.js` carga `js/demo.js`, que responde las rutas `/api` dentro del navegador con las mismas reglas de reserva (`lib/order-rules.mjs`): la vista previa es siempre la figura de muestra, se puede reservar por transferencia (datos inventados) o con un Flow de mentira (`demo-flow.html`), buscar la reserva en Mi pedido, escribir por el formulario de contacto y entrar al panel con usuario y clave `demo`, que parte con 4 reservas de ejemplo. Todo queda solo en ese navegador (localStorage): no se envían correos, no se cobra y no se gastan créditos. Una franja arriba lo avisa y tiene "Reiniciar demo". El sitio con servidor no carga la demo. Para probarla en otro servidor de archivos simple, en la consola del navegador: `localStorage.setItem('amiguito-demo', '1')`.
+
 ## Página no encontrada
 
 `404.html` aparece cuando alguien entra a una dirección que no existe. GitHub Pages la usa sola; el servidor la entrega a los navegadores y responde en JSON a todo lo demás.
