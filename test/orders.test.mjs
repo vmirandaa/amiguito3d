@@ -448,8 +448,10 @@ test('antes de borrar una reserva sin pagar se le pregunta a Flow: pagada tarde 
     assert.equal((await findOrder('F-0000E001')).status, 'pagada', 'pagada tarde: confirmada');
     assert.equal(await findOrder('F-0000E002'), null, 'pendiente: sigue oculta');
     assert.ok(await findOrder('F-0000E002', { all: true }), 'pendiente: no se borra');
-    assert.equal(await findOrder('F-0000E004'), null, 'otro monto: no se confirma');
     assert.ok(readStates()['F-0000E004'].paymentReview, 'otro monto: marcada para revisar');
+    // No se confirma, pero el taller la ve en el panel (como nueva) para revisarla y marcarla a mano.
+    assert.equal((await findOrder('F-0000E004'))?.status, 'nueva', 'otro monto: visible, sin confirmar');
+    assert.equal(readStates()['F-0000E004'].paidAt, undefined);
     // Una semana después, la pendiente se borra; la que está para revisar nunca.
     // (Otras reservas de pruebas anteriores, sin token, también vencen: se miran solo las de esta prueba.)
     const later = await purgeUnpaidOrders(Date.now() + 8 * 24 * 60 * 60 * 1000, flow);

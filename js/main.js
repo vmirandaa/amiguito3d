@@ -134,7 +134,7 @@ document.addEventListener('keydown', (event) => {
 });
 
 // Figura 3D de muestra en la portada. Si existe assets/models/sample-figure.glb se carga el visor y la figura gira
-// sobre la imagen fija (assets/images/figura-muestra.webp); si el modelo o el visor no cargan, queda esa imagen.
+// sobre la imagen fija (assets/images/sample-figure.webp); si el modelo o el visor no cargan, queda esa imagen.
 const heroModelSlot = document.querySelector('#hero-model');
 // Se arma después de que la página terminó de cargar: el visor (1 MB) y la figura (0,5 MB comprimida) no compiten
 // con la imagen fija, los textos y las fuentes, que es lo que se ve primero (sobre todo con datos móviles).

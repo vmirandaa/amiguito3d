@@ -56,6 +56,11 @@ fs.writeFileSync(
     .map((order) => JSON.stringify(order) + '\n')
     .join('')
 );
+// Un mensaje de contacto con la fecha dañada: no debe mostrarse como 1970.
+fs.writeFileSync(
+  path.join(ordersDir, 'contacto.jsonl'),
+  JSON.stringify({ at: null, name: 'Dora Díaz', email: 'dora@example.test', message: 'Hola' }) + '\n'
+);
 
 // Edge viene con Windows; si no está, Chrome. Sin ninguno, la prueba se salta.
 async function launchBrowser() {
@@ -125,7 +130,7 @@ test('panel en el navegador', { timeout: 60_000, skip: !browser && 'no hay Edge 
   });
   const status = (code) => page.getByLabel('Estado de la reserva ' + code);
   const note = (code) => page.getByLabel('Nota interna de la reserva ' + code);
-  const visibleCards = () => page.locator('.order-card:visible');
+  const visibleCards = () => page.locator('#admin-orders .order-card:visible');
   const filter = (name) => page.locator('#admin-filters button', { hasText: name });
   const savedOrders = async () =>
     (await page.evaluate(() => fetch('/api/admin/orders').then((response) => response.json()))).orders;
@@ -201,6 +206,15 @@ test('panel en el navegador', { timeout: 60_000, skip: !browser && 'no hay Edge 
   await page.reload();
   await visibleCards().first().waitFor();
   assert.equal(await note(ANA).inputValue(), 'Llamar el lunes');
+
+  // Mensajes de contacto: el de fecha dañada aparece sin fecha (no 1970).
+  const contacts = await page.locator('#admin-contacts').textContent();
+  assert.match(contacts, /Dora Díaz/);
+  assert.doesNotMatch(contacts, /19(69|70)/); // la fecha cero, según la zona horaria
+
+  // El CSV se descarga con el nombre de la marca.
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#admin-csv').click()]);
+  assert.match(download.suggestedFilename(), /^reservas-amiguito3d-\d{4}-\d{2}-\d{2}\.csv$/);
 
   // Salir vuelve al ingreso.
   await page.locator('#admin-logout').click();

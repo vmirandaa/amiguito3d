@@ -160,7 +160,10 @@ csvButton.addEventListener('click', () => {
     ...orders.map((order) => CSV_COLUMNS.map(([, get]) => get(order)))
   ]);
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  const link = el('a', { href: url, download: 'reservas-forma-' + new Date().toLocaleDateString('sv-SE') + '.csv' });
+  const link = el('a', {
+    href: url,
+    download: 'reservas-amiguito3d-' + new Date().toLocaleDateString('sv-SE') + '.csv'
+  });
   document.body.append(link);
   link.click();
   link.remove();

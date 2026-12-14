@@ -83,6 +83,26 @@ test('un respaldo que falla a mitad (disco lleno) no deja una carpeta incompleta
   assert.deepEqual(fs.readdirSync(backupDir).sort(), before);
 });
 
+test('si un archivo desaparece durante la copia (el servidor borró una foto), el respaldo se repite y queda completo', async () => {
+  const realCp = fs.promises.cp;
+  let calls = 0;
+  const cp = mock.method(fs.promises, 'cp', async (from, to, options) => {
+    calls += 1;
+    if (calls > 1) return realCp(from, to, options);
+    await fs.promises.mkdir(to, { recursive: true });
+    throw Object.assign(new Error('ENOENT: no such file or directory'), { code: 'ENOENT' });
+  });
+  let result;
+  try {
+    result = await backup({ ordersDir, backupDir, now: new Date(2026, 11, 2, 3, 0) });
+  } finally {
+    cp.mock.restore();
+  }
+  assert.equal(calls, 2);
+  assert.ok(fs.existsSync(path.join(result.folder, 'pedidos.jsonl')));
+  assert.ok(result.files > 0);
+});
+
 test('si no se puede poner el respaldo en su lugar (archivo abierto en Windows), las reservas quedan como estaban', async () => {
   const source = path.join(backupDir, fs.readdirSync(backupDir).sort()[0]);
   fs.writeFileSync(path.join(ordersDir, 'pedidos.jsonl'), 'lo de ahora\n');

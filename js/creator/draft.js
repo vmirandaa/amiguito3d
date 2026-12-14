@@ -74,11 +74,13 @@ export async function loadDraft() {
 // Si collect() devuelve null no hay nada que valga la pena guardar, y se borra lo que guardó esta pestaña. Todas las
 // pestañas comparten el borrador: otra pestaña del creador abierta y vacía borraba el de esta al tocar cualquier campo.
 let pendingCollect = null;
+// El guardado en curso (leyendo las fotos o escribiendo): flushDraft también lo espera.
+let writing = Promise.resolve();
 export function scheduleSave(collect) {
   if (stopped) return;
   window.clearTimeout(saveTimer);
   pendingCollect = collect;
-  saveTimer = window.setTimeout(() => write(collect), 500);
+  saveTimer = window.setTimeout(() => (writing = write(collect)), 500);
 }
 async function write(collect) {
   pendingCollect = null;
@@ -95,9 +97,11 @@ async function write(collect) {
 }
 // Guarda ya lo que estaba por guardarse (antes de ir a pagar a Flow: al volver, el creador tiene todo).
 export async function flushDraft() {
-  if (!pendingCollect) return;
-  window.clearTimeout(saveTimer);
-  await write(pendingCollect);
+  if (pendingCollect) {
+    window.clearTimeout(saveTimer);
+    writing = write(pendingCollect);
+  }
+  await writing;
 }
 // Vuelve a guardar después de una reserva, cuando la persona genera otra figura en la misma visita.
 export function resumeSaving() {

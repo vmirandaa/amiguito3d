@@ -155,9 +155,16 @@ async function checkOverdue() {
       .filter((item) => item.reason);
     const today = new Date().toLocaleDateString('es-CL');
     if (!items.length || overdueNoticeDay === today) return;
-    overdueNoticeDay = today;
     const result = await sendOverdueAlert(items);
     const list = items.map((item) => item.code + ' (' + item.reason.toLowerCase() + ')').join(', ');
+    // Si el correo falló, el día no se da por avisado: se reintenta en la próxima revisión (cada hora).
+    if (result.configured && !result.sent) {
+      console.error(
+        'Reservas atrasadas: ' + list + '. FALLÓ el aviso al taller; se reintenta en una hora. ' + (result.error || '')
+      );
+      return;
+    }
+    overdueNoticeDay = today;
     console.log('Reservas atrasadas: ' + list + (result.sent ? '. Aviso enviado al taller.' : '.'));
   } catch (error) {
     console.error('Reservas atrasadas: no se pudo revisar. ' + error.message);

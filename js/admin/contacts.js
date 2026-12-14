@@ -12,7 +12,7 @@ export async function loadContacts() {
   contactsBox.replaceChildren(
     ...(contacts.length
       ? contacts.map((contact) => {
-          const date = new Date(contact.at);
+          const date = new Date(contact.at || NaN); // new Date(null) daría 1970
           const reply = el(
             'a',
             {

@@ -201,7 +201,8 @@ async function runGeneration(resume = null) {
     saveDraftSoon();
     setModelState('Modelando', false);
     setWaitStep('queue');
-    const completed = await pollTask(id);
+    // Si ya estaba lista (borrador recuperado), se abre directo: pollTask espera 4 s antes de su primera consulta.
+    const completed = resume?.done ? { modelReady: true } : await pollTask(id);
     if (!completed.modelReady) throw new Error('La figura se generó, pero no se pudo preparar la vista previa.');
     setWaitStep('viewer');
     await waitForViewerLoad('/api/model/' + encodeURIComponent(id) + '?v=' + Date.now());

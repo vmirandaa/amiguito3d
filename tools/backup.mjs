@@ -48,19 +48,25 @@ export async function backup({ ordersDir, backupDir, keep = 14, now = new Date()
   for (let n = 2; fs.existsSync(path.join(backupDir, name)); n += 1) name = 'pedidos-' + stamp(now) + '-' + n;
   const folder = path.join(backupDir, name);
   let files = 0;
-  try {
-    await fs.promises.cp(ordersDir, folder, {
-      recursive: true,
-      filter: (source) => {
-        if (source.endsWith('.tmp')) return false;
-        if (fs.statSync(source).isFile()) files += 1;
-        return true;
-      }
-    });
-  } catch (error) {
-    // Una copia a medias (disco lleno) parecería un respaldo bueno y desplazaría a los completos.
-    await fs.promises.rm(folder, { recursive: true, force: true });
-    throw error;
+  // Si un archivo desaparece mientras se copia (el servidor borró una foto vieja o una reserva sin pagar justo en
+  // ese momento), se vuelve a copiar todo una vez: la segunda pasada ya no lo ve.
+  for (let attempt = 1; ; attempt += 1) {
+    files = 0;
+    try {
+      await fs.promises.cp(ordersDir, folder, {
+        recursive: true,
+        filter: (source) => {
+          if (source.endsWith('.tmp')) return false;
+          if (fs.statSync(source).isFile()) files += 1;
+          return true;
+        }
+      });
+      break;
+    } catch (error) {
+      // Una copia a medias (disco lleno) parecería un respaldo bueno y desplazaría a los completos.
+      await fs.promises.rm(folder, { recursive: true, force: true });
+      if (error.code !== 'ENOENT' || attempt >= 2) throw error;
+    }
   }
   const removed = listBackups(backupDir).slice(0, -Math.max(1, keep));
   for (const old of removed) await fs.promises.rm(path.join(backupDir, old), { recursive: true, force: true });
