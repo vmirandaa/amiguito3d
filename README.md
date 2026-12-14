@@ -20,7 +20,7 @@ No pongas la clave dentro de los archivos HTML o JavaScript del navegador ni la 
 - `design.md`: el sistema de diseño fijo (colores, tipos, controles y reglas). Léelo antes de cambiar el diseño.
 - `js/`: módulos del navegador (cada archivo dice con `import` qué usa de los otros). Por ser módulos, las páginas deben abrirse desde el servidor (`npm start`) o GitHub Pages, no con doble clic en el archivo.
   - `main.js` va en todas las páginas (tema, menú y la portada); `creator.js` (creador), `account.js` (Mi pedido e ingreso), `admin.js` (panel, con sus partes en `js/admin/`) y `contact.js` (formulario de contacto de la portada) van en la suya. `theme-boot.js` es un script clásico que aplica el modo oscuro antes de dibujar cada página.
-  - `creator/`: las partes del creador. `photos.js` (subida libre o por ángulos), `wizard.js` (el formulario en tres pantallas en celular), `waiting.js` (pantalla de espera), `order.js` (tamaño, extras, total y reserva), `draft.js` (el borrador que se guarda en el navegador, en IndexedDB, para no perder las fotos al recargar) y `shared.js` (el estado que comparten). `creator.js` las coordina y genera la vista previa.
+  - `creator/`: las partes del creador. `photos.js` (subida libre o por ángulos), `wizard.js` (el formulario en dos pantallas en celular), `waiting.js` (pantalla de espera), `order.js` (tamaño, extras, total y reserva), `draft.js` (el borrador que se guarda en el navegador, en IndexedDB, para no perder las fotos al recargar) y `shared.js` (el estado que comparten). `creator.js` las coordina y genera la vista previa.
   - Compartido: `catalog.js` (catálogo y precios), `viewer.js` (visor 3D), `dom.js` (el ayudante `el` para armar elementos), `api.js` (llamadas al servidor con mensajes para la persona), `csv.js` (exportación del panel, a prueba de fórmulas de Excel), `photo-check.js` (aviso de foto oscura o borrosa) y `rules.js`.
   - `rules.js` lo usa también el servidor: límites de fotos, código de reserva, cantidad máxima, nombre de la base y el cálculo del precio. Si cambias una regla, cambia en los dos lados.
 - `data/catalog.json`: tallas, precios y extras.
@@ -30,10 +30,10 @@ No pongas la clave dentro de los archivos HTML o JavaScript del navegador ni la 
   - `config.mjs` (lee `.env`; carpetas, puerto y servicio 3D), `http.mjs` (responder y leer solicitudes).
   - `previews.mjs` (fotos → servicio 3D → modelo, con los límites por visitante), `orders.mjs` (reservas y seguimiento), `admin.mjs` (ingreso y panel), `static.mjs` (páginas e imágenes).
   - `order-rules.mjs` (extras y textos de la reserva) y `pass.mjs` (protección contra envíos automáticos): reglas sin disco ni red, con pruebas.
-  - `contact.mjs` (formulario de contacto) y `health.mjs` (la ruta de salud para el monitoreo).
+  - `flow.mjs` (pago con Flow), `contact.mjs` (formulario de contacto) y `health.mjs` (la ruta de salud para el monitoreo).
 - `mailer.mjs`: los correos.
-- `test/`: pruebas automáticas de las reglas, el pase, los correos y el recorrido completo (`e2e.test.mjs`).
-- `tools/`: herramientas que se corren a mano y no se publican. `fake-tripo.mjs` (un Tripo de mentira, ver "Probar sin gastar créditos"), `backup.mjs` (ver "Respaldos") y `mail-check.mjs` (`npm run mail:test`, ver "Avisos por correo").
+- `test/`: pruebas automáticas (ver "Revisar el código"): reglas, pase, correos, pagos, respaldos, el recorrido completo (`e2e.test.mjs`), el panel y el creador en un navegador, y que el menú y el pie sean iguales en las 7 páginas.
+- `tools/`: herramientas que se corren a mano y no se publican. `fake-tripo.mjs` y `fake-flow.mjs` (Tripo y Flow de mentira, ver "Probar sin gastar créditos"), `backup.mjs` (respaldar y restaurar, ver "Respaldos"), `mail-check.mjs` (`npm run mail:test`, ver "Avisos por correo"), `ver-correos.mjs` (`npm run correos`: arma `.verify/correos.html`, una página con todos los correos de ejemplo, para revisarlos sin enviar nada) y `marca/` (`node tools/marca/render.mjs` genera la imagen para compartir y el ícono del iPhone).
 - `providers/`: el servicio de generación 3D (`tripo.mjs`) y sus utilidades (`shared.mjs`).
 - `pedidos/`: las reservas guardadas (y los mensajes de contacto en `contacto.jsonl`). No entra a git.
 - `respaldos/`: copias de `pedidos/` hechas con `npm run backup`. No entra a git.
@@ -84,7 +84,7 @@ El visitante indica el animal y, si quiere, algún detalle; eso queda en la rese
 
 ## Figura de muestra en la portada
 
-Si existe el archivo `assets/models/sample-figure.glb`, la portada lo muestra girando en blanco, como se imprime, en lugar de la ilustración. Si no existe, se ve la ilustración. Conviene un modelo liviano (idealmente menos de 5 MB) y con derecho a usarlo comercialmente.
+Si existe el archivo `assets/models/sample-figure.glb`, en el computador la portada lo muestra girando en blanco, como se imprime. En celulares y tablets se ve solo la imagen fija, para que la portada cargue rápido. Si el archivo no existe, se ve la ilustración. Conviene un modelo liviano (idealmente menos de 5 MB) y con derecho a usarlo comercialmente.
 
 ## Tamaños y precios
 
@@ -107,19 +107,25 @@ La portada dibuja la figura de muestra a escala sobre el precio de cada talla, a
 
 Al reservar, el servidor agrega una línea a `pedidos/pedidos.jsonl` (código, talla, precio, nombre, correo, mascota y comentarios), guarda el modelo como `pedidos/<código>.glb` y copia las fotos del cliente como `pedidos/<código>-foto-N.jpg`. Esa carpeta no se sirve por la web ni entra a git.
 
-**Pago con Flow.** Con `FLOW_API_KEY` y `FLOW_SECRET_KEY` en `.env`, reservar lleva al cliente a pagar en Flow (`lib/flow.mjs`). La reserva se guarda "por pagar" y no aparece en el panel, en Mi pedido ni en los correos hasta que Flow confirma el pago (`POST /api/flow/confirm`, servidor a servidor, y `POST /api/flow/return`, cuando el cliente vuelve). Pagada, queda como "pagada" y salen los correos. Si el pago se rechaza o se cancela, el cliente vuelve al creador con todo lo que había elegido. Volver a reservar la misma figura reutiliza el pago abierto (no hay cobro doble). Flow anula el pago a la hora; pasadas 3 horas se le pregunta a Flow antes de borrar la reserva sin pagar: si se pagó tarde se confirma, si sigue pendiente se espera hasta 7 días, y si el monto no calza queda marcada para revisar y llega un aviso al taller. Para cobrar de verdad hace falta `SITE_URL` con https (la dirección pública); sin ella el pago no se activa y el servidor lo dice al arrancar. `npm run dev:fake` trae un Flow simulado (`tools/fake-flow.mjs`) con botones para pagar, rechazar o cancelar. Sin las claves, se reserva sin cobrar, como antes.
+**Pago con Flow.** Con `FLOW_API_KEY` y `FLOW_SECRET_KEY` en `.env`, reservar lleva al cliente a pagar en Flow (`lib/flow.mjs`). La reserva se guarda "por pagar" y no aparece en el panel, en Mi pedido ni en los correos hasta que Flow confirma el pago (`POST /api/flow/confirm`, servidor a servidor, y `POST /api/flow/return`, cuando el cliente vuelve). Pagada, queda como "pagada" y salen los correos. Si el pago se rechaza o se cancela, el cliente vuelve al creador con todo lo que había elegido. Volver a reservar la misma figura reutiliza el pago abierto (no hay cobro doble). Flow anula el pago a la hora; pasadas 3 horas se le pregunta a Flow antes de borrar la reserva sin pagar: si se pagó tarde se confirma, si sigue pendiente se espera hasta 7 días, y si el monto no calza queda marcada para revisar y llega un aviso al taller. Para cobrar de verdad hace falta `SITE_URL` con https (la dirección pública); sin ella el pago no se activa y el servidor lo dice al arrancar. `npm run dev:fake` trae un Flow simulado (`tools/fake-flow.mjs`) con botones para pagar, rechazar o cancelar. Sin las claves, Flow no se ofrece.
 
-**Reservas atrasadas.** Con `ALERT_NEW_HOURS` (nueva sin atender) y `ALERT_PAID_HOURS` (pagada sin enviar), el panel marca en rojo y pone arriba las reservas fuera de plazo, y llega un aviso al día al taller. Vacíos, no hay alertas.
+**Pago por transferencia.** Con `BANK_NAME`, `BANK_ACCOUNT_NUMBER` y `BANK_HOLDER` en `.env` (y opcionales `BANK_ACCOUNT_TYPE`, `BANK_RUT` y `BANK_EMAIL`), el cliente puede pagar por transferencia. Al reservar ve el monto y los datos de la cuenta, con el aviso de poner el código de reserva en el comentario; los mismos datos le llegan por correo y los vuelve a ver en Mi pedido mientras no se pague. En el panel, la tarjeta dice "Transferencia por comprobar" con el monto y el código a buscar; al ver el depósito, el taller la marca "pagada" y el cliente recibe el correo de pago confirmado.
+
+**Cómo se paga.** Si están activas las dos formas, el creador pregunta "Cómo quieres pagar" (transferencia marcada por defecto). Si hay una sola, se usa esa sin preguntar. Sin ninguna, se reserva sin cobrar y el taller escribe para coordinar. Los textos que hablan del pago (portada, creador, términos) cambian solos según lo activo (`js/site.js`, `/api/site`).
+
+**Reservas atrasadas.** Con `ALERT_NEW_HOURS` (nueva sin atender, o transferencia sin recibir) y `ALERT_PAID_HOURS` (pagada sin enviar), el panel marca en rojo y pone arriba las reservas fuera de plazo, y llega un aviso al día al taller. Vacíos, no hay alertas.
+
+**Borrado de datos.** Un año después de enviada o cancelada una reserva (`ORDER_RETENTION_DAYS`, 365; 0 = nunca), se borran su modelo, sus fotos, las notas y el envío del panel, y los datos del cliente; quedan el código, la talla y el precio, para las cuentas. Las fotos se borran antes: `PHOTO_RETENTION_CANCELLED_DAYS` (30) y `PHOTO_RETENTION_SHIPPED_DAYS` (90).
 
 Para revisarlas, define `ADMIN_USER` y `ADMIN_PASSWORD` en `.env`, reinicia el servidor y entra en [http://127.0.0.1:4173/admin.html](http://127.0.0.1:4173/admin.html), que pide usuario y clave. Al ingresar se abre una sesión de 12 horas, guardada en una cookie que el navegador no deja leer a la página. El panel lista las reservas, permite marcar su estado (nueva, contactada, pagada, enviada o cancelada; se guarda en `pedidos/estados.json`), ver las fotos del cliente, y ver en 3D o descargar el modelo de cada una, anotar la empresa y el número de envío y notas internas (solo para el taller), ver el resumen del mes, leer los mensajes de contacto y descargar en CSV las reservas que se ven con el filtro y la búsqueda. Al publicar el sitio con HTTPS, define `COOKIE_SECURE=true` para que la sesión solo viaje cifrada.
 
 ## Mi pedido
 
-En `ingresar.html` el cliente escribe el código de su reserva y el correo con que la hizo, y ve en qué etapa está (recibida, contactada, pagada o enviada), los datos de su figura y, si la pide, la figura en 3D. Tras 20 intentos fallidos en 15 minutos desde una misma conexión, la búsqueda se bloquea un rato.
+En `ingresar.html` el cliente escribe el código de su reserva y el correo con que la hizo, y ve en qué etapa está (recibida, contactada, pagada o enviada; con transferencia o Flow no aparece "contactada"), los datos de su figura, los datos para transferir si aún no paga y, si la pide, la figura en 3D. Tras 20 intentos fallidos en 15 minutos desde una misma conexión, la búsqueda se bloquea un rato.
 
 ## Avisos por correo
 
-Cada reserva envía dos correos: un aviso al taller (al responderlo le escribes al cliente) y una confirmación al cliente con su código. También salen correos al cliente cuando la reserva pasa a pagada, enviada o cancelada (el de enviada espera a que anotes el número de seguimiento, para incluirlo); al taller cuando alguien escribe por el formulario de contacto, y al taller cuando Tripo se queda sin créditos o rechaza la clave. Los textos están en `mailer.mjs`. Se activan definiendo `SMTP_HOST`, `SMTP_USER` y `SMTP_PASS` en `.env`. Si el envío falla, todo queda guardado igual y el error aparece en la consola del servidor.
+Cada reserva envía dos correos: un aviso al taller (al responderlo le escribes al cliente) y una confirmación al cliente con su código. También salen correos al cliente cuando la reserva pasa a pagada, enviada o cancelada (el de enviada espera a que anotes el número de seguimiento, para incluirlo); al taller cuando alguien escribe por el formulario de contacto, y al taller cuando Tripo se queda sin créditos, rechaza la clave o no responde por más de una hora, cuando hay reservas atrasadas (una vez al día) o cuando un pago de Flow hay que revisarlo. Si el cliente paga por transferencia, su correo trae los datos de la cuenta. `npm run correos` muestra todos los correos con datos de ejemplo, sin enviarlos. Los textos están en `mailer.mjs`. Se activan definiendo `SMTP_HOST`, `SMTP_USER` y `SMTP_PASS` en `.env`. Si el envío falla, todo queda guardado igual y el error aparece en la consola del servidor.
 
 El envío usa el paquete `nodemailer`: ejecuta `npm install` una vez antes de `npm start`. Funciona con cualquier servicio SMTP; estas son las dos opciones recomendadas (datos consultados el 26-11-2026):
 
@@ -140,7 +146,9 @@ El envío usa el paquete `nodemailer`: ejecuta `npm install` una vez antes de `n
 
 ## Formulario de contacto
 
-En las preguntas frecuentes de la portada hay un formulario (nombre, correo y mensaje de hasta 1000 letras) que reemplaza al botón de correo. Los enlaces a hola@amiguito3d.cl del pie siguen. Cada mensaje se guarda en `pedidos/contacto.jsonl`, aparece al final del panel (solo para leer; se responde por correo) y, con el correo configurado, llega a `NOTIFY_TO` con "responder a" el cliente. Tiene la misma protección que el creador (pase de la página, campo trampa) y acepta hasta 5 mensajes por hora desde una misma conexión. En GitHub Pages, sin servidor, el formulario avisa que no pudo enviar y muestra el correo.
+En las preguntas frecuentes de la portada hay un formulario (nombre, correo y mensaje de hasta 1000 letras) que reemplaza al botón de correo. Los enlaces a hola@amiguito3d.cl del pie siguen. Cada mensaje se guarda en `pedidos/contacto.jsonl`, aparece al final del panel (solo para leer; se responde por correo) y, con el correo configurado, llega a `NOTIFY_TO` con "responder a" el cliente. Tiene la misma protección que el creador (pase de la página, campo trampa) y acepta hasta 5 mensajes por hora desde una misma conexión. En GitHub Pages, sin servidor, el formulario avisa que aún no está activo y muestra el correo.
+
+**WhatsApp.** Con `CONTACT_PHONE` en `.env` (con código de país, por ejemplo +56 9 1234 5678), el número aparece en el pie de todas las páginas y en Mi pedido, con un botón que abre WhatsApp. Vacío o inválido, no se muestra.
 
 ## Términos y privacidad
 
@@ -195,7 +203,11 @@ Las vistas previas en curso se mantienen en memoria, así que se pierden al rein
 
 Con `npm install` hecho, estos comandos revisan el JavaScript (no cambian nada del sitio):
 
-- `npm test`: corre las pruebas de `test/` (precios y extras, pase contra spam, correos). `test/e2e.test.mjs` levanta el servidor de verdad contra el simulador de Tripo y recorre vista previa, reserva, Mi pedido y el panel, con sus casos de error; tarda unos 6 segundos y no usa la clave real ni envía correos.
+- `npm test`: corre todas las pruebas de `test/` (precios y extras, pase contra spam, correos, pagos, respaldos, páginas…). Ninguna usa la clave real de Tripo ni envía correos.
+  - `e2e.test.mjs` levanta el servidor de verdad contra los simuladores y recorre vista previa, reserva, Mi pedido y el panel, con sus casos de error.
+  - `admin-ui.test.mjs` y `creator-ui.test.mjs` abren el panel y el creador en Edge o Chrome (sin ventana, con `playwright-core`) y hacen lo que haría una persona. Si el equipo no tiene ninguno de los dos, se saltan y lo avisan.
+  - `pages.test.mjs` revisa que el menú y el pie sean iguales en las 7 páginas.
+  - En total tarda unos 20 segundos.
 - `npm run lint`: ESLint avisa de variables sin uso, nombres mal escritos y errores comunes.
 - `npm run format`: Prettier deja el formato parejo en todos los `.js` y `.mjs` (comillas, sangría, largo de línea).
 - `npm run check`: los tres a la vez, sin modificar archivos. Conviene correrlo antes de cada commit.
