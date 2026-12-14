@@ -6,7 +6,7 @@ import { requestJson } from '../api.js';
 import { paintMaterials } from '../viewer.js';
 import { BASE_NAME_MAX, maxQuantity, canPaint, unitPrice, formatPrice } from '../rules.js';
 import { state, notifyChange } from './shared.js';
-import { clearDraft, resumeSaving } from './draft.js';
+import { clearDraft, resumeSaving, flushDraft } from './draft.js';
 
 const finishWhite = document.querySelector('#finish-white');
 const finishColor = document.querySelector('#finish-color');
@@ -354,37 +354,14 @@ orderForm.addEventListener('submit', async (event) => {
       'No se pudo registrar la reserva.'
     );
     orderSent = true;
-    // Reservada: el borrador se borra y se deja de guardar, así el creador queda vacío al volver.
-    clearDraft({ stop: true });
-    orderSubmit.textContent = 'Reserva enviada';
-    setOrderStatus('', 'success');
-    // El código destacado: es lo que necesitan para seguir el pedido.
-    const codeText = el('strong', { className: 'order-code' }, result.code);
-    orderStatus.append(
-      'Reserva ',
-      codeText,
-      ' recibida. Te escribiremos a ' + data.email + ' para confirmar el pago y el envío.'
-    );
-    const trackLink = el(
-      'a',
-      { href: 'ingresar.html?codigo=' + encodeURIComponent(result.code) },
-      'Sigue tu pedido aquí'
-    );
-    orderStatus.append(' ', trackLink, '.');
-    // Botón para copiar el código. Si el navegador no deja (permiso negado o sin portapapeles), lo deja seleccionado.
-    const copyButton = el('button', { type: 'button', className: 'copy-code' }, 'Copiar código');
-    copyButton.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(result.code);
-        copyButton.textContent = 'Código copiado';
-      } catch {
-        window.getSelection().selectAllChildren(codeText);
-        copyButton.textContent = 'Quedó seleccionado: cópialo';
-      }
-    });
-    orderStatus.append(' ', copyButton);
-    // El botón quedó deshabilitado y el foco se perdía al inicio de la página: se lleva al enlace del seguimiento.
-    trackLink.focus();
+    // Con Flow: a pagar. El borrador queda guardado; si el pago no se completa, al volver está todo.
+    if (result.payUrl) {
+      setOrderStatus('Te llevamos a Flow para pagar…');
+      await flushDraft();
+      window.location.assign(result.payUrl);
+      return;
+    }
+    showReserved(result.code, ' recibida. Te escribiremos a ' + data.email + ' para confirmar el pago y el envío.');
   } catch (error) {
     setOrderStatus(error.message || 'No se pudo registrar la reserva.', 'error');
   } finally {
@@ -394,3 +371,60 @@ orderForm.addEventListener('submit', async (event) => {
     if (!orderSent && document.activeElement === document.body) orderSubmit.focus();
   }
 });
+
+// Reserva lista: el código destacado, el enlace al seguimiento y un botón para copiar el código.
+function showReserved(code, text) {
+  orderSent = true;
+  // Reservada: el borrador se borra y se deja de guardar, así el creador queda vacío al volver.
+  clearDraft({ stop: true });
+  orderSubmit.textContent = 'Reserva enviada';
+  setOrderStatus('', 'success');
+  const codeText = el('strong', { className: 'order-code' }, code);
+  orderStatus.append('Reserva ', codeText, text);
+  const trackLink = el('a', { href: 'ingresar.html?codigo=' + encodeURIComponent(code) }, 'Sigue tu pedido aquí');
+  orderStatus.append(' ', trackLink, '.');
+  // Si el navegador no deja copiar (permiso negado o sin portapapeles), lo deja seleccionado.
+  const copyButton = el('button', { type: 'button', className: 'copy-code' }, 'Copiar código');
+  copyButton.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      copyButton.textContent = 'Código copiado';
+    } catch {
+      window.getSelection().selectAllChildren(codeText);
+      copyButton.textContent = 'Quedó seleccionado: cópialo';
+    }
+  });
+  orderStatus.append(' ', copyButton);
+  // El botón quedó deshabilitado y el foco se perdía al inicio de la página: se lleva al enlace del seguimiento.
+  trackLink.focus();
+}
+
+// Al volver de Flow (crear.html?pago=…). Pagada: muestra la reserva y devuelve { paid: true } (no hay borrador que
+// recuperar). Si no: devuelve el aviso, que se muestra después de recuperar el borrador (si no, lo taparía).
+export function readPaymentResult() {
+  const params = new URLSearchParams(window.location.search);
+  const result = params.get('pago');
+  if (!result) return { paid: false, notice: null };
+  const code = /^F-[0-9A-F]{8}$/.test(params.get('codigo') || '') ? params.get('codigo') : '';
+  window.history.replaceState(null, '', window.location.pathname);
+  if (result === 'ok' && code) {
+    showReserved(code, ' pagada. Te llegará la confirmación por correo y te avisaremos cuando salga del taller.');
+    return { paid: true, notice: null };
+  }
+  if (result === 'pendiente' && code)
+    return {
+      paid: false,
+      notice: [
+        'Flow todavía está procesando tu pago. Cuando se confirme te llegará un correo con tu reserva ' + code + '.'
+      ]
+    };
+  return {
+    paid: false,
+    notice: [
+      result === 'error'
+        ? 'No pudimos revisar tu pago. Si se hizo un cobro, escríbenos y lo resolvemos; si no, puedes intentarlo de nuevo.'
+        : 'El pago no se completó y no se hizo ningún cobro. Tu figura sigue aquí: puedes intentarlo de nuevo.',
+      'error'
+    ]
+  };
+}

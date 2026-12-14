@@ -3230,6 +3230,7 @@ li:not(.done) > .step-mark::before {
   }
   .tracking-steps {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: var(--space-xl);
   }
   .tracking-details {
     grid-template-columns: minmax(0, 1fr);
@@ -3493,6 +3494,16 @@ li:not(.done) > .step-mark::before {
 
 .order-card[data-status=nueva] select {
   border-left-color: var(--color-st-nueva);
+}
+
+.order-card.is-overdue {
+  box-shadow: inset 3px 0 0 var(--color-error);
+  padding-left: var(--space-sm);
+}
+
+.order-card dd .order-overdue {
+  color: var(--color-error);
+  font-weight: 600;
 }
 
 .order-card[data-status=contactada] select {

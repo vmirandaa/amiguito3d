@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cleanText, cleanNote, tailSummary, readOrderExtras, buildOrder } from '../lib/order-rules.mjs';
+import { cleanText, cleanNote, tailSummary, readOrderExtras, buildOrder, overdueReason } from '../lib/order-rules.mjs';
 
 // Se usa el catálogo real del sitio: si alguien cambia precios u opciones, las pruebas lo leen tal cual.
 const catalog = JSON.parse(readFileSync(new URL('../data/catalog.json', import.meta.url), 'utf8'));
@@ -96,4 +96,27 @@ test('un campo que llega como objeto (por ejemplo {"toString":1}) se rechaza con
   assert.match(buildOrder(catalog, { ...body, quantity: trap }, task).error, /cantidad/);
   assert.equal(buildOrder(catalog, { ...body, notes: trap, giftTo: trap, gift: true }, task).order.notes, '');
   assert.equal(cleanNote(trap, 10), '');
+});
+
+test('reserva atrasada: nueva sin atender o pagada sin enviar pasado su plazo; 0 = sin alerta', () => {
+  const now = Date.parse('2026-12-14T12:00:00Z');
+  const limits = { newHours: 24, paidHours: 168 };
+  const at = (hoursAgo) => new Date(now - hoursAgo * 3600_000).toISOString();
+  assert.equal(overdueReason({ status: 'nueva', createdAt: at(25) }, limits, now), 'Sin atender hace más de 1 día');
+  assert.equal(overdueReason({ status: 'nueva', createdAt: at(23) }, limits, now), '');
+  // El plazo cuenta desde el último cambio de estado, no desde la reserva.
+  const paid = { status: 'pagada', createdAt: at(400), statusUpdatedAt: at(100) };
+  assert.equal(overdueReason(paid, limits, now), '');
+  assert.equal(
+    overdueReason({ ...paid, statusUpdatedAt: at(170) }, limits, now),
+    'Pagada y sin enviar hace más de 7 días'
+  );
+  assert.equal(
+    overdueReason({ status: 'nueva', createdAt: at(5) }, { newHours: 2, paidHours: 0 }, now),
+    'Sin atender hace más de 2 h'
+  );
+  // Sin plazo fijado, otros estados o fecha inválida: nunca atrasada.
+  assert.equal(overdueReason({ status: 'pagada', createdAt: at(999) }, { newHours: 24, paidHours: 0 }, now), '');
+  assert.equal(overdueReason({ status: 'contactada', createdAt: at(999) }, limits, now), '');
+  assert.equal(overdueReason({ status: 'nueva', createdAt: 'mal' }, limits, now), '');
 });

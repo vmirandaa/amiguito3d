@@ -6,13 +6,24 @@
 //   static.mjs          páginas, estilos e imágenes
 import http from 'node:http';
 import fs from 'node:fs';
-import { HOST, PORT, HOUR, PHOTO_TMP, provider, CONTACT_PHONE } from './lib/config.mjs';
-import { mailConfig } from './mailer.mjs';
+import { HOST, PORT, HOUR, PHOTO_TMP, provider, CONTACT_PHONE, overdueLimits } from './lib/config.mjs';
+import { mailConfig, sendOverdueAlert } from './mailer.mjs';
 import { ProviderError } from './providers/shared.mjs';
 import { sendJson } from './lib/http.mjs';
 import { issuePass } from './lib/pass.mjs';
 import { handleGenerate, handleStatus, handleModel } from './lib/previews.mjs';
-import { handleOrder, handleTracking, handleTrackingModel, purgeOldPhotos, purgeOldOrderData } from './lib/orders.mjs';
+import {
+  handleOrder,
+  handleTracking,
+  handleTrackingModel,
+  purgeOldPhotos,
+  purgeOldOrderData,
+  purgeUnpaidOrders,
+  handleFlowConfirm,
+  handleFlowReturn,
+  readOrders
+} from './lib/orders.mjs';
+import { overdueReason } from './lib/order-rules.mjs';
 import { handleAdminLogin, handleAdminLogout, handleAdmin } from './lib/admin.mjs';
 import { serveStatic } from './lib/static.mjs';
 import { handleContact } from './lib/contact.mjs';
@@ -27,6 +38,9 @@ const ROUTES = {
   'POST /api/contact': handleContact,
   'POST /api/generate': handleGenerate,
   'POST /api/order': handleOrder,
+  // Flow: aviso del pago (servidor a servidor) y regreso del cliente después de pagar.
+  'POST /api/flow/confirm': handleFlowConfirm,
+  'POST /api/flow/return': handleFlowReturn,
   'POST /api/tracking': handleTracking,
   'POST /api/tracking/model': handleTrackingModel,
   'POST /api/admin/login': handleAdminLogin,
@@ -111,8 +125,35 @@ async function runPhotoRetention() {
   } catch (error) {
     console.error('Borrado anual: no se pudo revisar. ' + error.message);
   }
+  try {
+    const unpaid = await purgeUnpaidOrders();
+    if (unpaid.length) console.log('Reservas sin pagar borradas: ' + unpaid.join(', ') + '.');
+  } catch (error) {
+    console.error('Reservas sin pagar: no se pudo revisar. ' + error.message);
+  }
 }
 runPhotoRetention();
+
+// Reservas atrasadas: un aviso al día al taller mientras las haya (sin correo, queda en la consola).
+// shortcut: el día del último aviso vive en memoria; si el servidor se reinicia, ese día puede llegar uno más.
+let overdueNoticeDay = '';
+async function checkOverdue() {
+  try {
+    const items = (await readOrders())
+      .map((order) => ({ code: order.code, name: order.name, reason: overdueReason(order, overdueLimits()) }))
+      .filter((item) => item.reason);
+    const today = new Date().toLocaleDateString('es-CL');
+    if (!items.length || overdueNoticeDay === today) return;
+    overdueNoticeDay = today;
+    const result = await sendOverdueAlert(items);
+    const list = items.map((item) => item.code + ' (' + item.reason.toLowerCase() + ')').join(', ');
+    console.log('Reservas atrasadas: ' + list + (result.sent ? '. Aviso enviado al taller.' : '.'));
+  } catch (error) {
+    console.error('Reservas atrasadas: no se pudo revisar. ' + error.message);
+  }
+}
+checkOverdue();
+setInterval(checkOverdue, HOUR).unref();
 // Fotos temporales de un arranque anterior: sus vistas previas vivían en memoria y ya no existen.
 // Va aquí y no al importar lib/previews.mjs: las pruebas lo importan en paralelo y se borraban las fotos entre ellas.
 fs.rmSync(PHOTO_TMP, { recursive: true, force: true });

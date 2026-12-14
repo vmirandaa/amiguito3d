@@ -52,7 +52,15 @@ function renderStats(orders) {
   const lastWeeks = orders.filter(
     (order) => order.status !== 'cancelada' && new Date(order.createdAt).getTime() >= since
   ).length;
+  const overdue = orders.filter((order) => order.overdue).length;
   const stats = [
+    overdue
+      ? stat(
+          'Atrasadas',
+          String(overdue),
+          overdue === 1 ? 'reserva fuera de plazo, arriba' : 'reservas fuera de plazo, arriba'
+        )
+      : null,
     stat(
       'Vendido en ' + month,
       formatPrice(sum(sold)),

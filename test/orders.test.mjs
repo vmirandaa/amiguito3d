@@ -21,7 +21,8 @@ const {
   saveOrderDetails,
   notifyStatusChange,
   purgeOldPhotos,
-  purgeOldOrderData
+  purgeOldOrderData,
+  purgeUnpaidOrders
 } = await import('../lib/orders.mjs');
 const { tasks } = await import('../lib/previews.mjs');
 after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -393,4 +394,22 @@ test('si la reserva no se puede anotar, no quedan copias sueltas del modelo ni d
   assert.deepEqual(files(), before);
   // La vista previa sigue disponible para reintentar.
   assert.equal((await order({ ...valid, taskId: 'tarea-disco-lleno' })).status, 201);
+});
+
+test('las reservas que esperan el pago de Flow no se ven, y pasadas 3 horas sin pagar se borran con sus archivos', async () => {
+  const ordersFile = path.join(dir, 'pedidos', 'pedidos.jsonl');
+  const old = new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString();
+  const line = (code, createdAt) =>
+    JSON.stringify({ code, createdAt, price: 17990, payment: 'flow', modelFile: code + '.glb', photos: [] }) + '\n';
+  fs.appendFileSync(ordersFile, line('F-0000F001', old) + line('F-0000F002', new Date().toISOString()));
+  fs.writeFileSync(path.join(dir, 'pedidos', 'F-0000F001.glb'), 'modelo');
+  assert.equal(await findOrder('F-0000F001'), null, 'por pagar: oculta');
+  assert.ok(!(await readOrders()).some((order) => order.code.startsWith('F-0000F00')));
+  assert.ok(await findOrder('F-0000F001', { all: true }));
+
+  assert.deepEqual(await purgeUnpaidOrders(), ['F-0000F001']);
+  assert.equal(await findOrder('F-0000F001', { all: true }), null, 'la vieja se borró');
+  assert.ok(!fs.existsSync(path.join(dir, 'pedidos', 'F-0000F001.glb')));
+  assert.ok(await findOrder('F-0000F002', { all: true }), 'la reciente sigue esperando su pago');
+  assert.ok((await readOrders()).length > 0, 'las demás reservas siguen');
 });

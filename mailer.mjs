@@ -83,7 +83,10 @@ export function buildOrderEmails(order, config) {
   if (order.gift) shopRows.push(['Regalo', giftLine(order)]);
   if (order.gift && order.giftMessage) shopRows.push(['Dedicatoria', order.giftMessage]);
   shopRows.push(['Modelo', order.modelFile ? 'Guardado como ' + order.modelFile : 'No se pudo guardar una copia']);
-  const shopTitle = 'Nueva reserva ' + order.code;
+  // Pagada con Flow: los correos salen recién con el pago confirmado y lo dicen.
+  const paid = order.payment === 'flow';
+  if (paid) shopRows.push(['Pago', 'Pagada con Flow']);
+  const shopTitle = (paid ? 'Nueva reserva pagada ' : 'Nueva reserva ') + order.code;
   const shopClosing =
     'Responde este correo para escribirle directamente al cliente. El detalle y el modelo están en el panel de reservas.';
 
@@ -94,11 +97,14 @@ export function buildOrderEmails(order, config) {
       (order.petName ? 'La figura de ' + order.petName : 'Tu figura') + ', ' + order.measure + ', ' + finish + extras
     ],
     ...(quantity > 1 ? [['Cantidad', quantity + ' figuras iguales']] : []),
-    ['Precio', formatPrice(order.price) + ' (el envío se cotiza según tu comuna)']
+    [paid ? 'Pagado' : 'Precio', formatPrice(order.price) + ' (el envío se cotiza según tu comuna)']
   ];
-  const customerTitle = 'Hola ' + order.name + ', recibimos tu reserva';
+  const customerTitle = 'Hola ' + order.name + (paid ? ', recibimos tu pago' : ', recibimos tu reserva');
   const customerClosing =
-    'Pronto te escribiremos para confirmar el pago y el envío. Puedes ver en qué etapa va tu figura en la sección "Mi pedido" del sitio, con este código y tu correo. Si tienes alguna duda, responde este correo.';
+    (paid
+      ? 'Tu figura entra a impresión. Te avisaremos cuando salga del taller.'
+      : 'Pronto te escribiremos para confirmar el pago y el envío.') +
+    ' Puedes ver en qué etapa va tu figura en la sección "Mi pedido" del sitio, con este código y tu correo. Si tienes alguna duda, responde este correo.';
 
   return [
     {
@@ -113,7 +119,7 @@ export function buildOrderEmails(order, config) {
       from,
       to: { name: order.name, address: order.email },
       replyTo: config.notifyTo,
-      subject: 'Recibimos tu reserva ' + order.code + ' · AMIGUITO 3D',
+      subject: (paid ? 'Recibimos tu pago · reserva ' : 'Recibimos tu reserva ') + order.code + ' · AMIGUITO 3D',
       text: plain(customerTitle, customerRows, customerClosing),
       html: layout(customerTitle, customerRows, customerClosing)
     }
@@ -240,6 +246,31 @@ export const sendProviderAlert = neverThrows(
   async (kind, detail, { config = mailConfig(), transport } = {}) => {
     if (!config) return { configured: false, sent: false };
     const message = buildProviderAlertEmail(kind, detail, config);
+    if (!message) return { configured: true, sent: false };
+    const { sent, error } = await sendMessages([message], config, transport);
+    return { configured: true, sent: sent[0], ...(error && { error }) };
+  },
+  { configured: true, sent: false }
+);
+
+// --- Aviso diario al taller con las reservas atrasadas (ver overdueReason en lib/order-rules.mjs) ---
+export function buildOverdueEmail(items, config) {
+  if (!items.length) return null;
+  const title = items.length === 1 ? 'Hay 1 reserva atrasada' : 'Hay ' + items.length + ' reservas atrasadas';
+  const rows = items.map((item) => [item.code, item.reason + (item.name ? ' · ' + item.name : '')]);
+  const closing = 'Revísalas en el panel. Este aviso llega una vez al día mientras sigan atrasadas.';
+  return {
+    from: { name: 'AMIGUITO 3D', address: config.from },
+    to: config.notifyTo,
+    subject: title + ' · AMIGUITO 3D',
+    text: plain(title, rows, closing),
+    html: layout(title, rows, closing)
+  };
+}
+export const sendOverdueAlert = neverThrows(
+  async (items, { config = mailConfig(), transport } = {}) => {
+    if (!config) return { configured: false, sent: false };
+    const message = buildOverdueEmail(items, config);
     if (!message) return { configured: true, sent: false };
     const { sent, error } = await sendMessages([message], config, transport);
     return { configured: true, sent: sent[0], ...(error && { error }) };

@@ -13,6 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { startFakeFlow, flowEnv } from './fake-flow.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SAMPLE_GLB = path.join(ROOT, 'assets', 'models', 'sample-figure.glb');
@@ -113,10 +114,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
   const fake = await startFakeTripo({ port, log: (line) => console.log('[tripo simulado] ' + line) });
   console.log('Tripo simulado en ' + fake.apiBase);
   if (withSite) {
+    // Con el sitio va también un Flow simulado: reservar lleva a su página de pago (sin cobros).
+    const flow = await startFakeFlow({
+      host: process.env.HOST || '127.0.0.1',
+      log: (line) => console.log('[flow simulado] ' + line)
+    });
     // Puerto 4174 y reservas en una carpeta temporal: no choca con npm start (4173) ni con las reservas reales.
     const env = siteEnv(fake, {
       PORT: process.env.PORT || '4174',
-      ORDERS_DIR: process.env.ORDERS_DIR || path.join(os.tmpdir(), 'forma-fake-pedidos')
+      ORDERS_DIR: process.env.ORDERS_DIR || path.join(os.tmpdir(), 'forma-fake-pedidos'),
+      ...flowEnv(flow)
     });
     console.log('Reservas de prueba en ' + env.ORDERS_DIR);
     const site = spawn(process.execPath, [path.join(ROOT, 'server.mjs')], { cwd: ROOT, env, stdio: 'inherit' });

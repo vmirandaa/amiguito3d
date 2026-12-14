@@ -1,7 +1,7 @@
 // Pruebas de los correos de cada reserva (sin enviar nada). Se corren con: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mailConfig, buildOrderEmails, buildStatusEmail, sendStatusEmail } from '../mailer.mjs';
+import { mailConfig, buildOrderEmails, buildStatusEmail, sendStatusEmail, buildOverdueEmail } from '../mailer.mjs';
 
 const config = mailConfig({ SMTP_HOST: 'smtp.prueba.test', SMTP_USER: 'taller@prueba.test', SMTP_PASS: 'x' });
 const order = {
@@ -110,4 +110,28 @@ test('sendStatusEmail usa el transporte que se le pase y nunca lanza', async () 
   const broken = await sendStatusEmail(null, 'pagada', { config, transport });
   assert.equal(broken.sent, false);
   assert.ok(broken.error);
+});
+
+test('aviso de reservas atrasadas: al taller, con cada código y motivo; sin atrasadas no hay correo', () => {
+  const message = buildOverdueEmail(
+    [
+      { code: 'F-AAAA0001', name: 'Ana', reason: 'Sin atender hace más de 1 día' },
+      { code: 'F-BBBB0002', name: '', reason: 'Pagada y sin enviar hace más de 7 días' }
+    ],
+    config
+  );
+  assert.equal(message.to, config.notifyTo);
+  assert.match(message.subject, /2 reservas atrasadas/);
+  assert.match(message.text, /F-AAAA0001[\s\S]*Sin atender hace más de 1 día · Ana/);
+  assert.match(message.html, /F-BBBB0002/);
+  assert.equal(buildOverdueEmail([], config), null);
+});
+
+test('reserva pagada con Flow: los correos dicen que se recibió el pago', () => {
+  const [shop, customer] = buildOrderEmails({ ...order, payment: 'flow' }, config);
+  assert.match(shop.subject, /^Nueva reserva pagada/);
+  assert.match(shop.text, /Pagada con Flow/);
+  assert.match(customer.subject, /^Recibimos tu pago/);
+  assert.match(customer.text, /entra a impresión/);
+  assert.doesNotMatch(customer.text, /confirmar el pago/);
 });

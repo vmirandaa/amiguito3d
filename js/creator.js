@@ -26,7 +26,8 @@ import {
   previewReady,
   readOrderChoices,
   applyOrderChoices,
-  orderReady
+  orderReady,
+  readPaymentResult
 } from './creator/order.js';
 import { loadDraft, scheduleSave, clearDraft } from './creator/draft.js';
 
@@ -339,4 +340,24 @@ async function restoreDraft() {
   showDraftNotice(ok ? restored + ' Su vista previa sigue lista.' : restored);
   if (!ok) saveDraftSoon();
 }
-restoreDraft();
+// Al cargar, el navegador acomoda el scroll después de nuestro foco: se espera un cuadro y se centra el elemento.
+function bringIntoView(element) {
+  if (!element) return;
+  element.focus({ preventScroll: true });
+  window.requestAnimationFrame(() => element.scrollIntoView({ block: 'center' }));
+}
+// Al volver de pagar con Flow: pagada, se muestra la reserva; si no, se recupera todo y se explica qué pasó.
+const payment = readPaymentResult();
+if (payment.paid) {
+  draftLoaded = true;
+  setActiveTab('view');
+  // El aviso de la reserva pagada queda bajo el formulario: se lleva la vista (y el foco) a su enlace.
+  bringIntoView(document.querySelector('#order-status a'));
+} else
+  restoreDraft().then(() => {
+    if (!payment.notice) return;
+    setActiveTab('view');
+    setOrderStatus(...payment.notice);
+    // El aviso va junto al botón de reservar: se lleva la vista ahí para intentarlo de nuevo.
+    bringIntoView(document.querySelector('#order-submit'));
+  });

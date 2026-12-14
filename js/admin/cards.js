@@ -15,7 +15,9 @@ const SHIPPING_STATES = ['pagada', 'enviada'];
 // onStatusChange: se llama después de cada cambio de estado, para poner al día el resumen y los filtros.
 export function renderCards(orders, states, onStatusChange) {
   cards.clear();
-  ordersBox.replaceChildren(...orders.map((order) => buildCard(order, states, onStatusChange)), emptyLine);
+  // Las atrasadas primero; el resto en el orden en que llegan.
+  const sorted = [...orders].sort((a, b) => Boolean(b.overdue) - Boolean(a.overdue));
+  ordersBox.replaceChildren(...sorted.map((order) => buildCard(order, states, onStatusChange)), emptyLine);
 }
 export function clearCards() {
   cards.clear();
@@ -62,6 +64,9 @@ export function restoreDrafts(drafts) {
 // Lo que depende del estado, ajustado en la misma tarjeta (color y editor de envío).
 function showStatus(entry) {
   entry.card.dataset.status = entry.order.status;
+  // Atrasada (lo calcula el servidor al cargar): cualquier cambio de estado reinicia el plazo y quita el aviso.
+  entry.overdue.hidden = !entry.order.overdue;
+  entry.card.classList.toggle('is-overdue', Boolean(entry.order.overdue));
   entry.select.value = entry.order.status;
   // También en pagada: así el envío queda guardado antes de marcarla enviada y va en el correo de "va en camino".
   entry.shippingBox.hidden = !SHIPPING_STATES.includes(entry.order.status);
@@ -84,8 +89,9 @@ function buildCard(order, states, onStatusChange) {
     },
     order.email
   );
+  const overdue = el('small', { className: 'order-overdue' }, order.overdue || '');
   card.append(
-    field('Reserva', el('strong', order.code), el('small', when)),
+    field('Reserva', el('strong', order.code), el('small', when), overdue),
     field(
       'Figura',
       el('strong', figureText(order) + ', ' + formatPrice(order.price)),
@@ -163,7 +169,7 @@ function buildCard(order, states, onStatusChange) {
       'Sin fotos: se borraron el ' + shortDate(order.photosDeletedAt) + ' por antigüedad.'
     );
 
-  const entry = { order, card, select, ...shippingEditor(order), ...notesEditor(order) };
+  const entry = { order, card, select, overdue, ...shippingEditor(order), ...notesEditor(order) };
   card.append(entry.shippingBox, entry.notesBox);
   cards.set(order.code, entry);
   showStatus(entry);
@@ -212,6 +218,7 @@ function buildCard(order, states, onStatusChange) {
       }
       const result = await postOrder(order, 'status', { status: select.value }, 'No se pudo guardar el estado.');
       order.status = result.status;
+      order.overdue = '';
       setMessage(
         boardMessage,
         'Reserva ' + order.code + ' marcada como ' + (STATE_LABELS[result.status] || result.status).toLowerCase() + '.'

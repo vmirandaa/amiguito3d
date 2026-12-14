@@ -23,7 +23,7 @@ AMIGUITO 3D: sitio para encargar figuras 3D de mascotas a partir de fotos. Node 
 - **Errores**: lanzar un error con `status` y mensaje para el cliente, o `ProviderError` (`providers/shared.mjs`) con `userMessage`; el manejador de `server.mjs` decide qué ve el cliente y deja el detalle en consola.
 - **Servicio 3D**: `providers/tripo.mjs` (una foto o multivista). Vistas previas, límites por visitante y presupuesto diario viven en memoria (`lib/previews.mjs`) y se pierden al reiniciar; las fotos temporales se borran al arrancar.
 - **Anti-spam**: `GET /api/pass` entrega un pase firmado de un solo uso, que no se acepta en los primeros 4 s, más un campo trampa; lo exigen generar y el formulario de contacto.
-- **Persistencia**: archivos en `pedidos/` (no versionado): `pedidos.jsonl`, `estados.json`, `contacto.jsonl`, modelos `.glb` y fotos por código de reserva. No hay base de datos ni pago en línea todavía.
+- **Persistencia**: archivos en `pedidos/` (no versionado): `pedidos.jsonl`, `estados.json`, `contacto.jsonl`, modelos `.glb` y fotos por código de reserva. No hay base de datos. El pago con Flow (`lib/flow.mjs`) se activa con sus claves en `.env`; sin ellas se reserva sin cobrar.
 - **Correo**: `mailer.mjs`; sin `SMTP_*` no se envía nada y todo se guarda igual.
 
 ## Estilos

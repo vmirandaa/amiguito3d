@@ -73,21 +73,31 @@ export async function loadDraft() {
 // Guarda lo que devuelva collect() (puede ser una promesa), medio segundo después del último cambio (se escribe una vez aunque se tipee rápido).
 // Si collect() devuelve null no hay nada que valga la pena guardar, y se borra lo que guardó esta pestaña. Todas las
 // pestañas comparten el borrador: otra pestaña del creador abierta y vacía borraba el de esta al tocar cualquier campo.
+let pendingCollect = null;
 export function scheduleSave(collect) {
   if (stopped) return;
   window.clearTimeout(saveTimer);
-  saveTimer = window.setTimeout(async () => {
-    if (stopped) return;
-    const started = clearedAt;
-    const data = await collect();
-    // Mientras se leían las fotos pudo hacerse la reserva o "Empezar de cero": entonces no se guarda.
-    if (stopped || started !== clearedAt) return;
-    if (!data && !savedHere) return;
-    savedHere = Boolean(data);
-    run('readwrite', (store) => (data ? store.put({ ...data, savedAt: Date.now() }, KEY) : store.delete(KEY))).catch(
-      () => {}
-    );
-  }, 500);
+  pendingCollect = collect;
+  saveTimer = window.setTimeout(() => write(collect), 500);
+}
+async function write(collect) {
+  pendingCollect = null;
+  if (stopped) return;
+  const started = clearedAt;
+  const data = await collect();
+  // Mientras se leían las fotos pudo hacerse la reserva o "Empezar de cero": entonces no se guarda.
+  if (stopped || started !== clearedAt) return;
+  if (!data && !savedHere) return;
+  savedHere = Boolean(data);
+  await run('readwrite', (store) =>
+    data ? store.put({ ...data, savedAt: Date.now() }, KEY) : store.delete(KEY)
+  ).catch(() => {});
+}
+// Guarda ya lo que estaba por guardarse (antes de ir a pagar a Flow: al volver, el creador tiene todo).
+export async function flushDraft() {
+  if (!pendingCollect) return;
+  window.clearTimeout(saveTimer);
+  await write(pendingCollect);
 }
 // Vuelve a guardar después de una reserva, cuando la persona genera otra figura en la misma visita.
 export function resumeSaving() {
@@ -98,6 +108,7 @@ export async function clearDraft({ stop = false } = {}) {
   if (stop) stopped = true;
   clearedAt += 1;
   window.clearTimeout(saveTimer);
+  pendingCollect = null;
   try {
     await run('readwrite', (store) => store.delete(KEY));
   } catch {

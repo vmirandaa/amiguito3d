@@ -148,7 +148,8 @@
 }
 @include phone {
   .account-main { padding-block: var(--space-xl) var(--space-2xl); }
-  .tracking-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  // En dos filas, la marca de la segunda sube medio círculo sobre su línea: sin separación pisaba la fecha de arriba.
+  .tracking-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--space-xl); }
   .tracking-details { grid-template-columns: minmax(0, 1fr); }
   .tracking-viewer { height: 300px; }
 }
