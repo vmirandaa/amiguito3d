@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ordersDir = fs.mkdtempSync(path.join(os.tmpdir(), 'forma-panel-'));
+const ordersDir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiguito-panel-'));
 const ADMIN = { user: 'admin-prueba', password: 'clave-prueba-' + Date.now() };
 const [ANA, BERTA, CARLOS] = ['F-0000A001', 'F-0000B002', 'F-0000C003'];
 

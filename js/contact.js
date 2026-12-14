@@ -29,7 +29,7 @@ function post(body) {
     '/api/contact',
     {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-forma-pass': pass },
+      headers: { 'content-type': 'application/json', 'x-amiguito-pass': pass },
       body: JSON.stringify(body)
     },
     'No pudimos enviar tu mensaje.'

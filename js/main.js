@@ -32,7 +32,7 @@ function setTheme(isDark, savePreference = false) {
   themeLabel.textContent = isDark ? 'Modo claro' : 'Modo oscuro';
   if (savePreference) {
     try {
-      localStorage.setItem('forma-theme', isDark ? 'dark' : 'light');
+      localStorage.setItem('amiguito-theme', isDark ? 'dark' : 'light');
     } catch {}
   }
 }
@@ -40,7 +40,7 @@ function setTheme(isDark, savePreference = false) {
 // Sin una elección guardada el sitio queda en oscuro (como js/theme-boot.js); el botón fija una preferencia.
 function savedTheme() {
   try {
-    const saved = localStorage.getItem('forma-theme');
+    const saved = localStorage.getItem('amiguito-theme');
     return saved === 'dark' || saved === 'light' ? saved : null;
   } catch {
     return null;

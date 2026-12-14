@@ -127,11 +127,6 @@
 .pair--single .pair-images { grid-template-columns: minmax(0, 1fr); }
 .pair-images figure { display: grid; gap: var(--space-xs); }
 .pair-images img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-card); box-shadow: 0 24px 48px -20px color-mix(in oklab, var(--color-band-ink) 45%, transparent); }
-.pair-figure img {
-  object-fit: contain;
-  padding: 8%;
-  background: radial-gradient(70% 55% at 50% 100%, color-mix(in oklab, var(--color-dusk-glow) 40%, transparent), transparent 72%), var(--color-stage);
-}
 .pair-images figcaption { font-size: var(--text-xs); color: var(--color-band-muted); }
 .pair-cap {
   display: flex;
@@ -294,15 +289,27 @@
   // Portada fija: el texto sube y se apaga, la figura avanza al centro y crece, la luz sube y entra la frase.
   // Cada escena fija dura lo que se baja de más (alto − 100svh). Se acortaron un tercio: con touchpad se sentían lentas.
   .js .hero { height: 145svh; }
-  .js .hero-sticky { position: sticky; top: 0; height: 100svh; display: grid; align-content: end; }
+  // Fija bajo la barra del menú (que también es fija): con top 0 y 100svh empezaba 72 px más abajo y se cortaba al
+  // pie. El contenido va al centro de lo que queda; alineado abajo, al entrar quedaba media pantalla vacía arriba.
+  .js .hero-sticky {
+    position: sticky;
+    top: var(--nav-height);
+    height: calc(100svh - var(--nav-height));
+    display: grid;
+    align-content: center;
+  }
+  .js .hero-inner { min-height: 0; }
+  // La luz se apaga antes del borde: en su punto más brillante, la sección siguiente entraba con un corte recto.
+  .js .hero-light { mask-image: linear-gradient(to bottom, #000 62%, transparent); }
   .hero-copy { translate: 0 calc(var(--pin, 0) * -22svh); opacity: calc(1 - var(--pin, 0) * 2); }
-  .hero-stage { translate: calc(var(--pin, 0) * var(--stage-x)) 0; scale: calc(1 + var(--pin, 0) * 0.22); transform-origin: 50% 100%; }
+  // También baja al avanzar: parte del centro y, al crecer hacia arriba, quedaba encima de la frase del final.
+  .hero-stage { translate: calc(var(--pin, 0) * var(--stage-x)) calc(var(--pin, 0) * 12svh); scale: calc(1 + var(--pin, 0) * 0.22); transform-origin: 50% 100%; }
   .hero-stage figcaption { opacity: calc(1 - var(--pin, 0) * 3); }
   .hero-light { opacity: calc(0.55 + var(--pin, 0) * 0.4); scale: calc(1 + var(--pin, 0) * 0.35); }
   .js .hero-after {
     position: absolute;
     // Arriba, donde se apagó el título: abajo quedaba encima de las patas de la figura, que ya creció.
-    inset: calc(var(--nav-height) + var(--space-xl)) 0 auto;
+    inset: var(--space-xl) 0 auto;
     padding: 0 var(--gutter);
     font-size: var(--text-section);
     opacity: calc((var(--pin, 0) - 0.5) * 3);

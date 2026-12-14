@@ -7,7 +7,7 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 
 // Todo en una carpeta temporal, sin tocar pedidos/ ni las fotos de un servidor que esté corriendo.
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'forma-prueba-'));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiguito-prueba-'));
 process.env.ORDERS_DIR = path.join(dir, 'pedidos');
 process.env.PORT = '0';
 // Correos apagados: el .env local no pisa una variable ya definida, y mailConfig lee " " como vacía.

@@ -457,7 +457,7 @@ export function readPaymentResult() {
   };
 }
 
-const PAYING_KEY = 'forma-pagando';
+const PAYING_KEY = 'amiguito-pagando';
 const PAID_TEXT = ' pagada. Te llegará la confirmación por correo y te avisaremos cuando salga del taller.';
 const REVIEW_TEXT = (code) =>
   'Flow recibió tu pago, pero tenemos que revisarlo antes de confirmar la reserva ' +

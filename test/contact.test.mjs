@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'forma-contacto-'));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiguito-contacto-'));
 process.env.ORDERS_DIR = path.join(dir, 'pedidos');
 process.env.PORT = '0';
 process.env.SMTP_HOST = ' ';
@@ -22,7 +22,7 @@ after(() => fs.rmSync(dir, { recursive: true, force: true }));
 // Llama a handleContact como lo haría el servidor y devuelve { status, body }.
 function send(body, { pass = issuePass(Date.now() - 10_000), ip = '203.0.113.1' } = {}) {
   const request = Readable.from([Buffer.from(typeof body === 'string' ? body : JSON.stringify(body))]);
-  request.headers = pass ? { 'x-forma-pass': pass } : {};
+  request.headers = pass ? { 'x-amiguito-pass': pass } : {};
   request.socket = { remoteAddress: ip };
   return new Promise((resolve) => {
     const response = {

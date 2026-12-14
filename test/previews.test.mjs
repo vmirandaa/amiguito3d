@@ -26,7 +26,7 @@ async function generate(type = 'image/jpeg', photo = jpeg()) {
   const request = Readable.from([Buffer.from(await encoded.arrayBuffer())]);
   request.headers = {
     'content-type': encoded.headers.get('content-type'),
-    'x-forma-pass': issuePass(Date.now() - 10_000)
+    'x-amiguito-pass': issuePass(Date.now() - 10_000)
   };
   request.socket = { remoteAddress: '203.0.113.' + Math.floor(Math.random() * 200) };
   const response = { writeHead: (status) => (response.status = status), end() {} };

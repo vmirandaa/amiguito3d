@@ -153,7 +153,7 @@ refreshPass();
 function startGeneration(payload) {
   return requestJson(
     '/api/generate',
-    { method: 'POST', body: payload, headers: { 'x-forma-pass': previewPass } },
+    { method: 'POST', body: payload, headers: { 'x-amiguito-pass': previewPass } },
     'No se pudo iniciar la vista previa.'
   );
 }
@@ -161,8 +161,7 @@ function startGeneration(payload) {
 // --- Generación de la vista previa ---
 async function waitForViewerLoad(source) {
   await loadViewer();
-  // Al terminar (carga, error o plazo) se quitan las dos escuchas: antes quedaba colgada la que no se usó,
-  // y se acumulaban con cada vista previa.
+  // Al terminar (carga, error o plazo) se quitan las dos escuchas, para que no se acumulen con cada vista previa.
   const done = new AbortController();
   let timeout = 0;
   try {

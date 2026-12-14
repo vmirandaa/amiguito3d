@@ -122,7 +122,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     // Puerto 4174 y reservas en una carpeta temporal: no choca con npm start (4173) ni con las reservas reales.
     const env = siteEnv(fake, {
       PORT: process.env.PORT || '4174',
-      ORDERS_DIR: process.env.ORDERS_DIR || path.join(os.tmpdir(), 'forma-fake-pedidos'),
+      ORDERS_DIR: process.env.ORDERS_DIR || path.join(os.tmpdir(), 'amiguito-fake-pedidos'),
       ...flowEnv(flow)
     });
     console.log('Reservas de prueba en ' + env.ORDERS_DIR);

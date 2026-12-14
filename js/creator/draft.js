@@ -1,7 +1,7 @@
 // Borrador del creador: guarda en este navegador las fotos ya preparadas y lo elegido, para no perderlo al recargar (hasta 24 horas).
 // Va en IndexedDB porque las fotos son archivos (localStorage solo guarda texto y tiene poco espacio).
 // Si IndexedDB no está disponible (modo privado, bloqueado), todo sigue funcionando, solo que sin guardar.
-const DB_NAME = 'forma-creador';
+const DB_NAME = 'amiguito-creador';
 const STORE = 'borrador';
 const KEY = 'actual';
 // Un borrador sin cambios por más de 24 horas se borra al abrir el creador (lo promete privacidad.html).

@@ -3,8 +3,8 @@
 
 // Umbrales calibrados con las fotos de fotos-prueba/ (ninguna da aviso) y con copias oscurecidas y desenfocadas.
 // El detalle de la calibración está en PENDIENTES.md.
-export const DARK_BELOW = 60; // luminancia media, de 0 a 255
-export const BLURRY_BELOW = 60; // varianza del Laplaciano sobre la copia chica
+const DARK_BELOW = 60; // luminancia media, de 0 a 255
+const BLURRY_BELOW = 60; // varianza del Laplaciano sobre la copia chica
 export const CHECK_SIDE = 256;
 
 // rgba: Uint8ClampedArray de ImageData (4 valores por píxel). Devuelve { brightness, sharpness }.

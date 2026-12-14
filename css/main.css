@@ -1390,12 +1390,6 @@ legend {
   box-shadow: 0 24px 48px -20px color-mix(in oklab, var(--color-band-ink) 45%, transparent);
 }
 
-.pair-figure img {
-  object-fit: contain;
-  padding: 8%;
-  background: radial-gradient(70% 55% at 50% 100%, color-mix(in oklab, var(--color-dusk-glow) 40%, transparent), transparent 72%), var(--color-stage);
-}
-
 .pair-images figcaption {
   font-size: var(--text-xs);
   color: var(--color-band-muted);
@@ -1754,17 +1748,23 @@ legend {
   }
   .js .hero-sticky {
     position: sticky;
-    top: 0;
-    height: 100svh;
+    top: var(--nav-height);
+    height: calc(100svh - var(--nav-height));
     display: grid;
-    align-content: end;
+    align-content: center;
+  }
+  .js .hero-inner {
+    min-height: 0;
+  }
+  .js .hero-light {
+    mask-image: linear-gradient(to bottom, #000 62%, transparent);
   }
   .hero-copy {
     translate: 0 calc(var(--pin, 0) * -22svh);
     opacity: calc(1 - var(--pin, 0) * 2);
   }
   .hero-stage {
-    translate: calc(var(--pin, 0) * var(--stage-x)) 0;
+    translate: calc(var(--pin, 0) * var(--stage-x)) calc(var(--pin, 0) * 12svh);
     scale: calc(1 + var(--pin, 0) * 0.22);
     transform-origin: 50% 100%;
   }
@@ -1777,7 +1777,7 @@ legend {
   }
   .js .hero-after {
     position: absolute;
-    inset: calc(var(--nav-height) + var(--space-xl)) 0 auto;
+    inset: var(--space-xl) 0 auto;
     padding: 0 var(--gutter);
     font-size: var(--text-section);
     opacity: calc((var(--pin, 0) - 0.5) * 3);

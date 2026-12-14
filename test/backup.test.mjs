@@ -7,7 +7,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { backup, restore } from '../tools/backup.mjs';
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'forma-respaldo-'));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiguito-respaldo-'));
 const ordersDir = path.join(dir, 'pedidos');
 const backupDir = path.join(dir, 'respaldos');
 after(() => fs.rmSync(dir, { recursive: true, force: true }));

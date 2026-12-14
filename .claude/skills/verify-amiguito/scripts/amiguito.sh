@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # Isolated AMIGUITO 3D instance for verification: start | doctor | stop | creds.
-# Usage (from anywhere): bash .claude/skills/verify-forma/scripts/forma.sh start [--fake-tripo] [port]
+# Usage (from anywhere): bash .claude/skills/verify-amiguito/scripts/amiguito.sh start [--fake-tripo] [port]
 # --fake-tripo also starts tools/fake-tripo.mjs (on port+1000) and points the server at it, so previews work for free.
 # State lives in .verify/run-<port>/ (deleted by stop); evidence goes in .verify/evidence/ (never deleted).
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
-SKILL="$REPO/.claude/skills/verify-forma"
+SKILL="$REPO/.claude/skills/verify-amiguito"
 CMD="${1:-doctor}"
 shift || true
 FAKE=0
 if [ "${1:-}" = "--fake-tripo" ]; then FAKE=1; shift; fi
-PORT="${1:-${FORMA_VERIFY_PORT:-4180}}"
+PORT="${1:-${AMIGUITO_VERIFY_PORT:-4180}}"
 RUN="$REPO/.verify/run-$PORT"
 BASE="http://127.0.0.1:$PORT"
 CODE="F-0000C0DE"
@@ -113,12 +113,12 @@ case "$CMD" in
       echo "Stopped fake Tripo (pid $(cat "$RUN/fake.pid"))."
     fi
     # The server keeps preview photos in the OS temp dir keyed by port (lib/config.mjs PHOTO_TMP).
-    tmp="$(node -e "console.log(require('os').tmpdir())")/forma-photos-$PORT"
+    tmp="$(node -e "console.log(require('os').tmpdir())")/amiguito-photos-$PORT"
     rm -rf "$RUN" "$tmp"
     echo "Removed $RUN. Evidence kept in $REPO/.verify/evidence/"
     ;;
 
   *)
-    echo "Usage: forma.sh start [--fake-tripo] [port] | doctor|creds|stop [port]" >&2; exit 2
+    echo "Usage: amiguito.sh start [--fake-tripo] [port] | doctor|creds|stop [port]" >&2; exit 2
     ;;
 esac

@@ -5,7 +5,7 @@
   document.documentElement.classList.add('js');
   var saved = null;
   try {
-    saved = localStorage.getItem('forma-theme');
+    saved = localStorage.getItem('amiguito-theme');
   } catch (e) {
     /* almacenamiento bloqueado: queda el modo oscuro */
   }

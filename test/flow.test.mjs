@@ -14,7 +14,7 @@ import { startFakeFlow, flowEnv } from '../tools/fake-flow.mjs';
 import { flowSignature, flowSetup } from '../lib/flow.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ordersDir = fs.mkdtempSync(path.join(os.tmpdir(), 'forma-flow-'));
+const ordersDir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiguito-flow-'));
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 function freePort() {
   return new Promise((resolve) => {
@@ -102,7 +102,7 @@ test(
       form.append('species', 'perro');
       form.append('tail', 'visible');
       const { id } = await (
-        await fetch(base + '/api/generate', { method: 'POST', headers: { 'x-forma-pass': pass }, body: form })
+        await fetch(base + '/api/generate', { method: 'POST', headers: { 'x-amiguito-pass': pass }, body: form })
       ).json();
       for (let i = 0; i < 100; i += 1) {
         if ((await (await fetch(base + '/api/status/' + id)).json()).status === 'done') break;

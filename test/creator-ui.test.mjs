@@ -14,7 +14,7 @@ import { chromium } from 'playwright-core';
 import { startFakeTripo, siteEnv } from '../tools/fake-tripo.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ordersDir = fs.mkdtempSync(path.join(os.tmpdir(), 'forma-creador-'));
+const ordersDir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiguito-creador-'));
 const PHOTO = path.join(root, 'assets', 'images', 'corgi-photo.jpg');
 
 async function launchBrowser() {

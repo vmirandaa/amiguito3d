@@ -2,7 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "forma",
+      "name": "amiguito",
       "runtimeExecutable": "node",
       "runtimeArgs": [
         "server.mjs"
@@ -10,7 +10,7 @@
       "port": 4173
     },
     {
-      "name": "forma-simulado",
+      "name": "amiguito-simulado",
       "runtimeExecutable": "node",
       "runtimeArgs": [
         "tools/fake-tripo.mjs",
@@ -33,7 +33,7 @@
       "port": 4195
     },
     {
-      "name": "forma-wifi",
+      "name": "amiguito-wifi",
       "runtimeExecutable": "cmd",
       "runtimeArgs": [
         "/c",

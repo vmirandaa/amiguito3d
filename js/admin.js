@@ -23,7 +23,7 @@ function showBoard(visible) {
 }
 // Lo escrito sin guardar (notas, envío) sobrevive al reingreso, que recarga admin.html.
 // Queda solo en esta pestaña (sessionStorage) y loadOrders lo devuelve a su reserva.
-const DRAFTS_KEY = 'forma-panel-sin-guardar';
+const DRAFTS_KEY = 'amiguito-panel-sin-guardar';
 function keepDrafts() {
   const drafts = unsavedDrafts();
   try {

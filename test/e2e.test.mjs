@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { startFakeTripo, siteEnv } from '../tools/fake-tripo.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ordersDir = fs.mkdtempSync(path.join(os.tmpdir(), 'forma-e2e-'));
+const ordersDir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiguito-e2e-'));
 const ADMIN = { user: 'admin-prueba', password: 'clave-prueba-' + Date.now() };
 
 // Un puerto libre: se abre en 0, se lee cuál asignó el sistema y se cierra.
@@ -49,7 +49,7 @@ after(async () => {
   await stopAll();
   fs.rmSync(ordersDir, { recursive: true, force: true });
   // Fotos temporales de la vista previa (lib/config.mjs PHOTO_TMP).
-  if (sitePort) fs.rmSync(path.join(os.tmpdir(), 'forma-photos-' + sitePort), { recursive: true, force: true });
+  if (sitePort) fs.rmSync(path.join(os.tmpdir(), 'amiguito-photos-' + sitePort), { recursive: true, force: true });
 });
 
 test('flujo completo: vista previa, reserva, seguimiento y panel', { timeout: 60_000 }, async () => {
@@ -95,7 +95,7 @@ test('flujo completo: vista previa, reserva, seguimiento y panel', { timeout: 60
       form.append('tail', 'visible');
       return fetch(base + '/api/generate', {
         method: 'POST',
-        headers: pass ? { 'x-forma-pass': pass } : {},
+        headers: pass ? { 'x-amiguito-pass': pass } : {},
         body: form
       });
     };
@@ -264,7 +264,7 @@ test('flujo completo: vista previa, reserva, seguimiento y panel', { timeout: 60
     // Contacto: se guarda, el panel lo lista con sesión y sin sesión responde 401.
     const contact = await fetch(base + '/api/contact', {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-forma-pass': passes[5] },
+      headers: { 'content-type': 'application/json', 'x-amiguito-pass': passes[5] },
       body: JSON.stringify({ name: 'Rosa', email: 'rosa@example.test', message: '¿Hacen dos gatos juntos?' })
     });
     assert.equal(contact.status, 201);

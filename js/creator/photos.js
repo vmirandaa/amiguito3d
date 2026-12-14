@@ -20,8 +20,8 @@ const ANGLE_SLOTS = [
 ].map((slot) => ({ ...slot, name: ANGLE_LABELS[slot.label] }));
 let uploadMode = 'free';
 
-// Las fotos se achican en el navegador antes de enviarlas: suben más rápido con datos móviles
-// y quedan dentro de los límites de cualquier proveedor 3D (Hunyuan, por ejemplo, pide unos 6 MB por foto).
+// Las fotos se achican en el navegador antes de enviarlas: suben más rápido con datos móviles y quedan dentro del
+// límite de peso del servidor (MAX_PHOTO_MB).
 const PHOTO_MAX_SIDE = 2048;
 const PHOTO_SEND_BYTES = 4 * 1024 * 1024;
 const PHOTO_MIN_SIDE = 600;

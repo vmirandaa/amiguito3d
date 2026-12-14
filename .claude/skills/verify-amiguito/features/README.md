@@ -4,8 +4,8 @@ This directory is the maintained source for verifying what visitors, customers a
 
 ## Baseline preconditions
 
-- Start the instance with `bash .claude/skills/verify-forma/scripts/forma.sh start` (port 4180, data in `.verify/run-4180/`).
-- `forma.sh doctor` prints only `ok` lines.
+- Start the instance with `bash .claude/skills/verify-amiguito/scripts/amiguito.sh start` (port 4180, data in `.verify/run-4180/`).
+- `amiguito.sh doctor` prints only `ok` lines.
 - Seed order `F-0000C0DE` / `prueba@example.test` exists with status `nueva` and a model.
 - 3D previews and emails are off (`/api/health` → `{"ready":false}`), unless started with `--fake-tripo` (free simulated previews, `{"ready":true}`; emails stay off).
 - Never drive the user's server on port 4173.
@@ -32,5 +32,5 @@ Each feature file has an H1, one paragraph, then four H2s in order: `Sub-feature
 
 - [Mi pedido](./mi-pedido.md) covers looking up an order by code and email, its stage, details, 3D figure and the not-found case. Proven end to end on 2026-11-26.
 - [Panel de reservas](./panel-admin.md) covers admin login, listing, stats, search, filters, status changes, shipping, internal notes, CSV, photos and the model viewer.
-- [Creador y reserva](./creador.md) covers uploading photos (with the dark/blurry check), the saved draft, generating the preview, gifts and reserving. Generation runs against the free Tripo simulator (`forma.sh start --fake-tripo`). Proven end to end (draft, gift, reserve) on 2026-11-26.
+- [Creador y reserva](./creador.md) covers uploading photos (with the dark/blurry check), the saved draft, generating the preview, gifts and reserving. Generation runs against the free Tripo simulator (`amiguito.sh start --fake-tripo`). Proven end to end (draft, gift, reserve) on 2026-11-26.
 - [Portada](./portada.md) covers the home page: sample figure, sizes and prices from the catalog, theme toggle and links to the creator.

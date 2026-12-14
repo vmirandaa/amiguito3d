@@ -11,7 +11,7 @@ AMIGUITO 3D: sitio para encargar figuras 3D de mascotas a partir de fotos. Node 
 - `npm test` (`node --test`): todas las pruebas de `test/`. Una sola: `node --test test/rules.test.mjs`. `test/e2e.test.mjs` levanta el servidor real contra el simulador (~6 s).
 - `npm run check`: lint + prettier --check + pruebas. `npm run format` aplica Prettier.
 - `npm run build:css` / `npm run watch:css`: compila `scss/main.scss` → `css/main.css`. `css/main.css` es generado pero se commitea (GitHub Pages lo sirve sin compilar); nunca se edita a mano.
-- `.claude/launch.json` define `forma` (4173) y `forma-simulado` (4174) para el navegador integrado. La skill `verify-forma` levanta una copia aislada y recorre el sitio para verificar cambios.
+- `.claude/launch.json` define `amiguito` (4173), `amiguito-simulado` (4174) y `amiguito-wifi` (4174 abierto a la red wifi) para el navegador integrado. La skill `verify-amiguito` levanta una copia aislada y recorre el sitio para verificar cambios.
 
 ## Arquitectura
 

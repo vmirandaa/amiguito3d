@@ -33,7 +33,7 @@ const smtp = net.createServer((socket) => {
 });
 await new Promise((resolve) => smtp.listen(0, '127.0.0.1', resolve));
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'forma-panel-'));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiguito-panel-'));
 Object.assign(process.env, {
   ORDERS_DIR: path.join(dir, 'pedidos'),
   PORT: '0',

@@ -40,7 +40,7 @@ export function tailChoice() {
   const checked = form.querySelector('input[name="tail"]:checked');
   return checked ? checked.value : '';
 }
-export function tailReady() {
+function tailReady() {
   return tailChoice() !== '' && (tailChoice() !== 'not-visible' || tailNotesInput.value.trim().length >= 3);
 }
 
