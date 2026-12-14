@@ -2,33 +2,9 @@
 
 @use 'mixins' as *;
 
-// --- Logo: AMIGUITO 3D en la serif de los títulos, como en la dirección Cinematográfica ---
-// Logo temporal: la A en su círculo, como en favicon.svg, hasta que llegue el logo definitivo.
-.wordmark {
-  display: inline-flex;
-  align-items: center;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: var(--text-xl);
-  line-height: 1;
-  text-decoration: none;
-  color: var(--color-ink);
-  white-space: nowrap;
-}
-.brand-symbol {
-  margin-right: 0.4em;
-  display: inline-grid;
-  place-items: center;
-  width: 1.3em;
-  height: 1.3em;
-  border-radius: 50%;
-  background: var(--color-accent);
-  color: var(--color-accent-ink);
-  font-family: var(--font-body);
-  font-size: 0.62em;
-  font-weight: 600;
-  line-height: 1;
-}
+// --- Logo temporal (assets/images/logo-temporal.webp) hasta que llegue el definitivo ---
+.wordmark { display: inline-flex; align-items: center; text-decoration: none; }
+.wordmark .logo { display: block; width: auto; height: 2.75rem; }
 
 // --- Barra de navegación: de borde a borde, logo a la izquierda y el resto a la derecha ---
 .header {
@@ -178,11 +154,7 @@
   gap: var(--space-2xl) var(--gap-columns);
   align-items: end;
 }
-.footer .wordmark {
-  font-size: clamp(2.5rem, 6vw, 5rem);
-  color: var(--color-field-ink);
-  .brand-symbol { background: var(--color-highlight); color: var(--color-field); }
-}
+.footer .wordmark .logo { height: clamp(4.5rem, 9vw, 7rem); }
 .footer-line { font-size: var(--text-lead); color: var(--color-field-ink); max-width: 30ch; }
 .footer-links {
   display: flex;
@@ -206,7 +178,7 @@
 }
 
 // Pie compacto en las pantallas de trabajo y la página de error
-.footer-compact { padding-block: var(--space-2xl) var(--space-lg); .wordmark { font-size: clamp(2rem, 4vw, 3rem); } }
+.footer-compact { padding-block: var(--space-2xl) var(--space-lg); .wordmark .logo { height: clamp(3.5rem, 6vw, 4.5rem); } }
 
 // --- Botón fijo en celular (portada) ---
 .sticky-cta { display: none; }

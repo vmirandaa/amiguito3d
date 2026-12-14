@@ -167,7 +167,7 @@ Para enterarte si el sitio se cae, crea un monitor gratis en [UptimeRobot](https
 
 ## Fuentes
 
-Las fuentes (Instrument Serif y Geist) están en `assets/fonts/`, con sus licencias (SIL Open Font License), y se declaran en `scss/_fonts.scss`. Ya no se piden a Google Fonts: el sitio no conecta con terceros para mostrar el texto. Solo está el subconjunto latino (con tildes y ñ).
+Las fuentes (Nunito y Geist) están en `assets/fonts/`, con sus licencias (SIL Open Font License), y se declaran en `scss/_fonts.scss`. Ya no se piden a Google Fonts: el sitio no conecta con terceros para mostrar el texto. Solo está el subconjunto latino (con tildes y ñ).
 
 ## Página no encontrada
 

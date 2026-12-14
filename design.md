@@ -9,14 +9,14 @@ El sistema visual del sitio, en la dirección Cinematográfica que aprobó el cl
 
 ## Archivos
 - `scss/_paleta-noche.scss`: los colores de los dos modos (la paleta en uso). `_paleta-azul.scss` y `_paleta-verde.scss` quedan como alternativas.
-- `scss/_tokens.scss`: espacios, tipos, radios, movimiento y capas. `scss/_fonts.scss`: Instrument Serif (títulos y logo) y Geist (texto), guardadas en `assets/fonts/`.
+- `scss/_tokens.scss`: espacios, tipos, radios, movimiento y capas. `scss/_fonts.scss`: Nunito (títulos) y Geist (texto), guardadas en `assets/fonts/`. El logo es una imagen temporal (`assets/images/logo-temporal.webp`).
 - `scss/_base.scss`, `_components.scss` (barra, logo, botones, pie), `_forms.scss`, `_mixins.scss` (`phone` hasta 700 px, `tablet` hasta 60rem) y una parte por página en `scss/pages/`.
 - `scss/main.scss` une todo; `npm run build:css` genera `css/main.css`.
 - Imágenes de marca (vista al compartir e ícono de iPhone): `tools/marca/*.html`, generadas con `node tools/marca/render.mjs`.
 
 ## Reglas
 - Ningún color escrito a mano: solo las variables de la paleta (así funcionan los dos modos). Las luces usan `--color-dusk-*`.
-- Títulos en Instrument Serif 400; texto, etiquetas y navegación en Geist.
+- Títulos en Nunito 800 (redondeada, combina con el logo); texto, etiquetas y navegación en Geist.
 - Un botón principal por pantalla (píldora del acento); el secundario es de contorno.
 - La portada muestra cosas reales: la foto y la figura que salió de ella, y piezas del taller. Nada inventado.
 - Movimiento con el scroll solo dentro de `@media (prefers-reduced-motion: no-preference)` y con `.js`: sin script o con movimiento reducido, todo queda quieto y visible. El motor está en `js/main.js` (`[data-scroll]` → `--p`, `[data-pin]` → `--pin`, `:root` → `--page`).

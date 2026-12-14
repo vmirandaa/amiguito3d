@@ -13,14 +13,14 @@
   // Tipos (razón 1,25 desde 16 px)
   --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem;
   --text-2xl: 1.953rem; --text-3xl: 2.441rem;
-  // Instrument Serif es angosta y de un solo peso: los títulos van más grandes que con la serif anterior.
-  --text-display-s: clamp(2.6rem, 4.5vw + 0.6rem, 4.4rem);
-  --text-display: clamp(3rem, 5vw + 1.6rem, 6.2rem);
-  --text-section: clamp(2.4rem, 3vw + 1.6rem, 4.2rem);
+  // Nunito es ancha y gruesa: los títulos van algo más chicos que con la serif angosta de antes.
+  --text-display-s: clamp(2.2rem, 3.8vw + 0.5rem, 3.7rem);
+  --text-display: clamp(2.5rem, 4.2vw + 1.3rem, 5.2rem);
+  --text-section: clamp(2rem, 2.5vw + 1.3rem, 3.5rem);
   --text-title: clamp(1.5rem, 1vw + 1.1rem, 2rem);
   --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
   --tracking-display: -0.01em;
-  --display-weight: 400;
+  --display-weight: 800;
 
   // Movimiento
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
@@ -39,8 +39,8 @@
   --radius-card: 6px; --radius-field: 6px; --radius-pill: 999px; --rule-hair: 1px;
   --shadow-card: 0 1px 2px oklch(20% 0.01 148 / 0.06);
 
-  // Familias: Instrument Serif para títulos y el logo, Geist para el texto.
-  --font-display: "Instrument Serif", Georgia, ui-serif, serif;
+  // Familias: Nunito para títulos, Geist para el texto.
+  --font-display: "Nunito", ui-rounded, system-ui, sans-serif;
   --font-body: "Geist", ui-sans-serif, system-ui, sans-serif;
 }
 

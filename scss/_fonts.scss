@@ -1,17 +1,18 @@
 // Fuentes guardadas en el propio sitio (assets/fonts/), en vez de pedirlas a Google Fonts: una conexión menos a un
 // tercero y una CSP más corta. Solo el subconjunto latino (incluye las tildes y la ñ). Licencia SIL OFL 1.1: ver
-// assets/fonts/OFL-*.txt. Origen: paquetes de npm @fontsource/instrument-serif y @fontsource-variable/geist 5.3.1.
-// Instrument Serif para títulos (un solo peso, 400) y Geist variable para el texto (400 a 600).
+// assets/fonts/OFL-*.txt. Origen: paquetes de npm @fontsource-variable/nunito y @fontsource-variable/geist 5.3.1.
+// Nunito variable para títulos (redondeada, combina con el logo) y Geist variable para el texto (400 a 600).
+// instrument-serif-latin.woff2 queda solo para tools/marca (la imagen al compartir), hasta rehacerla.
 
 $latin: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
   U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 
 @font-face {
-  font-family: "Instrument Serif";
+  font-family: "Nunito";
   font-style: normal;
-  font-weight: 400;
+  font-weight: 600 800;
   font-display: swap;
-  src: url("../assets/fonts/instrument-serif-latin.woff2") format("woff2");
+  src: url("../assets/fonts/nunito-latin.woff2") format("woff2");
   unicode-range: $latin;
 }
 @font-face {
