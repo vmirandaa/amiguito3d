@@ -1,6 +1,7 @@
 // Pantalla de espera mientras se genera la vista previa: etapas, tiempo transcurrido, avance y consejos.
 import { wait } from './shared.js';
 import { requestJson } from '../api.js';
+import { loadSite, payMode, PAY_TEXTS } from '../site.js';
 
 const progressBox = document.querySelector('#generation-progress');
 const progressFill = document.querySelector('#progress-fill');
@@ -24,6 +25,11 @@ const WAIT_TIPS = [
   'Si la figura no te convence, puedes probar con otras fotos: un ángulo de costado suele mejorar mucho el resultado.',
   'Los detalles muy finos, como bigotes o pelos sueltos, se simplifican para que la figura se pueda imprimir.'
 ];
+// El consejo del pago dice lo que el servidor ofrece.
+const PAY_TIP = 2;
+loadSite().then(({ payments }) => {
+  WAIT_TIPS[PAY_TIP] = PAY_TEXTS.espera[payMode(payments)] || WAIT_TIPS[PAY_TIP];
+});
 const PAGE_TITLE = document.title;
 const waitState = { started: 0, clock: null, tipIndex: 0, realProgress: 0 };
 

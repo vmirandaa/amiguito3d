@@ -2,9 +2,11 @@ import { loadCatalog } from './catalog.js';
 import { loadViewer, SAMPLE_WHITE, viewerMaterials, paintMaterials } from './viewer.js';
 import { canPaint, formatPrice } from './rules.js';
 import { el, PHONE_QUERY } from './dom.js';
-import { loadSite, whatsappLink, formatPhone } from './site.js';
+import { loadSite, whatsappLink, formatPhone, payMode, applyPayTexts } from './site.js';
 
 // WhatsApp en el pie de cada página, antes del correo, solo si el servidor tiene un número configurado.
+// Los textos de pago dicen lo que el servidor ofrece (transferencia, Flow o las dos).
+loadSite().then(({ payments }) => applyPayTexts(payMode(payments)));
 loadSite().then(({ phone }) => {
   if (!phone) return;
   for (const links of document.querySelectorAll('.footer-links')) {

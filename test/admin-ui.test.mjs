@@ -51,7 +51,8 @@ fs.writeFileSync(
   [
     seedOrder(ANA, 'Ana Pérez', 'ana@example.test', 'Toby'),
     seedOrder(BERTA, 'Berta Soto', 'berta@example.test', 'Luna'),
-    seedOrder(CARLOS, 'Carlos Ruiz', 'carlos@example.test', 'Max')
+    // Carlos paga por transferencia: su tarjeta dice qué buscar en la cuenta hasta que se marca pagada.
+    { ...seedOrder(CARLOS, 'Carlos Ruiz', 'carlos@example.test', 'Max'), payment: 'transfer' }
   ]
     .map((order) => JSON.stringify(order) + '\n')
     .join('')
@@ -143,6 +144,8 @@ test('panel en el navegador', { timeout: 60_000, skip: !browser && 'no hay Edge 
   await page.locator('#admin-password').press('Enter');
   await visibleCards().first().waitFor();
   assert.equal(await visibleCards().count(), 3);
+  const carlosCard = page.locator('#admin-orders .order-card').filter({ hasText: CARLOS });
+  assert.match(await carlosCard.textContent(), /Transferencia por comprobar: busca \$22\.990 con el código F-0000C003/);
 
   // Una nota escrita sin guardar sobrevive a filtros, búsqueda y cambios de estado de otra reserva.
   await note(ANA).fill('Llamar el lunes');
@@ -177,6 +180,7 @@ test('panel en el navegador', { timeout: 60_000, skip: !browser && 'no hay Edge 
   answerConfirm(true);
   await status(CARLOS).selectOption('pagada');
   await page.locator('#carrier-' + CARLOS).waitFor();
+  assert.match(await carlosCard.textContent(), /Pagada por transferencia/);
 
   // Con el envío escrito sin guardar, pasar a "Enviada" lo guarda primero.
   await page.locator('#carrier-' + CARLOS).fill('Starken');

@@ -135,3 +135,13 @@ test('reserva pagada con Flow: los correos dicen que se recibió el pago', () =>
   assert.match(customer.text, /entra a impresión/);
   assert.doesNotMatch(customer.text, /confirmar el pago/);
 });
+
+test('reserva por transferencia: el cliente recibe los datos de la cuenta y el monto; el taller sabe que está por confirmar', () => {
+  const bank = { bank: 'Banco Prueba', accountType: '', number: '123', holder: 'Taller', rut: '1-9', email: '' };
+  const [shop, customer] = buildOrderEmails({ ...order, payment: 'transfer', bank }, config);
+  assert.match(shop.text, /Por transferencia/);
+  assert.match(customer.text, /Banco Prueba[\s\S]*123[\s\S]*Taller/);
+  assert.match(customer.text, /transfiere \$22\.990/);
+  assert.match(customer.text, new RegExp(order.code));
+  assert.doesNotMatch(customer.text, /Tipo de cuenta/, 'lo que falta no se muestra');
+});

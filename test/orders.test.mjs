@@ -12,6 +12,8 @@ process.env.ORDERS_DIR = path.join(dir, 'pedidos');
 process.env.PORT = '0';
 // Correos apagados: el .env local no pisa una variable ya definida, y mailConfig lee " " como vacía.
 process.env.SMTP_HOST = ' ';
+// Sin datos bancarios salvo en la prueba de transferencia (el .env local puede tenerlos).
+process.env.BANK_NAME = ' ';
 const {
   handleOrder,
   handleTracking,
@@ -462,5 +464,42 @@ test('antes de borrar una reserva sin pagar se le pregunta a Flow: pagada tarde 
     assert.ok(await findOrder('F-0000E004', { all: true }));
   } finally {
     await fake.close();
+  }
+});
+
+test('reserva por transferencia: visible como "nueva", con los datos bancarios en la respuesta y en Mi pedido', async () => {
+  const bank = { BANK_NAME: 'Banco Prueba', BANK_ACCOUNT_NUMBER: '123', BANK_HOLDER: 'Taller', BANK_RUT: '1-9' };
+  Object.assign(process.env, bank);
+  try {
+    const id = 'transferencia';
+    const taskDir = path.join(dir, 'vista-' + id);
+    fs.mkdirSync(taskDir, { recursive: true });
+    fs.writeFileSync(path.join(taskDir, 'modelo.glb'), 'modelo');
+    tasks.set(id, {
+      ...tasks.get('tarea'),
+      photoDir: taskDir,
+      modelPath: path.join(taskDir, 'modelo.glb'),
+      orderCode: undefined
+    });
+    // Pide Flow, que no está configurado: queda por transferencia, que sí lo está.
+    const { status, body } = await order({ ...valid, taskId: id, payment: 'flow' });
+    assert.equal(status, 201);
+    assert.equal(body.transfer.bank, 'Banco Prueba');
+    assert.equal(body.transfer.holder, 'Taller');
+    assert.ok(body.price > 0);
+    const saved = await findOrder(body.code);
+    assert.equal(saved.payment, 'transfer');
+    assert.equal(saved.status, 'nueva');
+    // Reintentar con la misma figura devuelve la misma reserva y los datos de nuevo.
+    assert.deepEqual((await order({ ...valid, taskId: id })).body, body);
+    const tracked = await track(JSON.stringify({ code: body.code, email: valid.email }));
+    assert.equal(tracked.body.payment, 'transfer');
+    assert.equal(tracked.body.transfer.number, '123');
+    // Ya pagada, Mi pedido deja de mostrar a dónde transferir.
+    await saveOrderState(body.code, 'pagada');
+    assert.equal((await track(JSON.stringify({ code: body.code, email: valid.email }))).body.transfer, null);
+  } finally {
+    for (const key of Object.keys(bank)) delete process.env[key];
+    process.env.BANK_NAME = ' ';
   }
 });

@@ -4,7 +4,8 @@ import { el, PHONE_QUERY, showFieldError, clearFieldError } from '../dom.js';
 import { loadCatalog } from '../catalog.js';
 import { requestJson } from '../api.js';
 import { paintMaterials } from '../viewer.js';
-import { BASE_NAME_MAX, maxQuantity, canPaint, unitPrice, formatPrice } from '../rules.js';
+import { BASE_NAME_MAX, maxQuantity, canPaint, unitPrice, formatPrice, transferRows } from '../rules.js';
+import { loadSite, payMode } from '../site.js';
 import { state, notifyChange } from './shared.js';
 import { clearDraft, resumeSaving, flushDraft } from './draft.js';
 
@@ -372,6 +373,18 @@ orderForm.addEventListener('submit', async (event) => {
       setOrderStatus(REVIEW_TEXT(result.code), 'error');
       return;
     }
+    if (result.transfer) {
+      showReserved(
+        result.code,
+        ' recibida. Para confirmarla, transfiere ' +
+          formatPrice(result.price) +
+          ' a esta cuenta y escribe el código en el comentario de la transferencia. También te lo enviamos a ' +
+          data.email +
+          '.',
+        result.transfer
+      );
+      return;
+    }
     showReserved(
       result.code,
       result.paid ? PAID_TEXT : ' recibida. Te escribiremos a ' + data.email + ' para confirmar el pago y el envío.'
@@ -387,7 +400,7 @@ orderForm.addEventListener('submit', async (event) => {
 });
 
 // Reserva lista: el código destacado, el enlace al seguimiento y un botón para copiar el código.
-function showReserved(code, text) {
+function showReserved(code, text, bank) {
   orderSent = true;
   // Reservada: el borrador se borra y se deja de guardar, así el creador queda vacío al volver.
   clearDraft({ stop: true });
@@ -395,6 +408,14 @@ function showReserved(code, text) {
   setOrderStatus('', 'success');
   const codeText = el('strong', { className: 'order-code' }, code);
   orderStatus.append('Reserva ', codeText, text);
+  if (bank)
+    orderStatus.append(
+      el(
+        'dl',
+        { className: 'transfer-details' },
+        ...transferRows(bank).flatMap(([label, value]) => [el('dt', label), el('dd', value)])
+      )
+    );
   const trackLink = el('a', { href: 'ingresar.html?codigo=' + encodeURIComponent(code) }, 'Sigue tu pedido aquí');
   orderStatus.append(' ', trackLink, '.');
   // Si el navegador no deja copiar (permiso negado o sin portapapeles), lo deja seleccionado.
@@ -470,4 +491,15 @@ window.addEventListener('pageshow', (event) => {
   orderSent = false;
   setOrderStatus('');
   notifyChange();
+});
+
+// Cómo pagar: con transferencia y Flow se elige; con una sola, va marcada y no se muestra; sin ninguna, no se envía.
+const payOptions = document.querySelector('#pay-options');
+loadSite().then(({ payments }) => {
+  const mode = payMode(payments);
+  if (mode === 'manual') return;
+  payOptions.hidden = mode !== 'ambos';
+  const fallback = payOptions.querySelector('input[value="' + (payments.transfer ? 'transfer' : 'flow') + '"]');
+  if (!payOptions.querySelector('input:checked')) fallback.checked = true;
+  if (mode !== 'ambos') payOptions.querySelectorAll('input').forEach((input) => (input.disabled = input !== fallback));
 });

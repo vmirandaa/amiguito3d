@@ -166,7 +166,7 @@
             <aside class="edit-sidebar">
               <form class="order-panel" id="order-form" novalidate>
                 <h2>Pide tu figura</h2>
-                <p>Elige el tamaño y déjanos tus datos. Te escribimos para confirmar el pago y el envío.</p>
+                <p data-pay-text="intro">Elige el tamaño y déjanos tus datos. Te escribimos para confirmar el pago y el envío.</p>
                 <fieldset class="size-options" id="size-options" aria-busy="true"><legend>Tamaño</legend><span class="size-option size-skeleton" aria-hidden="true"><span class="skeleton skeleton--title"></span><span class="skeleton skeleton--line"></span></span><span class="size-option size-skeleton" aria-hidden="true"><span class="skeleton skeleton--title"></span><span class="skeleton skeleton--line"></span></span><span class="size-option size-skeleton" aria-hidden="true"><span class="skeleton skeleton--title"></span><span class="skeleton skeleton--line"></span></span><span class="size-option size-skeleton" aria-hidden="true"><span class="skeleton skeleton--title"></span><span class="skeleton skeleton--line"></span></span></fieldset>
                 <fieldset class="size-options finish-options" id="finish-options">
                   <legend>Acabado</legend>
@@ -200,6 +200,11 @@
                     <small>No cambia el precio. La dirección de entrega la coordinamos por correo.</small>
                   </div>
                 </div>
+                <fieldset class="size-options pay-options" id="pay-options" hidden>
+                  <legend>Cómo quieres pagar</legend>
+                  <label class="size-option"><input type="radio" name="payment" value="transfer"><strong>Transferencia</strong><small>Te damos los datos al reservar</small></label>
+                  <label class="size-option"><input type="radio" name="payment" value="flow"><strong>En línea con Flow</strong><small>Tarjeta u otros medios</small></label>
+                </fieldset>
                 <button class="button button-dark order-submit" id="order-submit" type="submit" disabled>Reservar mi figura</button>
                 <p class="privacy-message">Al reservar aceptas los <a href="terminos.html" target="_blank" rel="noopener">términos</a> y la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</p>
                 <p class="order-status" id="order-status" role="status" aria-live="polite">Primero genera la vista previa de tu mascota.</p>

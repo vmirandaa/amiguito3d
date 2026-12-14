@@ -118,5 +118,9 @@ test('reserva atrasada: nueva sin atender o pagada sin enviar pasado su plazo; 0
   // Sin plazo fijado, otros estados o fecha inválida: nunca atrasada.
   assert.equal(overdueReason({ status: 'pagada', createdAt: at(999) }, { newHours: 24, paidHours: 0 }, now), '');
   assert.equal(overdueReason({ status: 'contactada', createdAt: at(999) }, limits, now), '');
+  assert.equal(
+    overdueReason({ status: 'nueva', payment: 'transfer', createdAt: at(25) }, limits, now),
+    'Transferencia sin recibir hace más de 1 día'
+  );
   assert.equal(overdueReason({ status: 'nueva', createdAt: 'mal' }, limits, now), '');
 });

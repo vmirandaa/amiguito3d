@@ -1,6 +1,6 @@
 // Avisos por correo de cada reserva: uno al taller y una confirmación al cliente.
 // Se activa definiendo SMTP_HOST, SMTP_USER y SMTP_PASS en .env; sin ellos no se envía nada.
-import { formatPrice, SPECIES_LABELS } from './js/rules.js';
+import { formatPrice, SPECIES_LABELS, transferRows } from './js/rules.js';
 
 function escapeHtml(value) {
   return String(value ?? '').replace(
@@ -86,6 +86,7 @@ export function buildOrderEmails(order, config) {
   // Pagada con Flow: los correos salen recién con el pago confirmado y lo dicen.
   const paid = order.payment === 'flow';
   if (paid) shopRows.push(['Pago', 'Pagada con Flow']);
+  if (order.bank) shopRows.push(['Pago', 'Por transferencia: márcala pagada al ver el depósito']);
   const shopTitle = (paid ? 'Nueva reserva pagada ' : 'Nueva reserva ') + order.code;
   const shopClosing =
     'Responde este correo para escribirle directamente al cliente. El detalle y el modelo están en el panel de reservas.';
@@ -97,13 +98,20 @@ export function buildOrderEmails(order, config) {
       (order.petName ? 'La figura de ' + order.petName : 'Tu figura') + ', ' + order.measure + ', ' + finish + extras
     ],
     ...(quantity > 1 ? [['Cantidad', quantity + ' figuras iguales']] : []),
-    [paid ? 'Pagado' : 'Precio', formatPrice(order.price) + ' (el envío se cotiza según tu comuna)']
+    [paid ? 'Pagado' : 'Precio', formatPrice(order.price) + ' (el envío se cotiza según tu comuna)'],
+    ...(order.bank ? transferRows(order.bank) : [])
   ];
   const customerTitle = 'Hola ' + order.name + (paid ? ', recibimos tu pago' : ', recibimos tu reserva');
   const customerClosing =
     (paid
       ? 'Tu figura entra a impresión. Te avisaremos cuando salga del taller.'
-      : 'Pronto te escribiremos para confirmar el pago y el envío.') +
+      : order.bank
+        ? 'Para confirmarla, transfiere ' +
+          formatPrice(order.price) +
+          ' a la cuenta de arriba y escribe el código ' +
+          order.code +
+          ' en el comentario de la transferencia. Te avisaremos apenas la recibamos.'
+        : 'Pronto te escribiremos para confirmar el pago y el envío.') +
     ' Puedes ver en qué etapa va tu figura en la sección "Mi pedido" del sitio, con este código y tu correo. Si tienes alguna duda, responde este correo.';
 
   return [

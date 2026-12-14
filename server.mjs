@@ -6,7 +6,7 @@
 //   static.mjs          páginas, estilos e imágenes
 import http from 'node:http';
 import fs from 'node:fs';
-import { HOST, PORT, HOUR, PHOTO_TMP, provider, CONTACT_PHONE, overdueLimits } from './lib/config.mjs';
+import { HOST, PORT, HOUR, PHOTO_TMP, provider, CONTACT_PHONE, overdueLimits, bankDetails } from './lib/config.mjs';
 import { mailConfig, sendOverdueAlert } from './mailer.mjs';
 import { ProviderError } from './providers/shared.mjs';
 import { sendJson } from './lib/http.mjs';
@@ -24,7 +24,7 @@ import {
   readOrders
 } from './lib/orders.mjs';
 import { overdueReason } from './lib/order-rules.mjs';
-import { flowSetup } from './lib/flow.mjs';
+import { flowSetup, flowConfig } from './lib/flow.mjs';
 import { handleAdminLogin, handleAdminLogout, handleAdmin } from './lib/admin.mjs';
 import { serveStatic } from './lib/static.mjs';
 import { handleContact } from './lib/contact.mjs';
@@ -35,7 +35,12 @@ const ROUTES = {
   'GET /api/pass': (request, response) => sendJson(response, 200, { pass: issuePass() }),
   'GET /api/health': handleHealth,
   // Datos públicos del negocio que las páginas muestran (el número de WhatsApp vive en .env, no en el código).
-  'GET /api/site': (request, response) => sendJson(response, 200, { phone: CONTACT_PHONE }),
+  // payments: qué formas de pago se ofrecen, para que las páginas digan cómo se paga.
+  'GET /api/site': (request, response) =>
+    sendJson(response, 200, {
+      phone: CONTACT_PHONE,
+      payments: { flow: Boolean(flowConfig()), transfer: Boolean(bankDetails()) }
+    }),
   'POST /api/contact': handleContact,
   'POST /api/generate': handleGenerate,
   'POST /api/order': handleOrder,

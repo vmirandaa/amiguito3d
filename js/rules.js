@@ -63,3 +63,15 @@ export function extrasPrice(items) {
 export function unitPrice(size, painted, items) {
   return size.precio + (painted ? Number(size.pintada) : 0) + extrasPrice(items);
 }
+
+// Los datos para transferir, fila por fila (lo que falte no se muestra): en el creador, Mi pedido y el correo.
+export function transferRows(bank) {
+  return [
+    ['Banco', bank.bank],
+    ['Tipo de cuenta', bank.accountType],
+    ['Número de cuenta', bank.number],
+    ['Titular', bank.holder],
+    ['RUT', bank.rut],
+    ['Correo', bank.email]
+  ].filter(([, value]) => value);
+}

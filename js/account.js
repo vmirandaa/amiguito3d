@@ -1,6 +1,6 @@
 // Página "Mi pedido": seguimiento para clientes (código + correo). El ingreso de administrador está en admin.html.
 import { loadViewer, SAMPLE_WHITE, viewerMaterials, paintMaterials } from './viewer.js';
-import { ORDER_CODE, formatPrice, figureText, SPECIES_LABELS } from './rules.js';
+import { ORDER_CODE, formatPrice, figureText, SPECIES_LABELS, transferRows } from './rules.js';
 import { request, requestJson } from './api.js';
 import { el, showFieldError, clearFieldError } from './dom.js';
 import { loadSite, whatsappLink } from './site.js';
@@ -45,7 +45,17 @@ function renderTracking(order) {
   document.querySelector('#tracking-date').textContent = 'Hecha el ' + formatDate(order.createdAt);
   const cancelled = order.status === 'cancelada';
   document.querySelector('#tracking-cancelled').hidden = !cancelled;
-  const current = STEPS.findIndex((step) => step.status === order.status);
+  // Con transferencia o Flow no hay que coordinar el pago: "Te contactamos" sobra. Si el taller igual la marca
+  // contactada, se ve en la primera etapa. Por transferencia, la primera etapa dice cómo pagar.
+  const steps = !order.payment
+    ? STEPS
+    : STEPS.filter((step) => step.status !== 'contactada').map((step) =>
+        step.status === 'nueva' && order.payment === 'transfer'
+          ? { ...step, text: 'Transfiere el total con tu código en el comentario; la confirmamos al recibirla.' }
+          : step
+      );
+  const shownStatus = order.payment && order.status === 'contactada' ? 'nueva' : order.status;
+  const current = steps.findIndex((step) => step.status === shownStatus);
   // Fecha de cada paso: la reserva, o la última vez que el taller la pasó a ese estado.
   // Las reservas anteriores al historial no lo traen: sus pasos se muestran sin fecha.
   const history = Array.isArray(order.history) ? order.history : [];
@@ -58,7 +68,7 @@ function renderTracking(order) {
   }
   trackSteps.replaceChildren();
   trackSteps.classList.toggle('cancelled', cancelled);
-  STEPS.forEach((step, index) => {
+  steps.forEach((step, index) => {
     const isCurrent = !cancelled && index === current;
     const at = !cancelled && index <= current ? reachedAt(step.status) : null;
     trackSteps.append(
@@ -84,6 +94,11 @@ function renderTracking(order) {
     detail('Mascota', [order.petName || 'Sin nombre', SPECIES_LABELS[order.species]].filter(Boolean).join(', ')),
     detail('Precio', formatPrice(order.price) + ' más envío')
   );
+  if (order.transfer)
+    trackDetails.append(
+      detail('Transfiere', formatPrice(order.price)),
+      ...transferRows(order.transfer).map(([label, value]) => detail(label, value))
+    );
   // Solo en enviada: si la reserva vuelve a un estado anterior, el envío guardado no se muestra.
   const shipping = order.status === 'enviada' ? order.shipping : null;
   if (shipping?.carrier) trackDetails.append(detail('Empresa de envío', shipping.carrier));

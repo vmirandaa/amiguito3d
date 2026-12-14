@@ -6,6 +6,7 @@
 //   order.js   tamaño, extras, total y reserva
 import { loadViewer, viewerMaterials, VIEWER_HINT } from './viewer.js';
 import { requestJson, NO_SERVER } from './api.js';
+import { loadSite } from './site.js';
 import {
   form,
   selectedFiles,
@@ -341,10 +342,13 @@ async function restoreDraft() {
   if (!ok) saveDraftSoon();
 }
 // Al cargar, el navegador acomoda el scroll después de nuestro foco: se espera un cuadro y se centra el elemento.
+// Espera además a las tallas y a la elección de pago, que aparecen más arriba y empujaban el aviso hacia abajo.
 function bringIntoView(element) {
   if (!element) return;
   element.focus({ preventScroll: true });
-  window.requestAnimationFrame(() => element.scrollIntoView({ block: 'center' }));
+  Promise.all([orderReady, loadSite()]).then(() =>
+    window.requestAnimationFrame(() => element.scrollIntoView({ block: 'center' }))
+  );
 }
 // Al volver de pagar con Flow: pagada, se muestra la reserva; si no, se recupera todo y se explica qué pasó.
 const payment = readPaymentResult();

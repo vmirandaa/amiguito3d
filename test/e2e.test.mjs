@@ -68,7 +68,9 @@ test('flujo completo: vista previa, reserva, seguimiento y panel', { timeout: 60
     COOKIE_SECURE: ' ',
     PREVIEW_LIMIT_PER_HOUR: '0',
     PREVIEW_LIMIT_PER_DAY: '0',
-    PREVIEW_DAILY_BUDGET: '0'
+    PREVIEW_DAILY_BUDGET: '0',
+    // Sin datos bancarios: la reserva sin pago en línea, como antes (el .env local puede tenerlos).
+    BANK_NAME: ' '
   });
   site = spawn(process.execPath, ['server.mjs'], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] });
   let log = '';

@@ -73,7 +73,8 @@ test(
       COOKIE_SECURE: ' ',
       PREVIEW_LIMIT_PER_HOUR: '0',
       PREVIEW_LIMIT_PER_DAY: '0',
-      PREVIEW_DAILY_BUDGET: '0'
+      PREVIEW_DAILY_BUDGET: '0',
+      BANK_NAME: ' '
     });
     site = spawn(process.execPath, ['server.mjs'], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] });
     let log = '';
@@ -110,7 +111,14 @@ test(
       }
       previews.push(id);
     }
-    const order = (taskId) => ({ taskId, size: 'S', finish: 'blanco', name: 'Ana', email: 'ana@example.test' });
+    const order = (taskId) => ({
+      taskId,
+      size: 'S',
+      finish: 'blanco',
+      name: 'Ana',
+      email: 'ana@example.test',
+      payment: 'flow'
+    });
     const track = async (code) => json('/api/tracking', { code, email: 'ana@example.test' });
 
     // Reservar con Flow: llega la dirección de pago y la reserva todavía no existe para el cliente.

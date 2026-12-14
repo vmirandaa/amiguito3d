@@ -70,6 +70,31 @@ function showStatus(entry) {
   entry.select.value = entry.order.status;
   // También en pagada: así el envío queda guardado antes de marcarla enviada y va en el correo de "va en camino".
   entry.shippingBox.hidden = !SHIPPING_STATES.includes(entry.order.status);
+  const payment = paymentText(entry.order);
+  entry.payment.textContent = payment.text;
+  entry.payment.hidden = !payment.text;
+  entry.payment.classList.toggle('is-pending', payment.pending);
+}
+// Cómo pagó (o debe pagar) el cliente. Por transferencia, mientras no esté pagada, qué buscar en la cuenta.
+function paymentText(order) {
+  const waiting = ['nueva', 'contactada'].includes(order.status);
+  if (order.payment === 'transfer' && waiting)
+    return {
+      text:
+        'Transferencia por comprobar: busca ' +
+        formatPrice(order.price) +
+        ' con el código ' +
+        order.code +
+        ' en el comentario. Al verla, márcala pagada.',
+      pending: true
+    };
+  if (order.payment === 'transfer')
+    return {
+      text: order.status === 'cancelada' ? 'Era por transferencia.' : 'Pagada por transferencia.',
+      pending: false
+    };
+  if (order.payment === 'flow') return { text: 'Pagada con Flow.', pending: false };
+  return { text: '', pending: false };
 }
 
 function buildCard(order, states, onStatusChange) {
@@ -90,11 +115,13 @@ function buildCard(order, states, onStatusChange) {
     order.email
   );
   const overdue = el('small', { className: 'order-overdue' }, order.overdue || '');
+  const payment = el('small', { className: 'order-payment' });
   card.append(
     field('Reserva', el('strong', order.code), el('small', when), overdue),
     field(
       'Figura',
       el('strong', figureText(order) + ', ' + formatPrice(order.price)),
+      payment,
       order.extrasText && el('small', order.extrasText),
       el(
         'small',
@@ -169,7 +196,7 @@ function buildCard(order, states, onStatusChange) {
       'Sin fotos: se borraron el ' + shortDate(order.photosDeletedAt) + ' por antigüedad.'
     );
 
-  const entry = { order, card, select, overdue, ...shippingEditor(order), ...notesEditor(order) };
+  const entry = { order, card, select, overdue, payment, ...shippingEditor(order), ...notesEditor(order) };
   card.append(entry.shippingBox, entry.notesBox);
   cards.set(order.code, entry);
   showStatus(entry);
