@@ -107,7 +107,7 @@
   --color-focus: oklch(58% 0.2 40);
   --color-field: oklch(55.248% 0.1786 36.323);
   --color-field-ink: oklch(96.5% 0.01 70);
-  --color-field-muted: oklch(80% 0.01 60);
+  --color-field-muted: oklch(97% 0.015 70);
   --color-highlight: oklch(80% 0.14 62);
   --color-stage: oklch(74% 0.045 60);
   --color-hero-halo: oklch(68% 0.13 48);
@@ -4293,5 +4293,3 @@ legend {
     margin-left: 0;
   }
 }
-
-/*# sourceMappingURL=main.css.map */

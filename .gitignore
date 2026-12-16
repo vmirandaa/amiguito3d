@@ -8,3 +8,6 @@ fotos-prueba/
 
 .verify/
 respaldos/
+
+# Mapa de código que genera sass sin --no-source-map (por ejemplo, una extensión del editor)
+css/*.map

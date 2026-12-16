@@ -25,7 +25,8 @@
   --color-focus: oklch(58% 0.2 40);
   --color-field: oklch(55.248% 0.1786 36.323);
   --color-field-ink: oklch(96.5% 0.01 70);
-  --color-field-muted: oklch(80% 0.01 60);
+  // Sobre el naranja de la galería y el pie, el texto secundario va en blanco cálido: un gris no se lee.
+  --color-field-muted: oklch(97% 0.015 70);
   --color-highlight: oklch(80% 0.14 62);
   --color-stage: oklch(74% 0.045 60);
   // Detrás de la figura blanca de la portada: un foco naranja medio, lo bastante oscuro para que el blanco resalte.
