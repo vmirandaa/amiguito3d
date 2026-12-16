@@ -25,6 +25,8 @@ export const STATE_LABELS = {
   cancelada: 'Cancelada'
 };
 export const ORDER_STATES = Object.keys(STATE_LABELS);
+// Por transferencia, el 3D (que se paga al servicio) se pide recién cuando el taller marca la reserva pagada.
+export const transferPaid = (order) => order.payment !== 'transfer' || ['pagada', 'enviada'].includes(order.status);
 // Estados que se avisan al cliente por correo. Los demás (nueva, contactada) no: el taller ya le escribe.
 export const STATUS_MAIL = ['pagada', 'enviada', 'cancelada'];
 

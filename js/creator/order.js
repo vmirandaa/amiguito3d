@@ -504,7 +504,7 @@ orderForm.addEventListener('submit', async (event) => {
           '.',
         result.transfer
       );
-      reservedHandler(result.code, data.email);
+      reservedHandler(result.code, data.email, { awaitingPayment: true });
       return;
     }
     showReserved(

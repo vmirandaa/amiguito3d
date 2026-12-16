@@ -109,6 +109,9 @@ test('una reserva guarda el precio que calcula el servidor, el modelo y las foto
 
 test('una reserva sin vista previa lista o con datos inválidos se rechaza', async () => {
   assert.equal((await order({ ...valid, taskId: 'no-existe' })).status, 409);
+  // Mientras se genera otra vista previa ("Probar otra"), se pide esperar en vez de decir que ya no está.
+  tasks.set('generando', { ...tasks.get('tarea'), state: 'waiting', orderCode: undefined });
+  assert.match((await order({ ...valid, taskId: 'generando' })).body.error, /Espera a que termine/);
   assert.equal((await order({ ...valid, size: 'XXL' })).status, 400);
   assert.equal((await order({ ...valid, email: 'sin-arroba' })).status, 400);
   // Un correo con ? o & metía asunto y texto en el enlace mailto: del panel.
@@ -513,14 +516,20 @@ test('reserva por transferencia: visible como "nueva", con los datos bancarios e
     const saved = await findOrder(body.code);
     assert.equal(saved.payment, 'transfer');
     assert.equal(saved.status, 'nueva');
+    // El 3D espera el pago: una transferencia que nunca llega no gasta créditos.
+    assert.equal(saved.modelState, 'pago');
     // Reintentar con la misma figura devuelve la misma reserva y los datos de nuevo.
     assert.deepEqual((await order({ ...valid, taskId: id })).body, body);
+    // Otra pestaña con otro tamaño recibe la misma reserva con su precio guardado, no el del envío nuevo.
+    assert.equal((await order({ ...valid, taskId: id, size: 'S', finish: 'blanco' })).body.price, body.price);
     const tracked = await track(JSON.stringify({ code: body.code, email: valid.email }));
     assert.equal(tracked.body.payment, 'transfer');
     assert.equal(tracked.body.transfer.number, '123');
     // Ya pagada, Mi pedido deja de mostrar a dónde transferir.
     await saveOrderState(body.code, 'pagada');
-    assert.equal((await track(JSON.stringify({ code: body.code, email: valid.email }))).body.transfer, null);
+    const paid = (await track(JSON.stringify({ code: body.code, email: valid.email }))).body;
+    assert.equal(paid.transfer, null);
+    assert.equal(paid.modelState, 'generando');
   } finally {
     for (const key of Object.keys(bank)) delete process.env[key];
     process.env.BANK_NAME = ' ';

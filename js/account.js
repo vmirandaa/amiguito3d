@@ -134,7 +134,9 @@ function renderTracking(order) {
       ? 'Estamos armando su figura en 3D. Vuelve a buscar tu reserva en unos minutos para verla.'
       : order.modelState === 'error'
         ? 'El taller está revisando su figura en 3D y te avisará si hace falta algo.'
-        : '';
+        : order.modelState === 'pago'
+          ? 'Cuando confirmemos tu transferencia, armamos su figura en 3D. Vuelve a buscar tu reserva después para verla.'
+          : '';
   trackViewButton.hidden = !order.hasModel;
   trackViewButton.disabled = false;
   trackViewButton.textContent = 'Ver su figura en 3D';

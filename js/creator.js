@@ -350,8 +350,16 @@ function showChoices(id, images, chosen) {
 }
 
 // --- Después de reservar: el 3D se genera desde la vista previa elegida y aparece aquí cuando está listo ---
-async function show3d(code, email) {
+async function show3d(code, email, awaitingPayment) {
   previewActions.hidden = true;
+  // Por transferencia, el 3D se arma recién cuando el taller confirma el pago: no hay nada que esperar aquí.
+  if (awaitingPayment) {
+    const note = document.createElement('span');
+    note.className = 'model-note';
+    note.textContent = 'Cuando confirmemos tu transferencia, armamos su figura en 3D y la verás en Mi pedido.';
+    document.querySelector('#order-status').append(note);
+    return;
+  }
   setModelState('Armando su figura en 3D…', false);
   // El aviso va también junto a la reserva: en celular la figura queda arriba, fuera de la vista.
   const note = document.createElement('span');
@@ -396,7 +404,7 @@ async function show3d(code, email) {
   setModelState('El 3D está tardando: lo verás en Mi pedido', false);
   note.textContent = 'El 3D está tardando más de lo normal: lo verás en Mi pedido cuando esté listo.';
 }
-onReserved((code, email) => show3d(code, email));
+onReserved((code, email, { awaitingPayment } = {}) => show3d(code, email, awaitingPayment));
 
 form.addEventListener('submit', (event) => {
   event.preventDefault();

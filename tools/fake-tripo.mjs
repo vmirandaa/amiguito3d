@@ -26,7 +26,7 @@ const SAMPLE_PNG = path.join(ROOT, 'assets', 'images', 'vista-previa-muestra.png
 export function startFakeTripo({ port = 0, delayMs = Number(process.env.DEMORA_MS || 8000), log = () => {} } = {}) {
   const tasks = new Map();
   let files = 0;
-  const fake = { forceKey: '' };
+  const fake = { forceKey: '', tasks }; // tasks: para que las pruebas cuenten lo que se pidió
   const send = (res, status, body) => {
     res.writeHead(status, { 'content-type': 'application/json' });
     res.end(JSON.stringify(body));

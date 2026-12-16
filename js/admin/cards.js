@@ -156,7 +156,9 @@ function buildCard(order, states, onStatusChange) {
       ? '3D en camino'
       : order.modelState === 'error'
         ? 'Reintentar 3D'
-        : 'Sin copia del modelo';
+        : order.modelState === 'pago'
+          ? '3D al marcarla pagada'
+          : 'Sin copia del modelo';
   const view = el(
     'button',
     // El nombre accesible lleva el código: con lector de pantalla, cada tarjeta repetía "Ver en 3D" sin decir de cuál.

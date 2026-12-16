@@ -155,6 +155,9 @@ test(
     const tracked = await (await track(reserved.code)).json();
     assert.equal(tracked.status, 'pagada');
     assert.equal(tracked.history.length, 1, 'el aviso repetido (confirmación y regreso) la marca una sola vez');
+    // El 3D se pide recién pagada, una sola vez aunque Flow avise dos veces.
+    const models = () => [...tripo.tasks.values()].filter((task) => task.type === 'image_to_model').length;
+    assert.equal(models(), 1, 'pagada: se pidió su 3D');
     // La misma vista previa ya pagada no crea otro cobro.
     assert.deepEqual(await (await json('/api/order', order(previews[0]))).json(), { code: reserved.code, paid: true });
 
@@ -174,6 +177,9 @@ test(
     });
     assert.equal(back2.headers.get('location'), '/crear.html?pago=fallido');
     assert.equal((await track(second.code)).status, 404);
+    assert.equal(models(), 1, 'un pago rechazado no gasta un 3D');
+    // Tras el rechazo la figura deja de estar "en pago": puede elegir otra de sus vistas previas.
+    assert.equal((await json('/api/choose/' + previews[1], { index: 0 })).status, 200);
     // Después de un rechazo, reintentar abre un pago nuevo (el anterior ya no sirve).
     const retry = await (await json('/api/order', order(previews[1]))).json();
     assert.notEqual(retry.payUrl, second.payUrl);

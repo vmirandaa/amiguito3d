@@ -3,7 +3,7 @@
 // todo en este navegador (localStorage). No se genera nada con Tripo (la vista previa y el 3D son siempre los de muestra), no se cobra
 // y no se envían correos. Solo se carga en GitHub Pages (ver api.js); el sitio con servidor no lo usa.
 import { buildOrder, readOrderExtras, overdueReason, cleanText, cleanNote, EMAIL_FORMAT } from '../lib/order-rules.mjs';
-import { ORDER_STATES, MAX_PREVIEWS } from './rules.js';
+import { ORDER_STATES, MAX_PREVIEWS, transferPaid } from './rules.js';
 
 const KEY = 'amiguito-demo-datos';
 const SAMPLE_MODEL = 'assets/models/sample-figure.glb';
@@ -160,7 +160,9 @@ function json(status, payload) {
 }
 const model = () => realFetch(SAMPLE_MODEL);
 const preview = () => realFetch(SAMPLE_PREVIEW);
-const modelReady = (order) => Date.now() - new Date(order.createdAt).getTime() >= MODEL_MS;
+// Por transferencia el 3D parte al marcarla pagada, como en el servidor.
+const modelReady = (order, state) =>
+  transferPaid(order) && Date.now() - new Date(state.paidAt || order.createdAt).getTime() >= MODEL_MS;
 // Estilo, formato y base de la vista previa, validados como en el servidor.
 function lookOptions(get) {
   const extras = readOrderExtras(catalog, {
@@ -183,16 +185,16 @@ function toOrder(data, order) {
     ...order,
     photosDeletedAt: null,
     dataDeletedAt: null,
-    hasModel: modelReady(order),
     hasPreview: true,
-    modelState: modelReady(order) ? 'listo' : 'generando',
     status: ORDER_STATES.includes(state.status) ? state.status : 'nueva',
     statusUpdatedAt: state.updatedAt || null,
     history: state.history || [],
     shipping: state.shipping || null,
     internalNotes: state.notes || ''
   };
-  return { ...full, overdue: overdueReason(full, LIMITS) };
+  const hasModel = modelReady(full, state);
+  const modelState = hasModel ? 'listo' : transferPaid(full) ? 'generando' : 'pago';
+  return { ...full, hasModel, modelState, overdue: overdueReason(full, LIMITS) };
 }
 function setState(data, code, status) {
   const state = (data.states[code] ||= {});

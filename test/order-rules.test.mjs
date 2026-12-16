@@ -97,6 +97,9 @@ test('buildOrder calcula el precio en el servidor y rechaza lo que no correspond
   assert.match(buildOrder(catalog, { ...body, commune: ' ' }, task).error, /comuna/);
   // La comuna tiene que ser de esa región.
   assert.match(buildOrder(catalog, { ...body, commune: 'Temuco' }, task).error, /comuna/);
+  // Una lista en vez de texto no pasa como región ni como comuna.
+  assert.match(buildOrder(catalog, { ...body, region: ['Valparaíso'] }, task).error, /región/);
+  assert.match(buildOrder(catalog, { ...body, commune: ['Viña del Mar'] }, task).error, /comuna/);
   assert.match(buildOrder(catalog, { ...body, address: '' }, task).error, /dirección/);
   assert.match(buildOrder(catalog, { ...body, phone: '123' }, task).error, /teléfono/);
   assert.match(buildOrder(catalog, { ...body, phone: '+56 9 1234 5678 <b>' }, task).error, /teléfono/);
