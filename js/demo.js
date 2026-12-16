@@ -56,7 +56,16 @@ function seed() {
       'F-1A2B3C4D',
       5,
       'nueva',
-      { size: 'M', name: 'Carla Rojas', email: 'carla@ejemplo.cl', payment: 'transfer' },
+      {
+        size: 'M',
+        name: 'Carla Rojas',
+        email: 'carla@ejemplo.cl',
+        region: 'Valparaíso',
+        commune: 'Viña del Mar',
+        address: 'Calle Falsa 123',
+        phone: '+56 9 1234 5678',
+        payment: 'transfer'
+      },
       { petName: 'Toby', species: 'perro' }
     ],
     [
@@ -70,6 +79,10 @@ function seed() {
         baseName: 'Luna',
         name: 'Diego Muñoz',
         email: 'diego@ejemplo.cl',
+        region: 'Valparaíso',
+        commune: 'Viña del Mar',
+        address: 'Calle Falsa 123',
+        phone: '+56 9 1234 5678',
         payment: 'flow'
       },
       { petName: 'Luna', species: 'gato' }
@@ -78,7 +91,17 @@ function seed() {
       'F-9C0D1E2F',
       12,
       'enviada',
-      { size: 'S', format: 'alcancia', name: 'Fernanda Soto', email: 'fernanda@ejemplo.cl', payment: 'transfer' },
+      {
+        size: 'S',
+        format: 'alcancia',
+        name: 'Fernanda Soto',
+        email: 'fernanda@ejemplo.cl',
+        region: 'Valparaíso',
+        commune: 'Viña del Mar',
+        address: 'Calle Falsa 123',
+        phone: '+56 9 1234 5678',
+        payment: 'transfer'
+      },
       { petName: 'Rocky', species: 'perro' }
     ],
     [
@@ -90,6 +113,10 @@ function seed() {
         style: 'animado',
         name: 'Javier Pérez',
         email: 'javier@ejemplo.cl',
+        region: 'Valparaíso',
+        commune: 'Viña del Mar',
+        address: 'Calle Falsa 123',
+        phone: '+56 9 1234 5678',
         gift: true,
         giftTo: 'Mi mamá',
         giftMessage: 'Para que Max te acompañe siempre.'
@@ -227,6 +254,7 @@ async function handle(method, path, options) {
     data.tasks[id] = {
       startedAt: Date.now(),
       options,
+      images: [options],
       attempts: 1,
       petName: cleanText(body.get('petName'), 40),
       species: body.get('species') || '',
@@ -242,7 +270,14 @@ async function handle(method, path, options) {
     if (!task) return json(404, { error: 'No se encontró esta generación en el estudio.' });
     const elapsed = Date.now() - task.startedAt;
     if (elapsed >= GENERATE_MS)
-      return json(200, { status: 'done', imageReady: true, attempts: task.attempts, options: task.options });
+      return json(200, {
+        status: 'done',
+        imageReady: true,
+        attempts: task.attempts,
+        options: task.options,
+        images: task.images || [task.options],
+        chosen: task.chosen ?? (task.images || [task.options]).length - 1
+      });
     return json(200, { status: 'generating', progress: Math.round((elapsed / GENERATE_MS) * 100) });
   }
   if (method === 'GET' && /^\/api\/image\//.test(path)) return preview();
@@ -256,6 +291,8 @@ async function handle(method, path, options) {
     const options = lookOptions((name) => body?.[name]);
     if (options.error) return json(400, { error: options.error });
     Object.assign(task, { options, attempts: task.attempts + 1, startedAt: Date.now() });
+    task.images = [...(task.images || []), options];
+    task.chosen = task.images.length - 1;
     save(data);
     return json(202, { id: match[1], attempts: task.attempts });
   }
@@ -288,6 +325,15 @@ async function handle(method, path, options) {
       return json(201, { code, payUrl: 'demo-flow.html?codigo=' + code + '&monto=' + order.price });
     }
     return json(201, { code, transfer: BANK, price: order.price });
+  }
+  match = path.match(/^\/api\/choose\/(.+)$/);
+  if (method === 'POST' && match) {
+    const task = data.tasks[match[1]];
+    const options = task?.images?.[Number(body?.index)];
+    if (!options) return json(400, { error: 'No encontramos esa vista previa.' });
+    Object.assign(task, { options, chosen: Number(body.index) });
+    save(data);
+    return json(200, { chosen: task.chosen, options });
   }
   // Lo usa demo-flow.html: el "pago" que en el sitio real confirma Flow.
   match = path.match(/^\/api\/demo\/pagar\/(F-[0-9A-F]{8})$/);

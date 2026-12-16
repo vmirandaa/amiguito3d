@@ -76,7 +76,11 @@ const valid = {
   baseName: 'Luna',
   quantity: 2,
   name: 'Ana',
-  email: 'ana@prueba.test'
+  email: 'ana@prueba.test',
+  region: 'Valparaíso',
+  commune: 'Viña del Mar',
+  address: 'Calle Falsa 123',
+  phone: '+56 9 1234 5678'
 };
 
 test('una reserva guarda el precio que calcula el servidor, el modelo y las fotos', async () => {
@@ -449,6 +453,10 @@ test('antes de borrar una reserva sin pagar se le pregunta a Flow: pagada tarde 
         code,
         amount: 17990,
         email: 'a@example.test',
+        region: 'Valparaíso',
+        commune: 'Viña del Mar',
+        address: 'Calle Falsa 123',
+        phone: '+56 9 1234 5678',
         subject: 'x',
         baseUrl: 'http://127.0.0.1:9'
       });

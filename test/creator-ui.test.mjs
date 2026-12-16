@@ -86,13 +86,14 @@ test('creador en el navegador', { timeout: 90_000, skip: !browser && 'no hay Edg
       timeout: 30_000
     });
 
-  // 1. Foto, cola, estilo y base con nombre, y permiso: se habilita "Ver cómo quedaría" y la vista previa queda lista.
+  // 1. Foto, estilo y base con nombre, y permiso: se habilita "Ver cómo quedaría" y la vista previa queda lista.
   await page.goto(base + '/crear.html');
   await page.waitForFunction(() => !document.querySelector('#size-options .size-skeleton'));
   assert.ok(await page.locator('#generate-model').isDisabled(), 'sin foto no debería poder generar');
   await page.setInputFiles('#reference-images', PHOTO);
+  // En dos partes, también en computador: las fotos con su nombre, y cómo la quiere.
   await page.fill('#pet-name', 'Toby');
-  await page.check('input[name="tail"][value="visible"]', { force: true });
+  await page.click('.wizard-next');
   await page.check('input[name="style"][value="animado"]', { force: true });
   await page.check('input[name="base"][value="base-nombre"]', { force: true });
   await page.check('#consent', { force: true });
@@ -119,15 +120,27 @@ test('creador en el navegador', { timeout: 90_000, skip: !browser && 'no hay Edg
   // 3. Reserva sin nombre: el campo queda marcado y no se envía nada.
   await page.check('input[name="size"][value="L"]', { force: true });
   await page.check('input[name="finish"][value="pintada"]', { force: true });
-  await page.waitForFunction(() => !document.querySelector('#order-submit').disabled);
+  // Primera parte del pedido: la figura y su total; al continuar, los datos.
+  const shownTotal = await page.textContent('#order-total');
+  await page.waitForFunction(() => !document.querySelector('#order-continue').disabled);
+  await page.click('#order-continue');
+  assert.match(await page.textContent('#order-summary'), /12 cm \(Talla L\).*Pintada por el taller/);
   await page.click('#order-submit');
   assert.equal(await page.getAttribute('#order-name', 'aria-invalid'), 'true');
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'order-name');
 
-  // 4. Reserva completa: el código aparece y el servidor guarda el precio que mostró la página.
-  const shownTotal = await page.textContent('#order-total');
+  // 4. Reserva completa, con la dirección: el código aparece y el servidor guarda el precio que mostró la página.
   await page.fill('#order-name', '  Ana Prueba  ');
   await page.fill('#order-email', 'ana@example.test');
+  await page.click('#order-submit');
+  // Sin teléfono no se envía: el foco va a él. Con el teléfono, falta la región.
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'order-phone');
+  await page.fill('#order-phone', '+56 9 1234 5678');
+  await page.click('#order-submit');
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'order-region');
+  await page.selectOption('#order-region', 'Valparaíso');
+  await page.selectOption('#order-commune', 'Viña del Mar');
+  await page.fill('#order-address', 'Calle Falsa 123');
   await page.click('#order-submit');
   await page.waitForSelector('#order-status .order-code', { timeout: 15_000 });
   const code = (await page.textContent('#order-status .order-code')).trim();
@@ -144,6 +157,10 @@ test('creador en el navegador', { timeout: 90_000, skip: !browser && 'no hay Edg
   assert.equal(order.size, 'L');
   assert.equal(order.finish, 'pintada');
   assert.equal(order.style, 'animado');
+  assert.deepEqual(
+    [order.phone, order.region, order.commune, order.address],
+    ['+56 9 1234 5678', 'Valparaíso', 'Viña del Mar', 'Calle Falsa 123']
+  );
   assert.equal(order.baseName, 'Toby');
   assert.equal(order.price, 31990 + 18990 + 4990 + 5990);
   assert.match(shownTotal.replace(/\D/g, ''), new RegExp(String(order.price)));

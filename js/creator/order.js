@@ -4,16 +4,34 @@
 import { el, PHONE_QUERY, showFieldError, clearFieldError } from '../dom.js';
 import { loadCatalog } from '../catalog.js';
 import { requestJson } from '../api.js';
-import { BASE_NAME_MAX, maxQuantity, canPaint, unitPrice, formatPrice, transferRows } from '../rules.js';
+import {
+  BASE_NAME_MAX,
+  LAST_ORDER_KEY,
+  maxQuantity,
+  canPaint,
+  unitPrice,
+  formatPrice,
+  transferRows
+} from '../rules.js';
 import { loadSite, payMode } from '../site.js';
 import { state, notifyChange } from './shared.js';
 import { clearDraft, resumeSaving, flushDraft } from './draft.js';
+import { COMUNAS } from '../comunas.js';
 
 const orderForm = document.querySelector('#order-form');
 const sizeOptions = document.querySelector('#size-options');
 const orderName = document.querySelector('#order-name');
 const orderEmail = document.querySelector('#order-email');
 const orderSubmit = document.querySelector('#order-submit');
+const orderContinue = document.querySelector('#order-continue');
+const stepFigure = document.querySelector('#order-step-figure');
+const stepData = document.querySelector('#order-step-data');
+const orderSummary = document.querySelector('#order-summary');
+const orderSummaryList = document.querySelector('#order-summary-list');
+const orderPhone = document.querySelector('#order-phone');
+const orderRegion = document.querySelector('#order-region');
+const orderCommune = document.querySelector('#order-commune');
+const orderAddress = document.querySelector('#order-address');
 const orderStatus = document.querySelector('#order-status');
 const paintOption = document.querySelector('#paint-option');
 const paintPrice = document.querySelector('#paint-price');
@@ -51,14 +69,70 @@ function selectedFinish() {
 // Botón de reservar: solo con una vista previa lista y sin otra en curso.
 export function syncOrderButtons() {
   orderSubmit.disabled = state.generationBusy || orderBusy || orderSent || !state.hasGeneratedModel || !selectedSize();
+  orderContinue.disabled = state.generationBusy || orderSent || !state.hasGeneratedModel || !selectedSize();
   updateOrderBar();
 }
+
+// --- Dos partes: la figura (tamaño, acabado, cantidad y total) y, al confirmar, los datos y la dirección ---
+for (const region of Object.keys(COMUNAS)) orderRegion.append(el('option', { value: region }, region));
+// Las comunas aparecen recién al elegir la región, y solo las de esa región.
+function fillCommunes() {
+  const keep = orderCommune.value;
+  const list = COMUNAS[orderRegion.value] || [];
+  orderCommune.replaceChildren(
+    el('option', { value: '' }, list.length ? 'Elige tu comuna' : 'Primero elige la región'),
+    ...list.map((commune) => el('option', { value: commune }, commune))
+  );
+  orderCommune.disabled = !list.length;
+  if (list.includes(keep)) orderCommune.value = keep;
+}
+orderRegion.addEventListener('change', fillCommunes);
+export function showOrderStep(step, focus = false) {
+  const data = step === 'data';
+  stepFigure.hidden = data;
+  stepData.hidden = !data;
+  // Entra con una transición suave (ver .order-step.entering), en vez de cambiar de golpe.
+  const shown = data ? stepData : stepFigure;
+  shown.classList.remove('entering');
+  void shown.offsetWidth;
+  shown.classList.add('entering');
+  if (data) showSummary();
+  // El foco va al resumen (o a "Continuar") y no a un campo: así no se abre el teclado y se ve todo lo que falta.
+  if (focus) {
+    (data ? orderSummary : orderContinue).focus({ preventScroll: true });
+    shown.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  updateOrderBar();
+}
+// Lo que eligió, una cosa por línea, con el total: así revisa su pedido antes de dejar sus datos.
+function showSummary() {
+  const size = catalogSizes.find((item) => item.id === selectedSize());
+  const extras = selectedExtras();
+  const rows = [
+    ['Figura', lookSummary(state.lookOptions) || 'Realista · Figura · Sin base'],
+    ['Tamaño', size ? size.medida + ' (' + size.nombre + ')' : ''],
+    ['Acabado', selectedFinish() === 'pintada' ? 'Pintada por el taller' : 'En blanco, lista para pintar'],
+    ['Cantidad', extras.quantity > 1 ? extras.quantity + ' figuras iguales' : '1 figura'],
+    ['Total', (orderTotal.querySelector('strong')?.textContent || '') + ' más envío']
+  ];
+  orderSummaryList.replaceChildren(...rows.flatMap(([label, value]) => [el('dt', label), el('dd', value)]));
+}
+orderContinue.addEventListener('click', () => showOrderStep('data', true));
+document.querySelector('#order-back').addEventListener('click', () => showOrderStep('figure', true));
 
 // Barra fija en celular con el total y "Reservar": aparece cuando ya se puede reservar y el formulario no está a la vista.
 function updateOrderBar() {
   const box = orderForm.getBoundingClientRect();
-  const formOnScreen = box.top < window.innerHeight * 0.6 && box.bottom > 0;
-  const show = phoneQuery.matches && !orderSubmit.disabled && !formOnScreen;
+  // Apenas asoma el formulario la barra se va: si no, tapaba la cantidad o el total.
+  const formOnScreen = box.top < window.innerHeight && box.bottom > 0;
+  // En la pestaña "Sus fotos" el pedido no está en la página (offsetParent nulo): ahí la barra no tiene a dónde llevar.
+  const show =
+    phoneQuery.matches &&
+    orderForm.offsetParent !== null &&
+    !(stepData.hidden ? orderContinue : orderSubmit).disabled &&
+    !formOnScreen;
+  // Dice lo que hace: en la primera parte lleva a "Continuar", en la segunda a "Reservar".
+  orderBarButton.textContent = stepData.hidden ? 'Continuar' : 'Reservar';
   orderBar.classList.toggle('visible', show);
   orderBar.setAttribute('aria-hidden', String(!show));
   orderBarButton.tabIndex = show ? 0 : -1;
@@ -77,19 +151,26 @@ window.addEventListener('resize', queueOrderBar);
 phoneQuery.addEventListener('change', queueOrderBar);
 // Lleva al formulario: al primer dato que falta o, si están todos, al botón de reservar.
 orderBarButton.addEventListener('click', () => {
-  const missing = [orderName, orderEmail].find((input) => !input.value.trim());
-  const target = missing || orderSubmit;
+  const missing = stepData.hidden
+    ? null
+    : [orderName, orderEmail, orderPhone, orderRegion, orderCommune, orderAddress].find((input) => !input.value.trim());
+  const target = stepData.hidden ? orderContinue : missing || orderSubmit;
   target.scrollIntoView({ block: 'center', behavior: 'smooth' });
   target.focus({ preventScroll: true });
   updateOrderBar();
 });
 
 // Una vista previa nueva quedó lista: se puede reservar.
-export function previewReady(id) {
+export function previewReady(id, options) {
   state.taskId = id;
+  state.lookOptions = options;
   state.hasGeneratedModel = true;
   orderSent = false;
   // Tras una reserva, una figura nueva se puede reservar de nuevo y vuelve a guardarse en el borrador.
+  if (orderSubmit.textContent === 'Reserva enviada') {
+    stepFigure.hidden = false;
+    orderForm.querySelector('[data-pay-text="intro"]').hidden = false;
+  }
   orderSubmit.textContent = 'Reservar mi figura';
   resumeSaving();
 }
@@ -133,11 +214,12 @@ export function lookSummary(options) {
 function priceLabel(value) {
   return Number(value) > 0 ? '+' + formatPrice(value) : 'Incluido';
 }
-// Una opción para elegir con un círculo: la talla o un extra.
-function choice(name, value, checked, title, detail, onChange) {
+// Una opción para elegir con un círculo: la talla o un extra. El precio va destacado: lo que suma se nota.
+function choice(name, value, checked, title, detail, onChange, price = '') {
   const input = el('input', { type: 'radio', name, value, checked });
   input.addEventListener('change', onChange);
-  return el('label', { className: 'size-option' }, input, el('strong', title), el('small', detail));
+  const priceText = price && el('b', { className: 'option-price' }, price);
+  return el('label', { className: 'size-option' }, input, el('strong', title), el('small', detail, priceText));
 }
 function buildChoiceGroup(legend, name, options) {
   if (!options || !options.length) return null;
@@ -151,11 +233,12 @@ function buildChoiceGroup(legend, name, options) {
         option.id,
         index === 0,
         option.nombre,
-        [option.detalle, priceLabel(option.precio)].filter(Boolean).join(', '),
+        option.detalle + (Number(option.precio) > 0 ? ', ' : ', Incluido'),
         () => {
           updateOrderTotal();
           notifyChange();
-        }
+        },
+        Number(option.precio) > 0 ? priceLabel(option.precio) : ''
       )
     )
   );
@@ -232,7 +315,11 @@ function updateOrderTotal() {
   paintOption.hidden = !paintable;
   if (!paintable && selectedFinish() === 'pintada')
     orderForm.querySelector('input[name="finish"][value="blanco"]').checked = true;
-  paintPrice.textContent = paintable ? '+' + formatPrice(size.pintada) + ', por el taller' : 'por el taller';
+  paintPrice.replaceChildren(
+    ...(paintable
+      ? [el('b', { className: 'option-price' }, '+' + formatPrice(size.pintada)), ', por el taller']
+      : ['por el taller'])
+  );
   const painted = paintable && selectedFinish() === 'pintada';
   finishNote.hidden = !painted;
   const extras = selectedExtras();
@@ -264,9 +351,12 @@ giftInput.addEventListener('change', showGiftFields);
 // Los datos de la reserva salen del formulario por el atributo name de cada campo: un campo nuevo con name se
 // guarda en el borrador, se recupera y se envía sin tocar este archivo. Los textos van sin espacios en los bordes.
 function orderData() {
-  return Object.fromEntries(
+  const data = Object.fromEntries(
     [...new FormData(orderForm)].map(([key, value]) => [key, typeof value === 'string' ? value.trim() : value])
   );
+  // El +56 está fijo en la página: se agrega aquí (si igual lo escribió, no se repite).
+  if (data.phone) data.phone = '+56 ' + data.phone.replace(/^\+?56\s*/, '');
+  return data;
 }
 
 // --- Borrador: todo el formulario de la reserva, para guardarlo y recuperarlo ---
@@ -289,6 +379,11 @@ export function applyOrderChoices(saved) {
     } else if (field.type === 'checkbox') field.checked = value !== undefined;
     else if (value !== undefined) field.value = String(value);
   }
+  // Un borrador de antes guardó el teléfono con el +56: ahora va fijo fuera del campo.
+  orderPhone.value = orderPhone.value.replace(/^\+?56\s*/, '');
+  // La comuna recién tiene opciones cuando la región está puesta.
+  fillCommunes();
+  if (COMUNAS[orderRegion.value]?.includes(saved.commune)) orderCommune.value = saved.commune;
   // Con el mismo tope que el total: si el catálogo bajó el máximo, el campo no muestra más de lo que se cobra.
   if (quantityInput)
     quantityInput.value = String(Math.min(maxQuantity(catalogExtras), Math.max(1, Number(quantityInput.value) || 1)));
@@ -314,11 +409,12 @@ export const orderReady = loadCatalog()
           size.id,
           Boolean(size.destacada),
           size.medida,
-          size.nombre + ', ' + formatPrice(size.precio),
+          size.nombre + ', ',
           () => {
             notifyChange();
             updateOrderTotal();
-          }
+          },
+          formatPrice(size.precio)
         )
       );
     });
@@ -342,6 +438,22 @@ orderForm.addEventListener('submit', async (event) => {
     showFieldError(orderEmail, 'Revisa tu correo: lo usaremos para confirmar el pedido.');
     return;
   }
+  if (data.phone.replace(/\D/g, '').length < 10) {
+    showFieldError(orderPhone, 'Revisa tu teléfono: lo usa el courier para coordinar la entrega.');
+    return;
+  }
+  if (!data.region) {
+    showFieldError(orderRegion, 'Elige la región a la que enviamos tu figura.');
+    return;
+  }
+  if (!data.commune) {
+    showFieldError(orderCommune, 'Elige la comuna.');
+    return;
+  }
+  if (!data.address) {
+    showFieldError(orderAddress, 'Escribe la calle y el número.');
+    return;
+  }
   const extras = selectedExtras();
   orderBusy = true;
   notifyChange();
@@ -358,6 +470,12 @@ orderForm.addEventListener('submit', async (event) => {
       'No se pudo registrar la reserva.'
     );
     orderSent = true;
+    // Así "Sigue tu pedido aquí" abre la reserva sin escribir el código ni el correo (también al volver de Flow).
+    try {
+      window.localStorage.setItem(LAST_ORDER_KEY, JSON.stringify({ code: result.code, email: data.email }));
+    } catch {
+      /* sin almacenamiento: en Mi pedido se escriben a mano */
+    }
     // Con Flow: a pagar. El borrador queda guardado; si el pago no se completa, al volver está todo.
     if (result.payUrl) {
       setOrderStatus('Te llevamos a Flow para pagar…');
@@ -410,12 +528,15 @@ export function onReserved(handler) {
   reservedHandler = handler;
 }
 
-// Reserva lista: el código destacado, el enlace al seguimiento y un botón para copiar el código.
+// Reserva lista: el código destacado y el enlace al seguimiento, que abre la reserva sin escribir nada.
 function showReserved(code, text, bank) {
   orderSent = true;
   // Reservada: el borrador se borra y se deja de guardar, así el creador queda vacío al volver.
   clearDraft({ stop: true });
   orderSubmit.textContent = 'Reserva enviada';
+  // Reservada: los campos ya no sirven. Quedan solo el aviso con el código y los botones para seguir.
+  stepFigure.hidden = stepData.hidden = true;
+  orderForm.querySelector('[data-pay-text="intro"]').hidden = true;
   setOrderStatus('', 'success');
   const codeText = el('strong', { className: 'order-code' }, code);
   orderStatus.append('Reserva ', codeText, text);
@@ -427,20 +548,20 @@ function showReserved(code, text, bank) {
         ...transferRows(bank).flatMap(([label, value]) => [el('dt', label), el('dd', value)])
       )
     );
-  const trackLink = el('a', { href: 'ingresar.html?codigo=' + encodeURIComponent(code) }, 'Sigue tu pedido aquí');
-  orderStatus.append(' ', trackLink, '.');
-  // Si el navegador no deja copiar (permiso negado o sin portapapeles), lo deja seleccionado.
-  const copyButton = el('button', { type: 'button', className: 'copy-code' }, 'Copiar código');
-  copyButton.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(code);
-      copyButton.textContent = 'Código copiado';
-    } catch {
-      window.getSelection().selectAllChildren(codeText);
-      copyButton.textContent = 'Quedó seleccionado: cópialo';
-    }
-  });
-  orderStatus.append(' ', copyButton);
+  // Los dos siguientes pasos como botones, para que se vean: seguir este pedido o empezar otro.
+  const trackLink = el(
+    'a',
+    { className: 'button button-dark', href: 'ingresar.html?codigo=' + encodeURIComponent(code) },
+    'Sigue tu pedido aquí'
+  );
+  const another = el('a', { className: 'button button-light', href: 'crear.html' }, 'Hacer otro pedido');
+  orderStatus.append(el('span', { className: 'order-next' }, trackLink, another));
+  // El código se copia solo, para pegarlo en el comentario de la transferencia o donde haga falta. Algunos
+  // navegadores (Safari en iPhone) solo dejan copiar justo después de un toque: ahí no se dice nada y el enlace basta.
+  navigator.clipboard
+    ?.writeText(code)
+    .then(() => codeText.after(' (copiado)'))
+    .catch(() => {});
   // El botón quedó deshabilitado y el foco se perdía al inicio de la página: se lleva al enlace del seguimiento.
   trackLink.focus();
 }
@@ -490,8 +611,7 @@ export function readPaymentResult() {
 }
 
 const PAYING_KEY = 'amiguito-pagando';
-const PAID_TEXT =
-  ' pagada. Te llegará la confirmación por correo, y en unos minutos verás su figura en 3D en Mi pedido.';
+const PAID_TEXT = ' pagada. Te llegará la confirmación por correo.';
 const REVIEW_TEXT = (code) =>
   'Flow recibió tu pago, pero tenemos que revisarlo antes de confirmar la reserva ' +
   code +

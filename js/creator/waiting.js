@@ -73,7 +73,8 @@ export function startWaiting() {
   setWaitStep('send');
   window.clearInterval(waitState.clock);
   waitState.clock = window.setInterval(tickWait, 1000);
-  progressBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  // Las opciones se acaban de ocultar: se espera ese cambio y se centra la espera, para que se note que ya empezó.
+  window.requestAnimationFrame(() => progressText.scrollIntoView({ behavior: 'smooth', block: 'center' }));
 }
 export function stopWaiting(ok) {
   window.clearInterval(waitState.clock);

@@ -1,6 +1,6 @@
 // Página "Mi pedido": seguimiento para clientes (código + correo). El ingreso de administrador está en admin.html.
 import { loadViewer, SAMPLE_WHITE, viewerMaterials, paintMaterials } from './viewer.js';
-import { ORDER_CODE, formatPrice, figureText, SPECIES_LABELS, transferRows } from './rules.js';
+import { ORDER_CODE, LAST_ORDER_KEY, formatPrice, figureText, SPECIES_LABELS, transferRows } from './rules.js';
 import { request, requestJson } from './api.js';
 import { el, showFieldError, clearFieldError } from './dom.js';
 import { loadSite, whatsappLink } from './site.js';
@@ -83,7 +83,8 @@ function renderTracking(order) {
         el(
           'span',
           { className: 'step-mark', 'aria-hidden': 'true' },
-          !cancelled && index < current ? '✓' : String(index + 1)
+          // Círculo vacío hasta que la etapa termina; sin números.
+          !cancelled && index < current ? '✓' : ''
         ),
         el('span', {}, el('strong', step.title), el('small', step.text), at && el('small', formatDate(at)))
       )
@@ -140,6 +141,8 @@ function renderTracking(order) {
   setAccountMessage(figureMessage, '');
   trackForm.hidden = true;
   trackResult.hidden = false;
+  // Ya está viendo su pedido: la explicación de cómo buscarlo sobra.
+  document.querySelector('#tracking-lead').hidden = true;
   trackResult.scrollIntoView({ behavior: 'smooth', block: 'start' });
   // El formulario se ocultó con el foco adentro: se lleva al título del resultado, que el lector de pantalla anuncia.
   document.querySelector('#tracking-title').focus({ preventScroll: true });
@@ -170,6 +173,7 @@ document.querySelector('#tracking-another').addEventListener('click', () => {
   tracked = null;
   trackResult.hidden = true;
   trackForm.hidden = false;
+  document.querySelector('#tracking-lead').hidden = false;
   trackCode.value = '';
   trackCode.focus();
 });
@@ -246,4 +250,18 @@ trackViewButton.addEventListener('click', async () => {
 if (window.location.hash === '#admin') window.location.replace('admin.html');
 const startCode = new URLSearchParams(window.location.search).get('codigo');
 if (startCode && ORDER_CODE.test(startCode.toUpperCase())) trackCode.value = startCode.toUpperCase();
-if (startCode) trackEmail.focus();
+// Reservada en este navegador: el código y el correo ya quedan escritos. Desde el enlace de la reserva
+// (?codigo=… igual al guardado) además se busca sola; entrando por el menú se espera el botón, porque una reserva
+// con Flow que no se pagó no existe y saldría un error sin que la persona haya hecho nada.
+let lastOrder = null;
+try {
+  lastOrder = JSON.parse(window.localStorage.getItem(LAST_ORDER_KEY));
+} catch {
+  /* sin almacenamiento o dato dañado */
+}
+const remembered = lastOrder?.code && lastOrder.email && (!startCode || startCode.toUpperCase() === lastOrder.code);
+if (remembered) {
+  trackCode.value = lastOrder.code;
+  trackEmail.value = lastOrder.email;
+  if (startCode) trackForm.requestSubmit();
+} else if (startCode) trackEmail.focus();

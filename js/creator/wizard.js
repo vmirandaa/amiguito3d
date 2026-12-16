@@ -1,8 +1,8 @@
-// Creador por pasos en celular.
-// En pantallas chicas el formulario se muestra en tres pantallas: las fotos, su mascota, y cómo la quiere (estilo,
-// formato y base) con el permiso y el botón.
+// Creador por pasos, en computador y en celular.
+// El formulario se muestra en dos pantallas: las fotos con su nombre y comentarios, y cómo la quiere (estilo, formato
+// y base) con el permiso y el botón.
 // No se mueven elementos: cada uno lleva su número de paso y el CSS oculta los de los otros pasos.
-import { el, PHONE_QUERY } from '../dom.js';
+import { el } from '../dom.js';
 import { form, state, showState, stateIsSuccess, missingSteps } from './shared.js';
 
 const WIZARD_STEPS = [
@@ -10,17 +10,15 @@ const WIZARD_STEPS = [
     title: 'Sus fotos',
     parts: [
       '.studio-form-heading',
-      '.photo-checklist',
       '#upload-mode',
       '#angle-slots',
       '#upload-zone',
       '#file-list',
-      '#more-angles'
+      '#more-angles',
+      '.studio-fields',
+      '#pet-name',
+      '#pet-notes'
     ]
-  },
-  {
-    title: 'Su mascota',
-    parts: ['#pet-name', '#pet-species', '.tail-field', '#pet-notes']
   },
   {
     title: 'Cómo la quieres',
@@ -34,7 +32,6 @@ const WIZARD_STEPS = [
     ]
   }
 ];
-const wizardQuery = window.matchMedia(PHONE_QUERY);
 // tabIndex -1: recibe el foco al cambiar de paso (ver renderWizard), pero no es una parada de Tab.
 const wizardHead = el('div', { className: 'wizard-head', tabIndex: -1 });
 const wizardBack = el('button', { type: 'button', className: 'wizard-back' }, 'Atrás');
@@ -60,23 +57,16 @@ function wizardBlocker(step) {
   return blocker ? 'Falta ' + blocker.text + ' para seguir.' : '';
 }
 function renderWizard(scroll) {
-  const active = wizardQuery.matches;
-  form.classList.toggle('wizard', active);
-  if (!active) {
-    delete form.dataset.wizardCurrent;
-    return;
-  }
+  form.classList.add('wizard');
   form.dataset.wizardCurrent = String(wizardStep);
   const dots = el('ol', { 'aria-hidden': 'true' });
   WIZARD_STEPS.forEach((step, index) => {
     const dotClass = index + 1 < wizardStep ? 'done' : index + 1 === wizardStep ? 'current' : '';
     dots.append(el('li', dotClass ? { className: dotClass } : {}));
   });
-  wizardHead.replaceChildren(
-    el('span', 'Parte ' + wizardStep + ' de ' + WIZARD_STEPS.length + ' del paso 1'),
-    el('strong', WIZARD_STEPS[wizardStep - 1].title),
-    dots
-  );
+  // Solo los puntos de avance: el título de cada parte ya está en la página ("Sube fotos de tu mascota",
+  // "¿Cómo la quieres?") y repetirlo junto a las pestañas era redundante. El nombre queda para el lector de pantalla.
+  wizardHead.replaceChildren(el('span', { className: 'visually-hidden' }, WIZARD_STEPS[wizardStep - 1].title), dots);
   wizardBack.hidden = wizardStep === 1;
   wizardNext.hidden = wizardStep === WIZARD_STEPS.length;
   wizardNext.textContent =
@@ -106,5 +96,4 @@ wizardBack.addEventListener('click', () => {
   wizardStep = Math.max(wizardStep - 1, 1);
   renderWizard(true);
 });
-wizardQuery.addEventListener('change', () => renderWizard(false));
 renderWizard(false);

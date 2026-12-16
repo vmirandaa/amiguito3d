@@ -6,19 +6,10 @@
 //   order.js   tamaño, extras, total y reserva
 import { loadViewer, VIEWER_HINT } from './viewer.js';
 import { requestJson, DEMO } from './api.js';
-import { MAX_PREVIEWS } from './rules.js';
+import { PHONE_QUERY } from './dom.js';
+import { MAX_PREVIEWS, LAST_ORDER_KEY } from './rules.js';
 import { loadSite } from './site.js';
-import {
-  form,
-  selectedFiles,
-  state,
-  onChange,
-  showState,
-  tailChoice,
-  missingSteps,
-  joinList,
-  wait
-} from './creator/shared.js';
+import { form, selectedFiles, state, onChange, showState, missingSteps, joinList, wait } from './creator/shared.js';
 import { photosToSend, currentUploadMode, savedPhotos, restorePhotos } from './creator/photos.js';
 import './creator/wizard.js';
 import { startWaiting, stopWaiting, setWaitStep, pollTask } from './creator/waiting.js';
@@ -29,6 +20,7 @@ import {
   lookChoices,
   lookSummary,
   onReserved,
+  showOrderStep,
   readOrderChoices,
   applyOrderChoices,
   orderReady,
@@ -42,8 +34,6 @@ const tabs = [
 ];
 const petNameInput = document.querySelector('#pet-name');
 const consentInput = document.querySelector('#consent');
-const tailDescribe = document.querySelector('#tail-describe');
-const tailNotesInput = document.querySelector('#tail-notes');
 const generateHint = document.querySelector('#generate-hint');
 const generateButton = document.querySelector('#generate-model');
 const viewer = document.querySelector('#model-viewer');
@@ -51,11 +41,13 @@ const previewImage = document.querySelector('#preview-image');
 const previewActions = document.querySelector('#preview-actions');
 const previewAgain = document.querySelector('#preview-again');
 const previewLeft = document.querySelector('#preview-left');
+const previewChoices = document.querySelector('#preview-choices');
+// En celular los consejos de fotos parten plegados: si no, ocupan toda la primera pantalla y la subida queda abajo.
+if (window.matchMedia(PHONE_QUERY).matches) document.querySelector('#photo-checklist').open = false;
 const modelState = document.querySelector('#model-state');
 const modelStage = document.querySelector('#model-stage');
 const viewerHint = document.querySelector('#viewer-hint');
 const figureTitle = document.querySelector('#figure-title');
-const speciesSelect = document.querySelector('#pet-species');
 const petNotesInput = document.querySelector('#pet-notes');
 const orderForm = document.querySelector('#order-form');
 const draftNotice = document.querySelector('#draft-notice');
@@ -81,6 +73,8 @@ function setActiveTab(name, focusButton = false) {
     tab.panel.hidden = !active;
     if (active && focusButton) tab.button.focus();
   });
+  // La barra fija del pedido depende de qué pestaña se ve.
+  syncOrderButtons();
   if (name === 'view')
     requestAnimationFrame(() => {
       if (viewer.updateFraming) viewer.updateFraming();
@@ -97,7 +91,7 @@ tabs.forEach((tab, index) => {
         : event.key === 'End'
           ? tabs.length - 1
           : (index + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
-    setActiveTab(tabs[next].name, true);
+    if (!tabs[next].button.disabled) setActiveTab(tabs[next].name, true);
   });
 });
 
@@ -108,8 +102,12 @@ function setModelState(message, ready) {
 
 // --- Qué falta para generar, y qué botones se habilitan ---
 function syncButtons() {
+  // "Su figura" se abre recién con una vista previa (o si ya se está mostrando, como al volver de pagar).
+  tabs[1].button.disabled = !state.hasGeneratedModel && tabs[1].panel.hidden;
   const missing = missingSteps();
   generateButton.disabled = state.generationBusy || missing.length > 0 || !state.serviceReady;
+  // Mientras se crea la vista previa solo queda a la vista la espera: las opciones ya se enviaron.
+  form.classList.toggle('generating', state.generationBusy);
   // El motivo de un servicio no disponible queda junto al botón: el aviso de arriba lo pisan los de las fotos.
   generateHint.textContent = state.serviceProblem
     ? state.serviceProblem
@@ -121,14 +119,6 @@ function syncButtons() {
 }
 onChange(syncButtons);
 consentInput.addEventListener('change', syncButtons);
-form.querySelectorAll('input[name="tail"]').forEach((radio) =>
-  radio.addEventListener('change', () => {
-    tailDescribe.hidden = tailChoice() !== 'not-visible';
-    if (!tailDescribe.hidden) tailNotesInput.focus();
-    syncButtons();
-  })
-);
-tailNotesInput.addEventListener('input', syncButtons);
 
 async function checkServer() {
   try {
@@ -179,8 +169,11 @@ function showAttempts(attempts) {
   const left = Math.max(0, MAX_PREVIEWS - state.attempts);
   previewAgain.disabled = left === 0;
   previewLeft.textContent = left
-    ? 'Puedes pedir ' + left + (left === 1 ? ' vista previa más.' : ' vistas previas más.')
-    : 'Ya usaste las ' + MAX_PREVIEWS + ' vistas previas de esta figura.';
+    ? 'Te ' +
+      (left === 1 ? 'queda 1 vista previa más' : 'quedan ' + left + ' vistas previas más') +
+      ' para esta figura.'
+    : 'Usaste las ' + MAX_PREVIEWS + ' vistas previas de esta figura. Para otra, sube otras fotos.';
+  previewLeft.classList.toggle('none-left', !left);
 }
 // Genera una vista previa nueva (sin id), pide otra para la misma figura (again) o retoma una que ya existe en el
 // servidor (al recargar con un borrador): así no se genera otra, que costaría créditos. Al retomar (quiet), si la vista
@@ -223,8 +216,9 @@ async function runGeneration({ id = null, done = false, again = false, quiet = f
         ? 'assets/images/vista-previa-muestra.png'
         : '/api/image/' + encodeURIComponent(id) + '?v=' + completed.attempts
     );
-    previewReady(id);
+    previewReady(id, completed.options);
     showAttempts(completed.attempts);
+    showChoices(id, completed.images || [], completed.chosen ?? 0);
     modelStage.classList.add('ready');
     previewImage.hidden = false;
     previewImage.alt = 'Vista previa de la figura: ' + lookSummary(completed.options);
@@ -268,11 +262,8 @@ async function uploadPhotos(petName) {
     payload.append('images', entry.file, entry.file.name);
     payload.append('image_label', entry.label);
   });
-  payload.append('species', speciesSelect.value);
   payload.append('petName', petName);
   payload.append('notes', petNotesInput.value.trim());
-  payload.append('tail', tailChoice());
-  payload.append('tailNotes', tailChoice() === 'not-visible' ? tailNotesInput.value.trim() : '');
   for (const [key, value] of Object.entries(lookChoices())) payload.append(key, value);
   payload.append('website', document.querySelector('#website').value);
   if (!previewPass) await refreshPass();
@@ -292,8 +283,25 @@ async function uploadPhotos(petName) {
   return started.id;
 }
 // Con las mismas fotos se pide otra imagen de la misma figura (cuenta para el máximo); con otras, es una figura nueva.
+const backToPreview = document.querySelector('#back-to-preview');
+// Lleva a "Su figura", donde puede elegir entre las que ya generó.
+backToPreview.addEventListener('click', () => {
+  setActiveTab('view', true);
+  previewChoices.scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
 function generate() {
   const same = state.taskId && uploadedKey && uploadedKey === photosKey();
+  // Sin intentos: no se envía nada (el servidor lo rechazaría) y el aviso queda junto al botón, con la salida.
+  if (same && state.attempts >= MAX_PREVIEWS) {
+    showState(
+      'Ya usaste las ' +
+        MAX_PREVIEWS +
+        ' vistas previas de esta figura. Puedes volver a la que ya tienes, o subir otras fotos para crear una figura nueva (si llegaste al límite del día, podrás seguir mañana).'
+    );
+    backToPreview.hidden = false;
+    return;
+  }
+  backToPreview.hidden = true;
   return same ? runGeneration({ id: state.taskId, again: true }) : runGeneration();
 }
 previewAgain.addEventListener('click', () => runGeneration({ id: state.taskId, again: true }));
@@ -302,10 +310,54 @@ document.querySelector('#preview-change').addEventListener('click', () => {
   document.querySelector('#look-options').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
+// Miniaturas de las vistas previas ya generadas: tocar una la elige (sin costo, ya están hechas).
+function showChoices(id, images, chosen) {
+  previewChoices.hidden = images.length < 2;
+  previewChoices.replaceChildren(
+    ...images.map((options, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'preview-choice';
+      button.setAttribute('aria-pressed', String(index === chosen));
+      button.setAttribute('aria-label', 'Vista previa ' + (index + 1) + ': ' + lookSummary(options));
+      const thumb = document.createElement('img');
+      thumb.alt = '';
+      thumb.src = DEMO
+        ? 'assets/images/vista-previa-muestra.png'
+        : '/api/image/' + encodeURIComponent(id) + '?n=' + index;
+      button.append(thumb);
+      button.addEventListener('click', async () => {
+        try {
+          const result = await requestJson(
+            '/api/choose/' + encodeURIComponent(id),
+            { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ index }) },
+            'No se pudo elegir esa vista previa.'
+          );
+          previewImage.src = thumb.src;
+          previewReady(id, result.options);
+          setModelState(lookSummary(result.options), true);
+          previewChoices
+            .querySelectorAll('button')
+            .forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
+          showState('');
+        } catch (error) {
+          showState(error.message);
+        }
+      });
+      return button;
+    })
+  );
+}
+
 // --- Después de reservar: el 3D se genera desde la vista previa elegida y aparece aquí cuando está listo ---
 async function show3d(code, email) {
   previewActions.hidden = true;
   setModelState('Armando su figura en 3D…', false);
+  // El aviso va también junto a la reserva: en celular la figura queda arriba, fuera de la vista.
+  const note = document.createElement('span');
+  note.className = 'model-note';
+  note.textContent = 'Estamos armando su figura en 3D: aparecerá en «Su figura» en un par de minutos.';
+  document.querySelector('#order-status').append(note);
   const ask = (path) =>
     fetch(path, {
       method: 'POST',
@@ -330,12 +382,19 @@ async function show3d(code, email) {
       viewerHint.textContent = VIEWER_HINT;
       viewerHint.hidden = false;
       setModelState('Su figura en 3D', true);
+      const see = document.createElement('button');
+      see.type = 'button';
+      see.className = 'button button-dark';
+      see.textContent = 'Ver su figura en 3D';
+      see.addEventListener('click', () => modelStage.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+      note.replaceChildren('¡Su figura en 3D está lista! ', see);
       return;
     } catch {
       break;
     }
   }
   setModelState('El 3D está tardando: lo verás en Mi pedido', false);
+  note.textContent = 'El 3D está tardando más de lo normal: lo verás en Mi pedido cuando esté listo.';
 }
 onReserved((code, email) => show3d(code, email));
 
@@ -354,9 +413,6 @@ async function collectDraft() {
     uploadMode: currentUploadMode(),
     photos: await savedPhotos(),
     petName: petNameInput.value,
-    species: speciesSelect.value,
-    tail: tailChoice(),
-    tailNotes: tailNotesInput.value,
     petNotes: petNotesInput.value,
     order: readOrderChoices(),
     taskId: pendingTaskId || state.taskId
@@ -387,11 +443,6 @@ async function restoreDraft() {
   }
   await restorePhotos(draft.uploadMode, draft.photos);
   petNameInput.value = String(draft.petName || '');
-  if ([...speciesSelect.options].some((option) => option.value === draft.species)) speciesSelect.value = draft.species;
-  const tail = form.querySelector('input[name="tail"][value="' + CSS.escape(String(draft.tail || '')) + '"]');
-  if (tail) tail.checked = true;
-  tailNotesInput.value = String(draft.tailNotes || '');
-  tailDescribe.hidden = tailChoice() !== 'not-visible';
   petNotesInput.value = String(draft.petNotes || '');
   await orderReady;
   applyOrderChoices(draft.order);
@@ -427,15 +478,41 @@ function bringIntoView(element) {
 }
 // Al volver de pagar con Flow: pagada, se muestra la reserva; si no, se recupera todo y se explica qué pasó.
 const payment = readPaymentResult();
+// Al volver de pagar, la página parte de cero: la vista previa elegida y el 3D se piden con el código y el correo que
+// se guardaron antes de ir a Flow (si no están, queda el aviso con el enlace a Mi pedido).
+async function showPaidFigure() {
+  let last = null;
+  try {
+    last = JSON.parse(window.localStorage.getItem(LAST_ORDER_KEY));
+  } catch {
+    /* sin almacenamiento */
+  }
+  const code = document.querySelector('#order-status .order-code')?.textContent;
+  if (!last?.email || last.code !== code) return;
+  const preview = await fetch('/api/tracking/preview', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ code, email: last.email })
+  }).catch(() => null);
+  if (preview?.ok) {
+    previewImage.src = URL.createObjectURL(await preview.blob());
+    previewImage.hidden = false;
+    modelStage.classList.add('ready');
+  }
+  show3d(code, last.email);
+}
 if (payment.paid) {
   draftLoaded = true;
   setActiveTab('view');
+  showPaidFigure();
   // El aviso de la reserva pagada queda bajo el formulario: se lleva la vista (y el foco) a su enlace.
   bringIntoView(document.querySelector('#order-status a'));
 } else
   restoreDraft().then(() => {
     if (!payment.notice) return;
     setActiveTab('view');
+    // Volvió de Flow sin pagar: sus datos siguen ahí, en la segunda parte, listos para reintentar.
+    showOrderStep('data');
     setOrderStatus(...payment.notice);
     // El aviso va junto al botón de reservar: se lleva la vista ahí para intentarlo de nuevo.
     bringIntoView(document.querySelector('#order-submit'));

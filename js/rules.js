@@ -42,9 +42,13 @@ export function figureText(order) {
 
 // Código de reserva: F- y ocho caracteres hexadecimales (F-ABCDEF12).
 export const ORDER_CODE = /^F-[0-9A-F]{8}$/;
+// El creador guarda en este navegador el código y el correo de la última reserva: Mi pedido la abre sola.
+export const LAST_ORDER_KEY = 'amiguito-mi-pedido';
 
 // Nombre grabado en la base.
 export const BASE_NAME_MAX = 24;
+// La dirección en una línea, para el panel, los correos y el CSV.
+export const addressLine = (order) => [order.address, order.commune, order.region].filter(Boolean).join(', ');
 
 // Cuántas figuras iguales se pueden pedir en una reserva (cantidadMaxima en data/catalog.json).
 export function maxQuantity(extras) {

@@ -19,7 +19,7 @@ legend { padding: 0; }
 }
 
 // Campos de texto, selectores y áreas: borde constante, foco con contorno (nunca con el borde)
-.field-block input[type="text"], .field-block input[type="email"], .field-block input[type="password"],
+.field-block input[type="text"], .field-block input[type="email"], .field-block input[type="tel"], .field-block input[type="password"],
 .field-block input:not([type]), .field-block select, .field-block textarea, .base-name input {
   width: 100%;
   min-height: 48px;
@@ -152,6 +152,6 @@ legend { padding: 0; }
 }
 
 @include phone {
-  .field-block input[type="text"], .field-block input[type="email"], .field-block input[type="password"],
+  .field-block input[type="text"], .field-block input[type="email"], .field-block input[type="tel"], .field-block input[type="password"],
   .field-block input:not([type]), .field-block select, .field-block textarea { font-size: 16px; }
 }

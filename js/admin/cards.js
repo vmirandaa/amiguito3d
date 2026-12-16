@@ -1,6 +1,6 @@
 // Tarjetas de reservas. Cada una se dibuja una sola vez al cargar: buscar, filtrar o cambiar un estado solo la
 // muestra, la oculta o ajusta lo que cambió, así lo escrito sin guardar (notas, envío) nunca se pierde.
-import { formatPrice, figureText, SPECIES_LABELS, STATE_LABELS, STATUS_MAIL } from '../rules.js';
+import { formatPrice, figureText, addressLine, SPECIES_LABELS, STATE_LABELS, STATUS_MAIL } from '../rules.js';
 import { el } from '../dom.js';
 import { DEMO } from '../api.js';
 import { boardMessage, setMessage, field, shortDate, postOrder } from './shared.js';
@@ -128,10 +128,21 @@ function buildCard(order, states, onStatusChange) {
       order.extrasText && el('small', order.extrasText),
       el(
         'small',
-        (order.petName || 'Sin nombre') + ', ' + (SPECIES_LABELS[order.species] || order.species || '').toLowerCase()
+        [order.petName || 'Sin nombre', (SPECIES_LABELS[order.species] || order.species || '').toLowerCase()]
+          .filter(Boolean)
+          .join(', ')
       )
     ),
-    order.dataDeletedAt ? field('Cliente', 'Datos borrados') : field('Cliente', order.name, el('br'), mail)
+    order.dataDeletedAt
+      ? field('Cliente', 'Datos borrados')
+      : field(
+          'Cliente',
+          order.name,
+          el('br'),
+          mail,
+          order.phone && el('small', order.phone),
+          addressLine(order) && el('small', addressLine(order))
+        )
   );
 
   const select = el(

@@ -117,6 +117,10 @@ test(
       finish: 'blanco',
       name: 'Ana',
       email: 'ana@example.test',
+      region: 'Valparaíso',
+      commune: 'Viña del Mar',
+      address: 'Calle Falsa 123',
+      phone: '+56 9 1234 5678',
       payment: 'flow'
     });
     const track = async (code) => json('/api/tracking', { code, email: 'ana@example.test' });

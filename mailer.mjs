@@ -1,6 +1,6 @@
 // Avisos por correo de cada reserva: uno al taller y una confirmación al cliente.
 // Se activa definiendo SMTP_HOST, SMTP_USER y SMTP_PASS en .env; sin ellos no se envía nada.
-import { formatPrice, SPECIES_LABELS, transferRows } from './js/rules.js';
+import { formatPrice, SPECIES_LABELS, transferRows, addressLine } from './js/rules.js';
 
 function escapeHtml(value) {
   return String(value ?? '').replace(
@@ -75,7 +75,9 @@ export function buildOrderEmails(order, config) {
     ['Figura', figure],
     ['Mascota', pet + (species ? ' (' + species + ')' : '')],
     ['Cliente', order.name],
-    ['Correo', order.email]
+    ['Correo', order.email],
+    ...(order.phone ? [['Teléfono', order.phone]] : []),
+    ...(addressLine(order) ? [['Envío a', addressLine(order)]] : [])
   ];
   if (quantity > 1) shopRows.push(['Cantidad', quantity + ' figuras iguales']);
   if (order.baseName) shopRows.push(['Nombre en la base', order.baseName]);
@@ -103,7 +105,8 @@ export function buildOrderEmails(order, config) {
       (order.petName ? 'La figura de ' + order.petName : 'Tu figura') + ', ' + order.measure + ', ' + finish + extras
     ],
     ...(quantity > 1 ? [['Cantidad', quantity + ' figuras iguales']] : []),
-    [paid ? 'Pagado' : 'Precio', formatPrice(order.price) + ' (el envío se cotiza según tu comuna)'],
+    [paid ? 'Pagado' : 'Precio', formatPrice(order.price) + ' (el envío se paga al recibirla)'],
+    ...(addressLine(order) ? [['Envío a', addressLine(order)]] : []),
     ...(order.bank ? transferRows(order.bank) : [])
   ];
   const customerTitle = 'Hola ' + order.name + (paid ? ', recibimos tu pago' : ', recibimos tu reserva');

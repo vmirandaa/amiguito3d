@@ -11,7 +11,7 @@ import { mailConfig, sendOverdueAlert } from './mailer.mjs';
 import { ProviderError } from './providers/shared.mjs';
 import { sendJson } from './lib/http.mjs';
 import { issuePass } from './lib/pass.mjs';
-import { handleGenerate, handleStatus, handleImage, handleAgain } from './lib/previews.mjs';
+import { handleGenerate, handleStatus, handleImage, handleAgain, handleChoose } from './lib/previews.mjs';
 import {
   handleOrder,
   handleTracking,
@@ -69,7 +69,14 @@ async function route(request, response) {
   const statusMatch = pathname.match(/^\/api\/status\/([0-9a-f-]{36})$/i);
   if (method === 'GET' && statusMatch) return await handleStatus(statusMatch[1], response);
   const imageMatch = pathname.match(/^\/api\/image\/([0-9a-f-]{36})$/i);
-  if (method === 'GET' && imageMatch) return await handleImage(imageMatch[1], response);
+  if (method === 'GET' && imageMatch)
+    return await handleImage(
+      imageMatch[1],
+      response,
+      URL.parse(request.url, 'http://x')?.searchParams.get('n') ?? null
+    );
+  const chooseMatch = pathname.match(/^\/api\/choose\/([0-9a-f-]{36})$/i);
+  if (method === 'POST' && chooseMatch) return await handleChoose(chooseMatch[1], request, response);
   const againMatch = pathname.match(/^\/api\/again\/([0-9a-f-]{36})$/i);
   if (method === 'POST' && againMatch) return await handleAgain(againMatch[1], request, response);
   if (method !== 'GET') return sendJson(response, 405, { error: 'Método no permitido.' });

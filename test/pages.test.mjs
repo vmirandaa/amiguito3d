@@ -25,11 +25,11 @@ const piece = (html, pattern) => html.match(pattern)?.[0];
 // El menú de arriba completo. Cada página quita el enlace a sí misma; el botón final lleva a crear tu figura,
 // salvo en el creador, donde vuelve al inicio.
 const MENU = [
-  ['#como-funciona', '01 Cómo funciona'],
-  ['#galeria', '02 Galería'],
-  ['#precios', '03 Tallas'],
-  ['#la-foto', '04 Consejos'],
-  ['#contacto', '05 Preguntas'],
+  ['#como-funciona', 'Cómo funciona'],
+  ['#galeria', 'Galería'],
+  ['#precios', 'Tallas'],
+  ['#la-foto', 'Consejos'],
+  ['#contacto', 'Preguntas'],
   ['ingresar.html', 'Mi pedido']
 ];
 test('el menú de arriba es el mismo en todas las páginas', () => {

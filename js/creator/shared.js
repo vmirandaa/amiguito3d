@@ -2,7 +2,6 @@
 
 export const form = document.querySelector('#generation-form');
 const stateBox = document.querySelector('#generation-state');
-const tailNotesInput = document.querySelector('#tail-notes');
 const consentInput = document.querySelector('#consent');
 
 // Fotos elegidas: { file, sourceKey, label, previewUrl }. label es el ángulo (Front, Left…) o '?' si no se sabe.
@@ -35,28 +34,17 @@ export function stateIsSuccess() {
   return stateBox.classList.contains('success');
 }
 
-// La cola es lo que más falla cuando no aparece en las fotos, así que se pregunta siempre.
-export function tailChoice() {
-  const checked = form.querySelector('input[name="tail"]:checked');
-  return checked ? checked.value : '';
-}
-function tailReady() {
-  return tailChoice() !== '' && (tailChoice() !== 'not-visible' || tailNotesInput.value.trim().length >= 3);
-}
-
 // Lo que falta para generar, en orden, con la parte del asistente de celular donde se resuelve.
 // Una sola lista para el creador ("Falta a, b y c.") y para el asistente: así no se desfasan.
 export function missingSteps() {
   const missing = [];
   if (state.preparingPhotos) missing.push({ step: 1, text: 'esperar a que se preparen las fotos' });
   else if (!selectedFiles.length) missing.push({ step: 1, text: 'subir al menos una foto' });
-  if (!tailChoice()) missing.push({ step: 2, text: 'contarnos si se ve su cola' });
-  else if (!tailReady()) missing.push({ step: 2, text: 'describir su cola' });
   // El nombre para la base va en la imagen: sin él no se puede generar.
   const baseName = document.querySelector('.look-options .base-name');
   if (baseName && !baseName.hidden && !baseName.querySelector('input').value.trim())
-    missing.push({ step: 3, text: 'escribir el nombre para la base' });
-  if (!consentInput.checked) missing.push({ step: 3, text: 'aceptar el envío de las fotos' });
+    missing.push({ step: 2, text: 'escribir el nombre para la base' });
+  if (!consentInput.checked) missing.push({ step: 2, text: 'aceptar el envío de las fotos' });
   return missing;
 }
 // "a", "a y b", "a, b y c".

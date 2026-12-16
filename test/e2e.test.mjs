@@ -154,7 +154,16 @@ test('flujo completo: vista previa, reserva, seguimiento y panel', { timeout: 60
       baseName: 'Toby'
     });
     assert.equal(again.status, 202);
-    assert.equal((await waitDone()).attempts, 2);
+    const second = await waitDone();
+    assert.equal(second.attempts, 2);
+    assert.equal(second.images.length, 2);
+    assert.equal(second.chosen, 1);
+    // Elegir la primera: queda como la que se reserva, y su imagen sigue disponible por número.
+    const chose = await json('/api/choose/' + id, { index: 0 });
+    assert.deepEqual(await chose.json(), { chosen: 0, options: second.images[0] });
+    assert.equal((await json('/api/choose/' + id, { index: 9 })).status, 400);
+    assert.equal((await fetch(base + '/api/image/' + id + '?n=1')).status, 200);
+    assert.equal((await (await fetch(base + '/api/status/' + id)).json()).chosen, 0);
     assert.equal((await generate(passes[2])).status, 202, 'segunda vista previa');
 
     // Reserva: cantidad 11 se rechaza; la válida da un código.
@@ -169,6 +178,10 @@ test('flujo completo: vista previa, reserva, seguimiento y panel', { timeout: 60
       quantity: 2,
       name: 'Cliente Prueba',
       email: 'cliente@example.test',
+      region: 'Valparaíso',
+      commune: 'Viña del Mar',
+      address: 'Calle Falsa 123',
+      phone: '+56 9 1234 5678',
       gift: true,
       giftTo: 'Abuela Rosa',
       giftMessage: 'Con cariño'

@@ -77,9 +77,29 @@ test('el resumen de la cola para el panel', () => {
 test('buildOrder calcula el precio en el servidor y rechaza lo que no corresponde', () => {
   const task = { petName: 'Luna', species: 'perro', provider: 'tripo', ref: 't1' };
   const size = catalog.tallas.find((item) => Number(item.pintada) > 0);
-  const body = { size: size.id, finish: 'pintada', quantity: 2, name: 'Ana', email: 'ana@correo.cl', price: 1 };
+  const body = {
+    size: size.id,
+    finish: 'pintada',
+    quantity: 2,
+    name: 'Ana',
+    email: 'ana@correo.cl',
+    region: 'Valparaíso',
+    commune: 'Viña del Mar',
+    address: 'Calle Falsa 123',
+    phone: '+56 9 1234 5678',
+    price: 1
+  };
   const { order } = buildOrder(catalog, body, task);
   assert.equal(order.price, (size.precio + Number(size.pintada)) * 2, 'ignora el precio que manda el navegador');
+  // Dirección de envío: obligatoria, y la región tiene que ser una de Chile.
+  assert.equal(order.region, 'Valparaíso');
+  assert.match(buildOrder(catalog, { ...body, region: 'Narnia' }, task).error, /región/);
+  assert.match(buildOrder(catalog, { ...body, commune: ' ' }, task).error, /comuna/);
+  // La comuna tiene que ser de esa región.
+  assert.match(buildOrder(catalog, { ...body, commune: 'Temuco' }, task).error, /comuna/);
+  assert.match(buildOrder(catalog, { ...body, address: '' }, task).error, /dirección/);
+  assert.match(buildOrder(catalog, { ...body, phone: '123' }, task).error, /teléfono/);
+  assert.match(buildOrder(catalog, { ...body, phone: '+56 9 1234 5678 <b>' }, task).error, /teléfono/);
   assert.equal(order.petName, 'Luna');
   assert.equal(order.giftTo, '', 'sin regalo no guarda destinatario');
   assert.match(buildOrder(catalog, { ...body, size: 'no-existe' }, task).error, /tamaño/);
@@ -90,7 +110,15 @@ test('buildOrder calcula el precio en el servidor y rechaza lo que no correspond
 test('un campo que llega como objeto (por ejemplo {"toString":1}) se rechaza con un mensaje, sin lanzar', () => {
   const task = { petName: 'Luna', species: 'perro', provider: 'tripo', ref: 't1' };
   const trap = { toString: 1 };
-  const body = { size: catalog.tallas[0].id, name: 'Ana', email: 'ana@correo.cl' };
+  const body = {
+    size: catalog.tallas[0].id,
+    name: 'Ana',
+    email: 'ana@correo.cl',
+    region: 'Valparaíso',
+    commune: 'Viña del Mar',
+    address: 'Calle Falsa 123',
+    phone: '+56 9 1234 5678'
+  };
   assert.match(buildOrder(catalog, { ...body, name: trap }, task).error, /nombre/);
   assert.match(buildOrder(catalog, { ...body, email: trap }, task).error, /correo/);
   assert.match(buildOrder(catalog, { ...body, quantity: trap }, task).error, /cantidad/);

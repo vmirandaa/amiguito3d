@@ -3,12 +3,10 @@
 // Sin script o con "reducir movimiento", todo queda quieto y visible.
 @use '../mixins' as *;
 
-// --- Encabezado de sección: número y título, como un índice ---
-.section-head { display: grid; grid-template-columns: 4ch minmax(0, 1fr); gap: var(--space-lg); align-items: start; }
+// --- Encabezado de sección ---
+.section-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); align-items: start; }
 .section-head h2 { max-width: 18ch; }
-.section-num { padding-top: 0.7em; font-size: var(--text-sm); color: var(--color-muted); font-variant-numeric: tabular-nums; }
-.section-head--split { grid-template-columns: 4ch minmax(0, 1fr) auto; align-items: end; }
-.section-head--split .section-num { align-self: start; }
+.section-head--split { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
 .section-head--split p { font-size: var(--text-sm); color: var(--color-muted); max-width: 30ch; }
 .fine-print { font-size: var(--text-sm); color: var(--color-muted); max-width: 60ch; }
 
@@ -89,14 +87,13 @@
   background: radial-gradient(70% 60% at 50% 100%, color-mix(in oklab, var(--color-dusk-glow) 45%, transparent), transparent 70%), var(--color-stage);
   img { object-fit: contain; padding: 10%; }
 }
-.step-text { display: grid; align-content: space-between; gap: var(--space-xl); padding: var(--space-xl); }
-.step-num { font-family: var(--font-display); font-size: var(--text-display); line-height: 0.8; color: var(--color-muted); }
+.step-text { display: grid; align-content: end; gap: var(--space-xl); padding: var(--space-xl); }
 .step-text h3 { font-size: var(--text-title); padding-bottom: var(--space-sm); }
 .step-text p { color: var(--color-ink-2); max-width: 34ch; }
 
 // --- Galería: la banda que va al revés; pares sueltos en cuadrados del mismo tamaño ---
 .gallery { background: var(--color-band-paper); color: var(--color-band-ink); padding-block: var(--space-3xl); overflow: clip; }
-.gallery .section-num, .gallery .section-head--split p { color: var(--color-band-muted); }
+.gallery .section-head--split p { color: var(--color-band-muted); }
 .gallery-sticky { position: relative; isolation: isolate; }
 // De noche la galería es un escenario: misma noche que el sitio y una luz celeste que sube desde abajo, como en la portada.
 :root[data-mode="dark"] {
@@ -255,7 +252,6 @@
   .hero-model { height: 46svh; }
   .hero-copy { padding-bottom: 0; }
   .section-head, .section-head--split { grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); }
-  .section-num { padding-top: 0; }
   .step-card { grid-template-columns: minmax(0, 1fr); grid-template-rows: 260px auto; }
   .photos-inner, .faq-inner, .tip { grid-template-columns: minmax(0, 1fr); }
   .faq-head, .faq-list, .faq-intro { grid-area: auto; }
@@ -276,8 +272,6 @@
   .hero-light { mask-image: linear-gradient(to bottom, #000 72%, transparent); }
   // El halo de día, más angosto: a lo ancho del celular se cortaba en los bordes de la pantalla.
   :root:not([data-mode="dark"]) .hero-model::before { inset: -6% 4% -2%; }
-  // El número del paso a tamaño de título de sección: a tamaño portada dejaba la tarjeta alta y vacía.
-  .step-num { font-size: var(--text-section); }
   .faq-list summary { font-size: var(--text-md); }
   .footer { padding-bottom: calc(var(--space-3xl) + var(--space-xl)); }
 }
