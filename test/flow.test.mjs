@@ -157,6 +157,8 @@ test(
     assert.equal(tracked.history.length, 1, 'el aviso repetido (confirmación y regreso) la marca una sola vez');
     // El 3D se pide recién pagada, una sola vez aunque Flow avise dos veces.
     const models = () => [...tripo.tasks.values()].filter((task) => task.type === 'image_to_model').length;
+    // El servidor lo pide en segundo plano (no hace esperar al cliente): con el equipo ocupado llega unos ms después.
+    for (let i = 0; i < 50 && models() === 0; i += 1) await sleep(100);
     assert.equal(models(), 1, 'pagada: se pidió su 3D');
     // La misma vista previa ya pagada no crea otro cobro.
     assert.deepEqual(await (await json('/api/order', order(previews[0]))).json(), { code: reserved.code, paid: true });

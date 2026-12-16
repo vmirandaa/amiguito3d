@@ -28,7 +28,6 @@ const MENU = [
   ['#como-funciona', 'Cómo funciona'],
   ['#precios', 'Tallas'],
   ['#galeria', 'Galería'],
-  ['#la-foto', 'Consejos'],
   ['#contacto', 'Preguntas'],
   ['ingresar.html', 'Mi pedido']
 ];

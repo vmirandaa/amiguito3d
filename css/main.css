@@ -1470,34 +1470,6 @@ legend {
   color: var(--color-band-ink);
 }
 
-.photos {
-  padding-block: var(--space-3xl);
-}
-
-.photos-inner {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: var(--gap-columns);
-  align-items: start;
-}
-
-.tip-list {
-  display: grid;
-  gap: var(--space-xl);
-}
-
-.tip {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  gap: var(--space-lg);
-  padding-top: var(--space-lg);
-  border-top: var(--rule-hair) solid var(--color-rule);
-}
-
-.tip p {
-  color: var(--color-ink-2);
-}
-
 .sizes {
   padding-block: var(--space-3xl);
 }
@@ -1588,7 +1560,7 @@ legend {
   padding-block: var(--space-3xl);
 }
 
-.steps, .gallery, .sizes, .photos, .faq-section {
+.steps, .gallery, .sizes, .faq-section {
   scroll-margin-top: calc(-1 * var(--space-3xl));
 }
 
@@ -1738,7 +1710,7 @@ legend {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 260px auto;
   }
-  .photos-inner, .faq-inner, .tip {
+  .faq-inner {
     grid-template-columns: minmax(0, 1fr);
   }
   .faq-head, .faq-list, .faq-intro {
@@ -1760,6 +1732,28 @@ legend {
   }
 }
 @media (max-width: 700px) {
+  .step-track {
+    display: flex;
+    gap: var(--space-md);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--gutter);
+    scrollbar-width: none;
+  }
+  .step-track::-webkit-scrollbar {
+    display: none;
+  }
+  .step-card {
+    flex: 0 0 84%;
+    scroll-snap-align: start;
+    min-height: 0;
+    grid-template-rows: 200px auto;
+  }
+  .step-text {
+    padding: var(--space-lg);
+    gap: var(--space-md);
+    align-content: start;
+  }
   .hero-inner {
     padding-block: var(--space-lg) var(--space-md);
     gap: var(--space-lg);

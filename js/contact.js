@@ -1,7 +1,7 @@
 // Formulario de contacto de la portada (preguntas frecuentes). Lo recibe el servidor en /api/contact, con la misma
 // protección que el creador: un pase firmado que se pide al abrir la página y que sirve una vez.
 import { requestJson } from './api.js';
-import { showFieldError, clearFieldError } from './dom.js';
+import { showFieldError, clearFieldError, PHONE_QUERY } from './dom.js';
 
 const form = document.querySelector('#contact-form');
 const nameInput = document.querySelector('#contact-name');
@@ -11,6 +11,20 @@ const submit = document.querySelector('#contact-submit');
 const statusBox = document.querySelector('#contact-status');
 const FALLBACK = ' También puedes escribirnos a contacto.amiguito3D@gmail.com.';
 let pass = '';
+
+// En celular el formulario parte plegado tras un botón "Escríbenos", para que las preguntas no se alarguen tanto.
+const openButton = document.querySelector('#contact-open');
+if (openButton && window.matchMedia(PHONE_QUERY).matches) {
+  form.hidden = true;
+  openButton.hidden = false;
+  openButton.setAttribute('aria-expanded', 'false');
+  openButton.addEventListener('click', () => {
+    form.hidden = false;
+    openButton.hidden = true;
+    openButton.setAttribute('aria-expanded', 'true');
+    nameInput.focus();
+  });
+}
 
 function setStatus(text, isError) {
   statusBox.textContent = text || '';

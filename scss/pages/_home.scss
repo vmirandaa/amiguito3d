@@ -200,11 +200,6 @@
 .pair-name { font-family: var(--font-display); font-size: var(--text-title); line-height: 1; color: var(--color-band-ink); }
 
 // --- Qué fotos sirven: título a la izquierda, consejos en lista a la derecha ---
-.photos { padding-block: var(--space-3xl); }
-.photos-inner { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--gap-columns); align-items: start; }
-.tip-list { display: grid; gap: var(--space-xl); }
-.tip { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-lg); padding-top: var(--space-lg); border-top: var(--rule-hair) solid var(--color-rule); }
-.tip p { color: var(--color-ink-2); }
 
 // --- Tallas: la figura dibujada a escala sobre cada precio ---
 .sizes { padding-block: var(--space-3xl); }
@@ -228,7 +223,7 @@
 .faq-section { padding-block: var(--space-3xl); }
 // Al saltar desde el menú, el título de la sección queda justo bajo el menú: se descuenta su margen superior, que si no
 // quedaba entero a la vista. Las escenas fijas del computador (.js .steps, .js .gallery) tienen su propio ajuste.
-.steps, .gallery, .sizes, .photos, .faq-section { scroll-margin-top: calc(-1 * var(--space-3xl)); }
+.steps, .gallery, .sizes, .faq-section { scroll-margin-top: calc(-1 * var(--space-3xl)); }
 .faq-inner {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
@@ -314,7 +309,7 @@
   .hero-copy { padding-bottom: 0; }
   .section-head, .section-head--split { grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); }
   .step-card { grid-template-columns: minmax(0, 1fr); grid-template-rows: 260px auto; }
-  .photos-inner, .faq-inner, .tip { grid-template-columns: minmax(0, 1fr); }
+  .faq-inner { grid-template-columns: minmax(0, 1fr); }
   .faq-head, .faq-list, .faq-intro { grid-area: auto; }
   .size-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .size-row li { border-right: 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
@@ -322,6 +317,19 @@
   .size-row li:nth-child(even) { padding-left: var(--space-lg); border-left: var(--rule-hair) solid var(--color-rule); }
 }
 @include phone {
+  // Cómo funciona: en celular los tres pasos van de lado y se deslizan, asomando el siguiente (uno bajo otro
+  // ocupaban casi dos pantallas).
+  .step-track {
+    display: flex;
+    gap: var(--space-md);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--gutter);
+    scrollbar-width: none;
+    &::-webkit-scrollbar { display: none; }
+  }
+  .step-card { flex: 0 0 84%; scroll-snap-align: start; min-height: 0; grid-template-rows: 200px auto; }
+  .step-text { padding: var(--space-lg); gap: var(--space-md); align-content: start; }
   // Portada quieta en celular: título, botones y figura caben en la primera pantalla (con las barras de Safari a la vista),
   // y la frase de cierre de la portada queda justo debajo, como texto normal.
   .hero-inner { padding-block: var(--space-lg) var(--space-md); gap: var(--space-lg); }

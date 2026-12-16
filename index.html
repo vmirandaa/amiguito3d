@@ -37,7 +37,6 @@
         <a href="#como-funciona">Cómo funciona</a>
         <a href="#precios">Tallas</a>
         <a href="#galeria">Galería</a>
-        <a href="#la-foto">Consejos</a>
         <a href="#contacto">Preguntas</a>
         <a href="ingresar.html">Mi pedido</a>
         <button class="theme-toggle" id="theme-toggle" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/></svg><span id="theme-label">Modo oscuro</span></button>
@@ -191,20 +190,6 @@
       </div>
     </section>
 
-    <!-- Qué fotos sirven -->
-    <section class="photos" id="la-foto" aria-labelledby="fotos-title">
-      <div class="container photos-inner">
-        <div class="section-head reveal" data-scroll><h2 id="fotos-title">Las fotos que mejor funcionan</h2></div>
-        <div class="tip-list">
-          <p class="lead reveal" data-scroll>La figura sale de lo que se ve en las fotos. Lo que no aparece en ninguna, hay que inventarlo.</p>
-          <article class="tip reveal" data-scroll><h3>Dos o tres ángulos</h3><p>De frente, de costado y una donde se vea la cola. Así el modelo no tiene que adivinar su espalda.</p></article>
-          <article class="tip reveal" data-scroll><h3>Cuerpo completo y buena luz</h3><p>Que ocupe casi todo el cuadro, con luz de día y sin filtros. En mascotas de pelo oscuro esto marca la diferencia.</p></article>
-          <article class="tip reveal" data-scroll><h3>A su altura y con la boca cerrada</h3><p>Tomadas a la altura de sus ojos, sin correas ni manos que la tapen. La lengua afuera queda delgada y se quiebra al imprimir.</p></article>
-          <p class="fine-print">Los detalles muy finos, como pelos sueltos o bigotes, se simplifican para que la figura se pueda imprimir.</p>
-        </div>
-      </div>
-    </section>
-
     <section class="faq-section" id="contacto">
       <div class="container faq-inner">
         <div class="section-head faq-head"><h2>¿Preguntas?</h2></div>
@@ -221,6 +206,8 @@
         <!-- Después de las respuestas: en celular se leen primero y luego se escribe. En escritorio va en la columna izquierda. -->
         <div class="faq-intro">
           <p>¿Tienes un caso especial, como dos mascotas juntas o una foto antigua? Escríbenos.</p>
+          <!-- En celular el formulario va plegado: se abre con este botón (js/contact.js). -->
+          <button class="button button-light contact-open" id="contact-open" type="button" aria-expanded="true" aria-controls="contact-form" hidden>Escríbenos</button>
           <form class="contact-form" id="contact-form" novalidate>
             <div class="field-block">
               <label for="contact-name">Tu nombre</label>
