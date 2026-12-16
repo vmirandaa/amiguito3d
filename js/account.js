@@ -112,7 +112,7 @@ function renderTracking(order) {
       ...(order.giftMessage ? [detail('Dedicatoria', order.giftMessage)] : [])
     );
   document.querySelector('#tracking-contact').href =
-    'mailto:hola@amiguito3d.cl?subject=' + encodeURIComponent('Mi pedido ' + order.code);
+    'mailto:contacto.amiguito3d@gmail.com?subject=' + encodeURIComponent('Mi pedido ' + order.code);
   const whatsapp = document.querySelector('#tracking-whatsapp');
   loadSite().then(({ phone }) => {
     whatsapp.hidden = !phone;

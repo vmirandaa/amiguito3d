@@ -16,7 +16,7 @@ const BANK = {
   number: '00-000-00000-00',
   holder: 'AMIGUITO 3D (demo)',
   rut: '11.111.111-1',
-  email: 'hola@amiguito3d.cl'
+  email: 'contacto.amiguito3D@gmail.com'
 };
 // Plazos de ejemplo para que el panel muestre reservas atrasadas.
 const LIMITS = { newHours: 24, paidHours: 168 };

@@ -151,7 +151,7 @@ El envío usa el paquete `nodemailer`: ejecuta `npm install` una vez antes de `n
 
 ## Formulario de contacto
 
-En las preguntas frecuentes de la portada hay un formulario (nombre, correo y mensaje de hasta 1000 letras) que reemplaza al botón de correo. Los enlaces a hola@amiguito3d.cl del pie siguen. Cada mensaje se guarda en `pedidos/contacto.jsonl`, aparece al final del panel (solo para leer; se responde por correo) y, con el correo configurado, llega a `NOTIFY_TO` con "responder a" el cliente. Tiene la misma protección que el creador (pase de la página, campo trampa) y acepta hasta 5 mensajes por hora desde una misma conexión. En GitHub Pages, sin servidor, el formulario avisa que aún no está activo y muestra el correo.
+En las preguntas frecuentes de la portada hay un formulario (nombre, correo y mensaje de hasta 1000 letras) que reemplaza al botón de correo. Los enlaces a contacto.amiguito3D@gmail.com del pie siguen. Cada mensaje se guarda en `pedidos/contacto.jsonl`, aparece al final del panel (solo para leer; se responde por correo) y, con el correo configurado, llega a `NOTIFY_TO` con "responder a" el cliente. Tiene la misma protección que el creador (pase de la página, campo trampa) y acepta hasta 5 mensajes por hora desde una misma conexión. En GitHub Pages, sin servidor, el formulario avisa que aún no está activo y muestra el correo.
 
 **WhatsApp.** Con `CONTACT_PHONE` en `.env` (con código de país, por ejemplo +56 9 1234 5678), el número aparece en el pie de todas las páginas y en Mi pedido, con un botón que abre WhatsApp. Vacío o inválido, no se muestra.
 

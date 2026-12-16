@@ -1,0 +1,95 @@
+// Paleta "naranja", sacada del logo de AMIGUITO 3D (letras blancas con borde naranja y rojo anaranjado).
+// El sitio abre en modo oscuro (carbón cálido, casi negro); el modo claro es crema con naranja más profundo.
+// Mismos nombres que _paleta-noche.scss:
+//   --color-dusk-*   la luz que ilumina la figura (portada, cierre, tallas); nunca para superficies ni texto
+//   --color-band-*   la banda de la galería: de día va al revés (oscura); de noche es la misma noche, con luz
+// El acento es el naranja del relleno del logo, con texto oscuro encima (el blanco no llega a 4.5:1).
+// --color-accent-text es el naranja para letras sobre el fondo: de día, más oscuro para que se lea.
+
+// Modo claro: crema cálida con naranja quemado
+:root {
+  --color-paper: oklch(97.5% 0.008 70);
+  --color-paper-2: oklch(95% 0.014 65);
+  --color-paper-3: oklch(92.5% 0.02 62);
+  --color-surface: oklch(99.3% 0.004 70);
+  --color-ink: oklch(24% 0.025 40);
+  --color-ink-2: oklch(36% 0.025 40);
+  --color-muted: oklch(48% 0.022 45);
+  --color-rule: oklch(88.5% 0.014 60);
+  --color-edge: oklch(62% 0.02 50);
+  --color-accent: oklch(69% 0.2 43);
+  --color-accent-strong: oklch(64% 0.21 40);
+  --color-accent-ink: oklch(18% 0.02 40);
+  --color-accent-text: oklch(52% 0.17 42);
+  --color-accent-soft: oklch(90% 0.05 60);
+  --color-focus: oklch(58% 0.2 40);
+  --color-field: oklch(55.248% 0.1786 36.323);
+  --color-field-ink: oklch(96.5% 0.01 70);
+  --color-field-muted: oklch(80% 0.01 60);
+  --color-highlight: oklch(80% 0.14 62);
+  --color-stage: oklch(74% 0.045 60);
+  // Detrás de la figura blanca de la portada: un foco naranja medio, lo bastante oscuro para que el blanco resalte.
+  --color-hero-halo: oklch(68% 0.13 48);
+  --color-hero-halo-edge: oklch(83% 0.08 58);
+  --color-error: oklch(46% 0.17 20);
+  --color-error-soft: oklch(93% 0.03 15);
+  --color-success: oklch(45% 0.1 150);
+  --color-scrim: oklch(18% 0.02 40 / 0.55);
+  --color-figure-shadow: oklch(18% 0.02 40 / 0.18);
+  --color-dusk-blue: oklch(74% 0.09 50);
+  --color-dusk-glow: oklch(88% 0.08 72);
+  --color-dusk-ember: oklch(80% 0.11 55);
+  // De día, la galería y el pie van en gris carbón neutro (sin tinte café): el naranja resalta encima.
+  --color-band-paper: var(--color-field);
+  --color-band-ink: var(--color-field-ink);
+  --color-band-muted: var(--color-field-muted);
+  --color-band-rule: oklch(36% 0.006 60);
+  --color-st-nueva: oklch(62% 0.15 45);
+  --color-st-contactada: oklch(56% 0.1 250);
+  --color-st-pagada: oklch(52% 0.11 150);
+  --color-st-enviada: oklch(55% 0.02 60);
+  --color-st-cancelada: oklch(74% 0.01 60);
+}
+
+// Modo oscuro (el de entrada): carbón cálido, tinta crema, luz y botón naranjas como el logo.
+:root[data-mode="dark"] {
+  color-scheme: dark;
+  --color-paper: oklch(14.5% 0.012 40);
+  --color-paper-2: oklch(18% 0.016 40);
+  --color-paper-3: oklch(22.5% 0.02 40);
+  --color-surface: oklch(20% 0.017 40);
+  --color-ink: oklch(96.5% 0.01 70);
+  --color-ink-2: oklch(85% 0.016 65);
+  --color-muted: oklch(72% 0.02 60);
+  --color-rule: oklch(29.5% 0.02 40);
+  --color-edge: oklch(50% 0.025 45);
+  --color-accent: oklch(69% 0.2 43);
+  --color-accent-strong: oklch(75% 0.17 50);
+  --color-accent-text: oklch(72% 0.18 45);
+  --color-accent-ink: oklch(17% 0.02 40);
+  --color-accent-soft: oklch(31% 0.07 42);
+  --color-focus: oklch(78% 0.17 55);
+  --color-field: oklch(19.5% 0.018 40);
+  --color-field-ink: oklch(96% 0.01 70);
+  --color-field-muted: oklch(78% 0.03 60);
+  --color-highlight: oklch(84% 0.13 65);
+  --color-stage: oklch(20.5% 0.018 40);
+  --color-error: oklch(74% 0.14 18);
+  --color-error-soft: oklch(30% 0.05 18);
+  --color-success: oklch(78% 0.1 150);
+  --color-scrim: oklch(9% 0.01 40 / 0.6);
+  --color-figure-shadow: oklch(7% 0.01 40 / 0.4);
+  --color-dusk-blue: oklch(40% 0.13 32);
+  --color-dusk-glow: oklch(82% 0.13 62);
+  --color-dusk-ember: oklch(66% 0.19 45);
+  --color-band-paper: oklch(14.5% 0.012 40);
+  --color-band-ink: oklch(96.5% 0.01 70);
+  --color-band-muted: oklch(72% 0.02 60);
+  --color-band-rule: oklch(29.5% 0.02 40);
+  --color-st-nueva: oklch(76% 0.14 55);
+  --color-st-contactada: oklch(76% 0.08 250);
+  --color-st-pagada: oklch(78% 0.1 150);
+  --color-st-enviada: oklch(74% 0.02 60);
+  --color-st-cancelada: oklch(50% 0.02 60);
+  --shadow-card: none;
+}

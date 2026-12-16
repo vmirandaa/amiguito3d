@@ -4,9 +4,10 @@
 
 @use 'fonts';
 @use 'tokens';
-// Paleta de colores: 'paleta-noche' (dirección Cinematográfica, abre en oscuro). Las anteriores siguen disponibles:
-// 'paleta-azul' (azul de prueba) y 'paleta-verde' (la original); al volver a ellas, revisa también js/theme-boot.js.
-@use 'paleta-noche';
+// Paleta de colores: 'paleta-naranja' (la del logo, abre en oscuro). Las anteriores siguen disponibles:
+// 'paleta-noche' (azul marino), 'paleta-azul' y 'paleta-verde'; al cambiarla, revisa también el color de
+// <meta name="theme-color"> en las páginas, js/theme-boot.js y js/main.js.
+@use 'paleta-naranja';
 @use 'base';
 @use 'components';
 @use 'forms';

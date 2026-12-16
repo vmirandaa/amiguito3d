@@ -50,14 +50,16 @@ const FOOTER = [
   ['ingresar.html', 'Mi pedido'],
   ['terminos.html', 'Términos'],
   ['privacidad.html', 'Privacidad'],
-  ['mailto:hola@amiguito3d.cl', 'hola@amiguito3d.cl'],
+  ['mailto:contacto.amiguito3d@gmail.com', 'contacto.amiguito3D@gmail.com'],
+  ['https://www.instagram.com/amiguito3d/', 'Instagram @amiguito3d'],
   ['#top', 'Volver arriba']
 ];
 const FOOTER_404 = [
   ['index.html', 'Ir al inicio'],
   ['terminos.html', 'Términos'],
   ['privacidad.html', 'Privacidad'],
-  ['mailto:hola@amiguito3d.cl', 'hola@amiguito3d.cl']
+  ['mailto:contacto.amiguito3d@gmail.com', 'contacto.amiguito3D@gmail.com'],
+  ['https://www.instagram.com/amiguito3d/', 'Instagram @amiguito3d']
 ];
 test('el pie es el mismo en todas las páginas', () => {
   for (const page of PAGES) {

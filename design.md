@@ -8,7 +8,7 @@ El sistema visual del sitio, en la dirección Cinematográfica que aprobó el cl
 - **Marca:** "AMIGUITO 3D", frase "Amigos que quedarán para siempre…". Logo temporal: la A en un círculo (`favicon.svg`, `.brand-symbol`) hasta que llegue el definitivo.
 
 ## Archivos
-- `scss/_paleta-noche.scss`: los colores de los dos modos (la paleta en uso). `_paleta-azul.scss` y `_paleta-verde.scss` quedan como alternativas.
+- `scss/_paleta-naranja.scss`: los colores de los dos modos (la paleta en uso, sacada del logo naranja). `_paleta-noche.scss` (azul marino), `_paleta-azul.scss` y `_paleta-verde.scss` quedan como alternativas.
 - `scss/_tokens.scss`: espacios, tipos, radios, movimiento y capas. `scss/_fonts.scss`: Nunito (títulos) y Geist (texto), guardadas en `assets/fonts/`. El logo es una imagen temporal (`assets/images/logo-temporal.webp`).
 - `scss/_base.scss`, `_components.scss` (barra, logo, botones, pie), `_forms.scss`, `_mixins.scss` (`phone` hasta 700 px, `tablet` hasta 60rem) y una parte por página en `scss/pages/`.
 - `scss/main.scss` une todo; `npm run build:css` genera `css/main.css`.

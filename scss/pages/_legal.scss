@@ -39,7 +39,7 @@
     span { color: var(--color-muted); font-variant-numeric: tabular-nums; }
     &:hover { color: var(--color-ink); }
     // La sección que se está leyendo: texto en tinta, número en acento y un hilo de acento al lado.
-    &[aria-current="true"] { color: var(--color-ink); box-shadow: inset 2px 0 0 var(--color-accent); span { color: var(--color-accent); } }
+    &[aria-current="true"] { color: var(--color-ink); box-shadow: inset 2px 0 0 var(--color-accent); span { color: var(--color-accent-text, var(--color-accent)); } }
   }
 }
 

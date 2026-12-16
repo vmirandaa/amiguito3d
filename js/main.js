@@ -29,7 +29,7 @@ function setTheme(isDark, savePreference = false) {
   document.documentElement.dataset.mode = isDark ? 'dark' : 'light';
   // La barra del navegador en el celular toma el color de fondo del modo elegido.
   const themeColor = document.querySelector('meta[name="theme-color"]');
-  if (themeColor) themeColor.content = isDark ? '#050912' : '#f4f6fa';
+  if (themeColor) themeColor.content = isDark ? '#0f0907' : '#faf6f1';
   // Sin aria-pressed: la etiqueta dice a qué modo cambia, y "Modo claro, presionado" se leía al revés.
   themeLabel.textContent = isDark ? 'Modo claro' : 'Modo oscuro';
   if (savePreference) {
@@ -109,7 +109,7 @@ if (sizeRow) {
           'li',
           { className: 'size-fallback' },
           'No pudimos cargar los precios. ',
-          el('a', { href: 'mailto:hola@amiguito3d.cl' }, 'Escríbenos'),
+          el('a', { href: 'mailto:contacto.amiguito3d@gmail.com' }, 'Escríbenos'),
           ' y te los enviamos.'
         )
       );

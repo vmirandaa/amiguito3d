@@ -100,7 +100,7 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   .done > & { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); }
-  .current > & { border: 2px solid var(--color-accent); color: var(--color-accent); box-shadow: 0 0 0 6px color-mix(in oklab, var(--color-dusk-glow) 22%, transparent); }
+  .current > & { border: 2px solid var(--color-accent); color: var(--color-accent-text, var(--color-accent)); box-shadow: 0 0 0 6px color-mix(in oklab, var(--color-dusk-glow) 22%, transparent); }
 }
 .tracking-steps li { padding-top: calc(var(--space-lg) + 6px); }
 .tracking-updated { font-size: var(--text-sm); color: var(--color-muted); &:empty { display: none; } }

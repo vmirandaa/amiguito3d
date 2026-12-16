@@ -58,8 +58,8 @@
     inset: -8% -35% -4%;
     z-index: -1;
     background:
-      radial-gradient(closest-side, var(--color-stage), transparent),
-      radial-gradient(closest-side, color-mix(in oklab, var(--color-dusk-blue) 70%, transparent), transparent);
+      radial-gradient(closest-side, var(--color-hero-halo, var(--color-stage)), transparent),
+      radial-gradient(closest-side, color-mix(in oklab, var(--color-hero-halo-edge, var(--color-dusk-blue)) 70%, transparent), transparent);
     background-size: 62% 86%, 100% 100%;
     background-position: 50% 60%, 50% 60%;
     background-repeat: no-repeat;
@@ -159,7 +159,7 @@
 .size-cm { font-family: var(--font-display); font-size: var(--text-section); line-height: 1; }
 .size-price { font-size: var(--text-lg); font-variant-numeric: tabular-nums; }
 .size-note { font-size: var(--text-sm); color: var(--color-muted); }
-.size-badge { font-size: var(--text-sm); color: var(--color-accent); }
+.size-badge { font-size: var(--text-sm); color: var(--color-accent-text, var(--color-accent)); }
 .price-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-lg); padding-top: var(--space-xl); }
 .formats { color: var(--color-ink-2); max-width: 52ch; padding-bottom: var(--space-xs); }
 

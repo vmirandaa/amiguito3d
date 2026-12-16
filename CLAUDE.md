@@ -28,4 +28,4 @@ AMIGUITO 3D: sitio para encargar figuras 3D de mascotas a partir de fotos. Node 
 
 ## Estilos
 
-`scss/` por partes (tokens, base, componentes, formularios, una por página en `scss/pages/`), unidas en `main.scss`. La paleta activa es `_paleta-noche.scss`. Ningún color escrito a mano: solo variables CSS de la paleta (cambian con el modo oscuro/claro). Movimiento con scroll solo dentro de `prefers-reduced-motion: no-preference` y con la clase `.js`; el motor está en `js/main.js` (`[data-scroll]`, `[data-pin]`).
+`scss/` por partes (tokens, base, componentes, formularios, una por página en `scss/pages/`), unidas en `main.scss`. La paleta activa es `_paleta-naranja.scss`. Ningún color escrito a mano: solo variables CSS de la paleta (cambian con el modo oscuro/claro). Movimiento con scroll solo dentro de `prefers-reduced-motion: no-preference` y con la clase `.js`; el motor está en `js/main.js` (`[data-scroll]`, `[data-pin]`).

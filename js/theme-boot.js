@@ -13,7 +13,7 @@
   // <meta name="theme-color"> ya trae el color oscuro en cada página.
   if (saved === 'light') {
     var meta = document.querySelector('meta[name=theme-color]');
-    if (meta) meta.content = '#f4f6fa';
+    if (meta) meta.content = '#faf6f1';
   } else {
     document.documentElement.dataset.mode = 'dark';
   }
