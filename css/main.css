@@ -3135,20 +3135,34 @@ legend {
   .studio-hero .photo-checklist ul {
     grid-template-columns: minmax(0, 1fr);
   }
+  .studio-hero .photo-checklist {
+    padding-top: 0;
+    border-top: 0;
+  }
   .photo-checklist-title {
     pointer-events: auto;
     cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    min-height: 52px;
+    padding: var(--space-sm) var(--space-md);
+    border: 2px solid var(--color-accent);
+    border-radius: var(--radius-field);
+    background: color-mix(in oklab, var(--color-accent) 12%, transparent);
   }
   .photo-checklist-title::after {
     content: "▾";
-    margin-left: var(--space-xs);
     font-size: 1.9em;
     line-height: 0.6;
-    vertical-align: -0.12em;
     color: var(--color-accent);
   }
   [open] > .photo-checklist-title::after {
     content: "▴";
+  }
+  .photo-checklist[open] .photo-checklist-title {
+    margin-bottom: var(--space-md);
   }
   .studio-fields {
     grid-template-columns: minmax(0, 1fr);

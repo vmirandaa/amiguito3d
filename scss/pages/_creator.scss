@@ -668,13 +668,24 @@
 @include phone {
   .studio-hero { padding-block: var(--space-lg) var(--space-md); }
   .studio-hero .photo-checklist ul { grid-template-columns: minmax(0, 1fr); }
-  // En celular se pliega: la flecha, grande y en acento, dice que se abre.
+  // En celular se pliega, como un botón a todo el ancho con borde en acento: así no se pasa por alto.
+  .studio-hero .photo-checklist { padding-top: 0; border-top: 0; }
   .photo-checklist-title {
     pointer-events: auto;
     cursor: pointer;
-    &::after { content: "▾"; margin-left: var(--space-xs); font-size: 1.9em; line-height: 0.6; vertical-align: -0.12em; color: var(--color-accent); }
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    min-height: 52px;
+    padding: var(--space-sm) var(--space-md);
+    border: 2px solid var(--color-accent);
+    border-radius: var(--radius-field);
+    background: color-mix(in oklab, var(--color-accent) 12%, transparent);
+    &::after { content: "▾"; font-size: 1.9em; line-height: 0.6; color: var(--color-accent); }
     [open] > &::after { content: "▴"; }
   }
+  .photo-checklist[open] .photo-checklist-title { margin-bottom: var(--space-md); }
   .studio-fields { grid-template-columns: minmax(0, 1fr); padding-top: 0; border-top: 0; }
   .angle-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .upload-mode { display: grid; }
