@@ -42,11 +42,11 @@
   --color-dusk-blue: oklch(74% 0.09 50);
   --color-dusk-glow: oklch(88% 0.08 72);
   --color-dusk-ember: oklch(80% 0.11 55);
-  // De día, la galería y el pie van en gris carbón neutro (sin tinte café): el naranja resalta encima.
-  --color-band-paper: var(--color-field);
-  --color-band-ink: var(--color-field-ink);
-  --color-band-muted: var(--color-field-muted);
-  --color-band-rule: oklch(36% 0.006 60);
+  // De día la galería va sobre el mismo fondo que el resto de la página; el naranja queda solo en el pie.
+  --color-band-paper: var(--color-paper);
+  --color-band-ink: var(--color-ink);
+  --color-band-muted: var(--color-muted);
+  --color-band-rule: var(--color-rule);
   --color-st-nueva: oklch(62% 0.15 45);
   --color-st-fabricacion: oklch(56% 0.1 250);
   --color-st-pagada: oklch(52% 0.11 150);

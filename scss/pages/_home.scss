@@ -69,7 +69,19 @@
 .hero-after { padding: 0 var(--gutter) var(--space-2xl); font-family: var(--font-display); font-size: var(--text-title); text-align: center; }
 
 // --- Cómo funciona: tres escenas grandes ---
-.steps { border-top: var(--rule-hair) solid var(--color-rule); }
+// De noche la luz de la portada no se corta en el borde: la misma luz se alarga 40svh hacia abajo, por detrás de la
+// sección siguiente, y se desvanece ahí. Los centros de las luces siguen en el borde de la portada.
+:root[data-mode="dark"] {
+  .hero-sticky { overflow-x: clip; overflow-y: visible; }
+  .hero-light {
+    bottom: -40svh;
+    background:
+      radial-gradient(60% 42% at 64% calc(100% - 40svh), var(--color-dusk-ember), transparent 70%),
+      radial-gradient(75% 55% at 64% calc(96% - 40svh), var(--color-dusk-glow), transparent 72%),
+      radial-gradient(110% 80% at 64% calc(120% - 40svh), var(--color-dusk-blue), transparent 75%);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 85svh), transparent);
+  }
+}
 .steps-sticky { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2xl); padding-block: var(--space-3xl) var(--space-2xl); }
 .step-track { display: grid; gap: var(--space-lg); list-style: none; padding-inline: var(--gutter); max-width: var(--container); margin-inline: auto; width: 100%; }
 .step-card {
@@ -97,7 +109,6 @@
 .gallery-sticky { position: relative; isolation: isolate; }
 // De noche la galería es un escenario: misma noche que el sitio y una luz celeste que sube desde abajo, como en la portada.
 :root[data-mode="dark"] {
-  .gallery { border-top: var(--rule-hair) solid var(--color-rule); }
   // La luz va en una capa de todo el ancho de la pantalla (la escena mide lo que el contenedor) y se desvanece abajo,
   // así no se ven sus bordes ni un corte al terminar la sección.
   .gallery-sticky::before {
@@ -113,18 +124,68 @@
       radial-gradient(90% 65% at 50% 105%, var(--color-dusk-blue), transparent 78%);
     mask-image: linear-gradient(to bottom, #000 55%, transparent);
   }
-  .pair-images img { box-shadow: 0 30px 60px -24px oklch(5% 0.02 262 / 0.9); }
+  .compare-frame { box-shadow: 0 30px 60px -24px oklch(5% 0.02 262 / 0.9); }
 }
-.pairs { display: grid; gap: clamp(96px, 14vw, 200px); padding-top: var(--space-3xl); list-style: none; }
-// Alternan: las de número par a la izquierda, las otras a la derecha.
-.pair { --pair-w: min(100%, clamp(320px, 52vw, 680px)); width: var(--pair-w); justify-self: start; display: grid; gap: var(--space-md); }
-.pair:nth-child(even) { justify-self: end; }
-.pair--single { --pair-w: min(100%, clamp(240px, 30vw, 400px)); }
-.pair-images { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); }
-.pair--single .pair-images { grid-template-columns: minmax(0, 1fr); }
-.pair-images figure { display: grid; gap: var(--space-xs); }
-.pair-images img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-card); box-shadow: 0 24px 48px -20px color-mix(in oklab, var(--color-band-ink) 45%, transparent); }
-.pair-images figcaption { font-size: var(--text-xs); color: var(--color-band-muted); }
+// Ruleta de ejemplos: arriba se elige foto o figura; los ejemplos pasan de lado y se detienen uno a la vez.
+.compare { display: grid; gap: var(--space-lg); padding-top: var(--space-2xl); }
+.compare-toggle {
+  justify-self: center;
+  display: inline-flex;
+  padding: 4px;
+  border: var(--rule-hair) solid var(--color-band-rule);
+  border-radius: var(--radius-pill);
+  button {
+    min-height: 44px;
+    padding: 0 var(--space-lg);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--color-band-ink);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+  }
+  // La elegida va en el color del texto de la banda: de día la banda es naranja y un botón naranja no se distinguía.
+  button[aria-pressed="true"] { background: var(--color-band-ink); color: var(--color-band-paper); }
+}
+.compare-slides {
+  position: relative;
+  display: flex;
+  gap: var(--space-lg);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  list-style: none;
+  &::-webkit-scrollbar { display: none; }
+}
+.compare-slide { flex: 0 0 min(100%, 520px); scroll-snap-align: start; display: grid; gap: var(--space-md); }
+// El último se alinea al final: en pantallas anchas no alcanza a llegar al borde izquierdo y el imán lo devolvía.
+.compare-slide:last-child { scroll-snap-align: end; }
+.compare-frame {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  box-shadow: 0 24px 48px -20px color-mix(in oklab, var(--color-band-ink) 45%, transparent);
+  img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity var(--dur-long) var(--ease-out), scale var(--dur-long) var(--ease-out), filter var(--dur-long) var(--ease-out); }
+}
+// La que no se muestra queda transparente, un poco más grande y difuminada: al cambiar, una se funde en la otra.
+.compare[data-view="foto"] .compare-figure, .compare[data-view="figura"] .compare-photo { opacity: 0; scale: 1.04; filter: blur(6px); }
+@media (prefers-reduced-motion: reduce) { .compare-frame img { transition: none; } }
+.compare-nav { display: flex; justify-content: center; align-items: center; gap: var(--space-md); font-size: var(--text-sm); color: var(--color-band-muted); }
+.compare-nav button {
+  width: 44px;
+  height: 44px;
+  border: var(--rule-hair) solid var(--color-band-rule);
+  border-radius: 50%;
+  background: none;
+  color: var(--color-band-ink);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  &:disabled { opacity: 0.35; cursor: default; }
+}
 .pair-cap {
   display: flex;
   justify-content: space-between;
@@ -139,7 +200,7 @@
 .pair-name { font-family: var(--font-display); font-size: var(--text-title); line-height: 1; color: var(--color-band-ink); }
 
 // --- Qué fotos sirven: título a la izquierda, consejos en lista a la derecha ---
-.photos { padding-block: var(--space-3xl); border-top: var(--rule-hair) solid var(--color-rule); }
+.photos { padding-block: var(--space-3xl); }
 .photos-inner { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--gap-columns); align-items: start; }
 .tip-list { display: grid; gap: var(--space-xl); }
 .tip { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-lg); padding-top: var(--space-lg); border-top: var(--rule-hair) solid var(--color-rule); }
@@ -164,7 +225,7 @@
 .formats { color: var(--color-ink-2); max-width: 52ch; padding-bottom: var(--space-xs); }
 
 // --- Preguntas y contacto ---
-.faq-section { padding-block: var(--space-3xl); border-top: var(--rule-hair) solid var(--color-rule); }
+.faq-section { padding-block: var(--space-3xl); }
 // Al saltar desde el menú, el título de la sección queda justo bajo el menú: se descuenta su margen superior, que si no
 // quedaba entero a la vista. Las escenas fijas del computador (.js .steps, .js .gallery) tienen su propio ajuste.
 .steps, .gallery, .sizes, .photos, .faq-section { scroll-margin-top: calc(-1 * var(--space-3xl)); }
@@ -234,7 +295,7 @@
 
 
 // --- Cierre: la misma luz, más baja ---
-.closing { position: relative; isolation: isolate; overflow: hidden; padding-block: var(--space-3xl); border-top: var(--rule-hair) solid var(--color-rule); }
+.closing { position: relative; isolation: isolate; overflow: hidden; padding-block: var(--space-3xl); }
 .closing-light {
   position: absolute;
   inset: 0;
@@ -259,8 +320,6 @@
   .size-row li { border-right: 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
   .size-row li + li { padding-left: 0; }
   .size-row li:nth-child(even) { padding-left: var(--space-lg); border-left: var(--rule-hair) solid var(--color-rule); }
-  .pair { --pair-w: 100%; }
-  .pair--single { --pair-w: min(100%, 360px); }
 }
 @include phone {
   // Portada quieta en celular: título, botones y figura caben en la primera pantalla (con las barras de Safari a la vista),
@@ -312,34 +371,6 @@
     opacity: calc((var(--pin, 0) - 0.5) * 3);
     translate: 0 calc((1 - var(--pin, 0)) * 60px);
     pointer-events: none;
-  }
-
-  @media (min-width: 60.0625rem) {
-    // Galería, en pantallas anchas como Cómo funciona (en celular y tablet es una lista quieta): la sección queda
-    // fija y las piezas se funden una tras otra, como la portada. Cada una ocupa su tramo del avance
-    // (--pin × --n − --i va de 0 a 1 en su turno): entra subiendo, se queda y sale hacia arriba.
-    // La primera ya está al llegar y la última se queda al final.
-    .js .gallery { height: calc(var(--n, 4) * 45svh + 100svh); padding-block: 0; }
-    // Escena fija: ya deja espacio al menú por dentro, así que el salto desde el menú la deja arriba del todo (anula scroll-padding-top).
-    .js .gallery { scroll-margin-top: calc(-1 * (var(--nav-height) + var(--space-lg))); }
-    .js .gallery-sticky {
-      position: sticky;
-      top: 0;
-      height: 100svh;
-      display: grid;
-      grid-template-rows: auto minmax(0, 1fr);
-      gap: var(--space-lg);
-      padding-block: calc(var(--nav-height) + var(--space-xl)) var(--space-xl);
-    }
-    .js .pairs { padding-top: 0; align-items: center; }
-    .js .pair {
-      --t: calc(var(--pin, 0) * var(--n, 4) - var(--i, 0));
-      grid-area: 1 / 1;
-      opacity: clamp(0, min((var(--t) + 0.15) / 0.3 + var(--keep-in, 0), (1.15 - var(--t)) / 0.3 + var(--keep-out, 0)), 1);
-      translate: 0 calc((0.5 - clamp(-0.2, var(--t), 1.2)) * 90px);
-    }
-    .js .pair:first-child { --keep-in: 9; }
-    .js .pair:last-child { --keep-out: 9; }
   }
 
   // Cierre: la luz sube mientras se llega.

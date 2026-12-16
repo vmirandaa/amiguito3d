@@ -26,8 +26,8 @@ const piece = (html, pattern) => html.match(pattern)?.[0];
 // salvo en el creador, donde vuelve al inicio.
 const MENU = [
   ['#como-funciona', 'Cómo funciona'],
-  ['#galeria', 'Galería'],
   ['#precios', 'Tallas'],
+  ['#galeria', 'Galería'],
   ['#la-foto', 'Consejos'],
   ['#contacto', 'Preguntas'],
   ['ingresar.html', 'Mi pedido']

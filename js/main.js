@@ -301,3 +301,59 @@ if (stickyCta) {
   stickyQuery.addEventListener('change', queueSticky);
   updateSticky();
 }
+
+// Encabezado: el logo es más grande al principio de la página y se achica al bajar. Dos límites (40 y 4 px)
+// para que no cambie de ida y vuelta justo en el borde.
+const header = document.querySelector('.header');
+if (header) {
+  const updateHeader = () => {
+    if (window.scrollY > 40) header.classList.add('scrolled');
+    else if (window.scrollY < 4) header.classList.remove('scrolled');
+  };
+  window.addEventListener('scroll', updateHeader, { passive: true });
+  updateHeader();
+  const moved = () => header.classList.add('moved');
+  for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown'])
+    window.addEventListener(type, moved, { once: true, passive: true });
+}
+
+// Al recargar (F5) la página parte desde arriba y baja con una animación hasta donde estaba la persona. Al volver
+// con "atrás" o "adelante" vuelve a esa posición sin animación. La posición se guarda al salir de la página.
+const SCROLL_KEY = 'amiguito-scroll:' + location.pathname;
+const navigation = performance.getEntriesByType('navigation')[0]?.type;
+let savedScroll = 0;
+try {
+  savedScroll = Number(sessionStorage.getItem(SCROLL_KEY)) || 0;
+} catch {
+  /* almacenamiento bloqueado: el navegador hace lo de siempre */
+}
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+window.addEventListener('pagehide', () => {
+  try {
+    sessionStorage.setItem(SCROLL_KEY, String(Math.round(window.scrollY)));
+  } catch {
+    /* almacenamiento bloqueado */
+  }
+});
+if (savedScroll > 0 && (navigation === 'reload' || navigation === 'back_forward')) {
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  const animate = navigation === 'reload' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Animación propia de 1 s (la del navegador se sentía muy rápida). Si la persona toca o mueve la página, se detiene.
+  const glide = () => {
+    const start = performance.now();
+    let frame = 0;
+    const stop = () => cancelAnimationFrame(frame);
+    for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown'])
+      window.addEventListener(type, stop, { once: true, passive: true });
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / 1000);
+      window.scrollTo({ top: savedScroll * (1 - (1 - t) ** 3), behavior: 'instant' });
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+  };
+  // Después de "load": las imágenes y escenas ya tienen su alto y la posición guardada vuelve a estar en su lugar.
+  const restore = () => (animate ? glide() : window.scrollTo({ top: savedScroll, behavior: 'instant' }));
+  if (document.readyState === 'complete') restore();
+  else window.addEventListener('load', restore, { once: true });
+}

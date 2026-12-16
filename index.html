@@ -20,6 +20,9 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="AMIGUITO 3D: una figura 3D blanca de un corgi bajo una luz azul">
   <meta name="twitter:card" content="summary_large_image">
+  <!-- Las letras se piden de entrada, junto con el CSS: si no, se veía un momento otra letra al cargar. -->
+  <link rel="preload" href="assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/main.css">
 </head>
 <body id="top">
@@ -32,8 +35,8 @@
       <button class="menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menú</button>
       <nav class="nav" aria-label="Principal">
         <a href="#como-funciona">Cómo funciona</a>
-        <a href="#galeria">Galería</a>
         <a href="#precios">Tallas</a>
+        <a href="#galeria">Galería</a>
         <a href="#la-foto">Consejos</a>
         <a href="#contacto">Preguntas</a>
         <a href="ingresar.html">Mi pedido</a>
@@ -88,32 +91,6 @@
       </div>
     </section>
 
-    <!-- Galería en la banda clara: piezas del taller. Al bajar, la sección
-         queda fija y las piezas se van fundiendo una tras otra, alternando izquierda y derecha (--pin, --i, --n).
-         FOTOS PROVISORIAS: cuando haya fotos de estudio de figuras impresas, reemplázalas aquí (con su foto de origen si se tiene). -->
-    <section class="gallery" id="galeria" aria-labelledby="galeria-title" data-pin style="--n: 2">
-      <div class="container gallery-sticky">
-        <div class="section-head section-head--split">
-          
-          <h2 id="galeria-title">Galería</h2>
-          <p>Piezas hechas en el taller.</p>
-        </div>
-        <ul class="pairs">
-          <li class="pair" style="--i: 0">
-            <div class="pair-images">
-              <figure><img src="assets/images/figura-bulldog-madera.webp" width="1024" height="1024" alt="Figura de un bulldog pintada color madera" loading="lazy"><figcaption>Color madera</figcaption></figure>
-              <figure><img src="assets/images/figura-gato-negro.webp" width="963" height="1200" alt="Figura de un gato pintada en negro" loading="lazy"><figcaption>En negro</figcaption></figure>
-            </div>
-            <p class="pair-cap"><span class="pair-name">Pintadas</span><span>Figuras con el acabado del taller</span></p>
-          </li>
-          <li class="pair pair--single" style="--i: 1">
-            <figure class="pair-images"><img src="assets/images/anfora-gato-falco.webp" width="1200" height="896" alt="Ánfora con la figura de un gato y su nombre" loading="lazy"></figure>
-            <p class="pair-cap"><span class="pair-name">Ánfora</span><span>Para los que ya partieron: guarda sus cenizas y lleva su nombre</span></p>
-          </li>
-        </ul>
-      </div>
-    </section>
-
     <!-- Tallas: la misma figura a escala sobre cada precio (js/main.js la arma desde data/catalog.json) -->
     <section class="sizes" id="precios" aria-labelledby="tallas-title">
       <div class="container">
@@ -129,6 +106,87 @@
             <p class="fine-print" id="shipping-note"></p>
           </div>
           <div class="price-cta"><a class="button button-dark" href="crear.html">Ver mi figura antes de pagar</a></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Galería: ejemplos de foto original y su figura. Arriba se elige "Foto original" o "Figura 3D" y las imágenes
+         se funden de una a otra; los ejemplos pasan de lado (deslizando o con las flechas). js/gallery.js.
+         EJEMPLOS PROVISORIOS: hechos con Tripo desde fotos de Wikimedia Commons; reemplázalos por figuras reales del taller. -->
+    <section class="gallery" id="galeria" aria-labelledby="galeria-title">
+      <div class="container gallery-sticky">
+        <div class="section-head section-head--split">
+          <h2 id="galeria-title">Galería</h2>
+          <p>De la foto a la figura.</p>
+        </div>
+        <div class="compare" data-view="foto">
+          <div class="compare-toggle" role="group" aria-label="Qué mostrar">
+            <button type="button" data-show="foto" aria-pressed="true">Foto original</button>
+            <button type="button" data-show="figura" aria-pressed="false">Figura 3D</button>
+          </div>
+          <ul class="compare-slides" id="compare-slides" tabindex="0" aria-label="Ejemplos de figuras">
+          <li class="compare-slide" aria-roledescription="ejemplo" aria-label="1 de 8">
+            <div class="compare-frame">
+              <img class="compare-photo" src="assets/images/galeria-corgi-foto.webp" width="800" height="800" alt="Foto de un corgi parado en dos patas" loading="lazy">
+              <img class="compare-figure" src="assets/images/galeria-corgi-figura.webp" width="800" height="800" alt="Figura en blanco del mismo corgi, estilo realista" loading="lazy">
+            </div>
+            <p class="pair-cap"><span class="pair-name">Luna</span><span>Corgi, estilo realista</span></p>
+          </li>
+          <li class="compare-slide" aria-roledescription="ejemplo" aria-label="2 de 8">
+            <div class="compare-frame">
+              <img class="compare-photo" src="assets/images/galeria-gato-foto.webp" width="800" height="800" alt="Foto de un gato atigrado durmiendo enrollado en un sillón" loading="lazy">
+              <img class="compare-figure" src="assets/images/galeria-gato-figura.webp" width="800" height="800" alt="Figura en blanco del mismo gato durmiendo, estilo realista" loading="lazy">
+            </div>
+            <p class="pair-cap"><span class="pair-name">Mishi</span><span>Gato, estilo realista</span></p>
+          </li>
+          <li class="compare-slide" aria-roledescription="ejemplo" aria-label="3 de 8">
+            <div class="compare-frame">
+              <img class="compare-photo" src="assets/images/galeria-corgi-foto.webp" width="800" height="800" alt="Foto de un corgi parado en dos patas" loading="lazy">
+              <img class="compare-figure" src="assets/images/galeria-corgi-animado.webp" width="800" height="800" alt="Figura en blanco del mismo corgi, estilo animado" loading="lazy">
+            </div>
+            <p class="pair-cap"><span class="pair-name">Luna</span><span>Corgi, estilo animado</span></p>
+          </li>
+          <li class="compare-slide" aria-roledescription="ejemplo" aria-label="4 de 8">
+            <div class="compare-frame">
+              <img class="compare-photo" src="assets/images/galeria-gato-foto.webp" width="800" height="800" alt="Foto de un gato atigrado durmiendo enrollado en un sillón" loading="lazy">
+              <img class="compare-figure" src="assets/images/galeria-gato-animado.webp" width="800" height="800" alt="Figura en blanco del mismo gato sentado, estilo animado, sobre una base" loading="lazy">
+            </div>
+            <p class="pair-cap"><span class="pair-name">Mishi</span><span>Gato, estilo animado con base</span></p>
+          </li>
+          <li class="compare-slide" aria-roledescription="ejemplo" aria-label="5 de 8">
+            <div class="compare-frame">
+              <img class="compare-photo" src="assets/images/galeria-corgi-foto.webp" width="800" height="800" alt="Foto de un corgi parado en dos patas" loading="lazy">
+              <img class="compare-figure" src="assets/images/galeria-corgi-nombre.webp" width="800" height="800" alt="Figura en blanco del mismo corgi sobre una base con el nombre LUNA" loading="lazy">
+            </div>
+            <p class="pair-cap"><span class="pair-name">Luna</span><span>Corgi, base con su nombre</span></p>
+          </li>
+          <li class="compare-slide" aria-roledescription="ejemplo" aria-label="6 de 8">
+            <div class="compare-frame">
+              <img class="compare-photo" src="assets/images/galeria-gato-foto.webp" width="800" height="800" alt="Foto de un gato atigrado durmiendo enrollado en un sillón" loading="lazy">
+              <img class="compare-figure" src="assets/images/galeria-gato-alcancia.webp" width="800" height="800" alt="Alcancía en blanco con la forma del mismo gato durmiendo" loading="lazy">
+            </div>
+            <p class="pair-cap"><span class="pair-name">Mishi</span><span>Gato, alcancía</span></p>
+          </li>
+          <li class="compare-slide" aria-roledescription="ejemplo" aria-label="7 de 8">
+            <div class="compare-frame">
+              <img class="compare-photo" src="assets/images/galeria-corgi-foto.webp" width="800" height="800" alt="Foto de un corgi parado en dos patas" loading="lazy">
+              <img class="compare-figure" src="assets/images/galeria-corgi-alcancia.webp" width="800" height="800" alt="Alcancía en blanco con la forma del mismo corgi, sobre una base" loading="lazy">
+            </div>
+            <p class="pair-cap"><span class="pair-name">Luna</span><span>Corgi, alcancía con base</span></p>
+          </li>
+          <li class="compare-slide" aria-roledescription="ejemplo" aria-label="8 de 8">
+            <div class="compare-frame">
+              <img class="compare-photo" src="assets/images/galeria-corgi-foto.webp" width="800" height="800" alt="Foto de un corgi parado en dos patas" loading="lazy">
+              <img class="compare-figure" src="assets/images/galeria-corgi-anfora.webp" width="800" height="800" alt="Ánfora en blanco con el mismo corgi sentado sobre la tapa" loading="lazy">
+            </div>
+            <p class="pair-cap"><span class="pair-name">Luna</span><span>Corgi, ánfora con nombre</span></p>
+          </li>
+          </ul>
+          <div class="compare-nav">
+            <button type="button" class="compare-prev" aria-label="Ejemplo anterior" aria-controls="compare-slides">‹</button>
+            <span class="compare-count" aria-live="polite">1 de 8</span>
+            <button type="button" class="compare-next" aria-label="Ejemplo siguiente" aria-controls="compare-slides">›</button>
+          </div>
         </div>
       </div>
     </section>
@@ -218,11 +276,12 @@
       </nav>
       <div class="footer-legal">
         <small>© 2026 AMIGUITO 3D, figuras 3D de mascotas hechas a pedido</small>
-        <small data-credits>Foto del corgi: Huoadg5888 en <a href="https://commons.wikimedia.org/wiki/File:Fawn_and_white_Welsh_Corgi_puppy_standing_on_rear_legs_and_sticking_out_the_tongue.jpg">Wikimedia Commons</a> (CC0)</small>
+        <small data-credits>Foto del corgi: Huoadg5888 en <a href="https://commons.wikimedia.org/wiki/File:Fawn_and_white_Welsh_Corgi_puppy_standing_on_rear_legs_and_sticking_out_the_tongue.jpg">Wikimedia Commons</a> (CC0). Foto del gato: Sonkiki en <a href="https://commons.wikimedia.org/wiki/File:Cat-sleeping-curled-up.jpg">Wikimedia Commons</a> (CC0)</small>
       </div>
     </div>
   </footer>
   <script type="module" src="js/main.js"></script>
   <script type="module" src="js/contact.js"></script>
+  <script type="module" src="js/gallery.js"></script>
 </body>
 </html>

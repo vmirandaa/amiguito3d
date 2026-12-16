@@ -112,6 +112,7 @@ test('creador en el navegador', { timeout: 90_000, skip: !browser && 'no hay Edg
   // 2. Recargar: el borrador recupera el nombre y abre la misma vista previa.
   await page.waitForTimeout(1500); // el borrador se guarda con un pequeño retraso
   await page.reload();
+  await page.waitForTimeout(1200); // al recargar, la página baja con una animación hasta donde estaba
   await page.waitForFunction(() => !document.querySelector('#draft-notice').hidden);
   assert.match(await page.textContent('#draft-text'), /Recuperamos lo que habías avanzado/);
   assert.equal(await page.inputValue('#pet-name'), 'Toby');
@@ -172,6 +173,7 @@ test('creador en el navegador', { timeout: 90_000, skip: !browser && 'no hay Edg
 
   // 5. Después de reservar el borrador se borra: al volver, el creador parte vacío.
   await page.reload();
+  await page.waitForTimeout(1200); // al recargar, la página baja con una animación hasta donde estaba
   await page.waitForFunction(() => !document.querySelector('#size-options .size-skeleton'));
   await page.waitForTimeout(500);
   assert.ok(await page.locator('#draft-notice').isHidden(), 'el borrador debería haberse borrado');

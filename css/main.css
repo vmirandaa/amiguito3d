@@ -121,10 +121,10 @@
   --color-dusk-blue: oklch(74% 0.09 50);
   --color-dusk-glow: oklch(88% 0.08 72);
   --color-dusk-ember: oklch(80% 0.11 55);
-  --color-band-paper: var(--color-field);
-  --color-band-ink: var(--color-field-ink);
-  --color-band-muted: var(--color-field-muted);
-  --color-band-rule: oklch(36% 0.006 60);
+  --color-band-paper: var(--color-paper);
+  --color-band-ink: var(--color-ink);
+  --color-band-muted: var(--color-muted);
+  --color-band-rule: var(--color-rule);
   --color-st-nueva: oklch(62% 0.15 45);
   --color-st-fabricacion: oklch(56% 0.1 250);
   --color-st-pagada: oklch(52% 0.11 150);
@@ -365,6 +365,19 @@ figure {
   filter: drop-shadow(0 2px 3px var(--color-figure-shadow));
 }
 
+.header:not(.scrolled) .wordmark .logo {
+  height: 3.5rem;
+}
+
+.header.moved .wordmark .logo {
+  transition: height var(--dur-long) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header.moved .wordmark .logo {
+    transition: none;
+  }
+}
 .header {
   position: sticky;
   top: 0;
@@ -459,17 +472,19 @@ figure {
 
 .nav > a:not(.nav-cta) {
   text-decoration: none;
-  color: var(--color-ink-2);
+  color: var(--color-ink);
+  font-weight: 600;
   white-space: nowrap;
   padding-block: var(--space-xs);
   transition: color var(--dur-micro) var(--ease-out);
 }
 .nav > a:not(.nav-cta):hover {
-  color: var(--color-ink);
+  color: var(--color-accent-text, var(--color-accent));
 }
 .nav > a:not(.nav-cta)[aria-current=page] {
-  color: var(--color-ink);
   text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-underline-offset: 0.3em;
 }
 
 .menu-toggle {
@@ -1223,8 +1238,14 @@ legend {
   text-align: center;
 }
 
-.steps {
-  border-top: var(--rule-hair) solid var(--color-rule);
+:root[data-mode=dark] .hero-sticky {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+:root[data-mode=dark] .hero-light {
+  bottom: -40svh;
+  background: radial-gradient(60% 42% at 64% calc(100% - 40svh), var(--color-dusk-ember), transparent 70%), radial-gradient(75% 55% at 64% calc(96% - 40svh), var(--color-dusk-glow), transparent 72%), radial-gradient(110% 80% at 64% calc(120% - 40svh), var(--color-dusk-blue), transparent 75%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 85svh), transparent);
 }
 
 .steps-sticky {
@@ -1309,9 +1330,6 @@ legend {
   isolation: isolate;
 }
 
-:root[data-mode=dark] .gallery {
-  border-top: var(--rule-hair) solid var(--color-rule);
-}
 :root[data-mode=dark] .gallery-sticky::before {
   content: "";
   position: absolute;
@@ -1323,59 +1341,114 @@ legend {
   background: radial-gradient(55% 45% at 50% 92%, color-mix(in oklab, var(--color-dusk-glow) 38%, transparent), transparent 72%), radial-gradient(90% 65% at 50% 105%, var(--color-dusk-blue), transparent 78%);
   mask-image: linear-gradient(to bottom, #000 55%, transparent);
 }
-:root[data-mode=dark] .pair-images img {
+:root[data-mode=dark] .compare-frame {
   box-shadow: 0 30px 60px -24px oklch(5% 0.02 262deg / 0.9);
 }
 
-.pairs {
+.compare {
   display: grid;
-  gap: clamp(96px, 14vw, 200px);
-  padding-top: var(--space-3xl);
+  gap: var(--space-lg);
+  padding-top: var(--space-2xl);
+}
+
+.compare-toggle {
+  justify-self: center;
+  display: inline-flex;
+  padding: 4px;
+  border: var(--rule-hair) solid var(--color-band-rule);
+  border-radius: var(--radius-pill);
+}
+.compare-toggle button {
+  min-height: 44px;
+  padding: 0 var(--space-lg);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--color-band-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+}
+.compare-toggle button[aria-pressed=true] {
+  background: var(--color-band-ink);
+  color: var(--color-band-paper);
+}
+
+.compare-slides {
+  position: relative;
+  display: flex;
+  gap: var(--space-lg);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
   list-style: none;
 }
+.compare-slides::-webkit-scrollbar {
+  display: none;
+}
 
-.pair {
-  --pair-w: min(100%, clamp(320px, 52vw, 680px));
-  width: var(--pair-w);
-  justify-self: start;
+.compare-slide {
+  flex: 0 0 min(100%, 520px);
+  scroll-snap-align: start;
   display: grid;
   gap: var(--space-md);
 }
 
-.pair:nth-child(even) {
-  justify-self: end;
+.compare-slide:last-child {
+  scroll-snap-align: end;
 }
 
-.pair--single {
-  --pair-w: min(100%, clamp(240px, 30vw, 400px));
-}
-
-.pair-images {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-md);
-}
-
-.pair--single .pair-images {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.pair-images figure {
-  display: grid;
-  gap: var(--space-xs);
-}
-
-.pair-images img {
-  width: 100%;
+.compare-frame {
+  position: relative;
   aspect-ratio: 1;
-  object-fit: cover;
+  overflow: hidden;
   border-radius: var(--radius-card);
   box-shadow: 0 24px 48px -20px color-mix(in oklab, var(--color-band-ink) 45%, transparent);
 }
+.compare-frame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity var(--dur-long) var(--ease-out), scale var(--dur-long) var(--ease-out), filter var(--dur-long) var(--ease-out);
+}
 
-.pair-images figcaption {
-  font-size: var(--text-xs);
+.compare[data-view=foto] .compare-figure, .compare[data-view=figura] .compare-photo {
+  opacity: 0;
+  scale: 1.04;
+  filter: blur(6px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compare-frame img {
+    transition: none;
+  }
+}
+.compare-nav {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-md);
+  font-size: var(--text-sm);
   color: var(--color-band-muted);
+}
+
+.compare-nav button {
+  width: 44px;
+  height: 44px;
+  border: var(--rule-hair) solid var(--color-band-rule);
+  border-radius: 50%;
+  background: none;
+  color: var(--color-band-ink);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.compare-nav button:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .pair-cap {
@@ -1399,7 +1472,6 @@ legend {
 
 .photos {
   padding-block: var(--space-3xl);
-  border-top: var(--rule-hair) solid var(--color-rule);
 }
 
 .photos-inner {
@@ -1514,7 +1586,6 @@ legend {
 
 .faq-section {
   padding-block: var(--space-3xl);
-  border-top: var(--rule-hair) solid var(--color-rule);
 }
 
 .steps, .gallery, .sizes, .photos, .faq-section {
@@ -1622,7 +1693,6 @@ legend {
   isolation: isolate;
   overflow: hidden;
   padding-block: var(--space-3xl);
-  border-top: var(--rule-hair) solid var(--color-rule);
 }
 
 .closing-light {
@@ -1687,12 +1757,6 @@ legend {
   .size-row li:nth-child(even) {
     padding-left: var(--space-lg);
     border-left: var(--rule-hair) solid var(--color-rule);
-  }
-  .pair {
-    --pair-w: 100%;
-  }
-  .pair--single {
-    --pair-w: min(100%, 360px);
   }
 }
 @media (max-width: 700px) {
@@ -1765,42 +1829,6 @@ legend {
     translate: 0 calc((1 - var(--pin, 0)) * 60px);
     pointer-events: none;
   }
-}
-@media (prefers-reduced-motion: no-preference) and (min-width: 700.0625px) and (min-width: 60.0625rem) {
-  .js .gallery {
-    height: calc(var(--n, 4) * 45svh + 100svh);
-    padding-block: 0;
-  }
-  .js .gallery {
-    scroll-margin-top: calc(-1 * (var(--nav-height) + var(--space-lg)));
-  }
-  .js .gallery-sticky {
-    position: sticky;
-    top: 0;
-    height: 100svh;
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
-    gap: var(--space-lg);
-    padding-block: calc(var(--nav-height) + var(--space-xl)) var(--space-xl);
-  }
-  .js .pairs {
-    padding-top: 0;
-    align-items: center;
-  }
-  .js .pair {
-    --t: calc(var(--pin, 0) * var(--n, 4) - var(--i, 0));
-    grid-area: 1/1;
-    opacity: clamp(0, min((var(--t) + 0.15) / 0.3 + var(--keep-in, 0), (1.15 - var(--t)) / 0.3 + var(--keep-out, 0)), 1);
-    translate: 0 calc((0.5 - clamp(-0.2, var(--t), 1.2)) * 90px);
-  }
-  .js .pair:first-child {
-    --keep-in: 9;
-  }
-  .js .pair:last-child {
-    --keep-out: 9;
-  }
-}
-@media (prefers-reduced-motion: no-preference) and (min-width: 700.0625px) {
   .closing-light {
     translate: 0 calc((1 - var(--p, 1)) * 30%);
   }

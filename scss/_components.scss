@@ -5,6 +5,12 @@
 // --- Logo temporal (assets/images/logo-temporal.webp) hasta que llegue el definitivo ---
 .wordmark { display: inline-flex; align-items: center; text-decoration: none; }
 .wordmark .logo { display: block; width: auto; height: 2.75rem; filter: drop-shadow(0 2px 3px var(--color-figure-shadow)); }
+// Al principio de la página el logo es más grande; al bajar vuelve a su tamaño (js/main.js pone .scrolled). La barra
+// no cambia de alto: si cambiaba, la página se corría y el encabezado rebotaba (también al recargar a mitad de página).
+// La animación se activa recién cuando la persona mueve la página (.moved).
+.header:not(.scrolled) .wordmark .logo { height: 3.5rem; }
+.header.moved .wordmark .logo { transition: height var(--dur-long) var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { .header.moved .wordmark .logo { transition: none; } }
 
 // --- Barra de navegación: de borde a borde, logo a la izquierda y el resto a la derecha ---
 .header {
@@ -47,12 +53,14 @@
 }
 .nav > a:not(.nav-cta) {
   text-decoration: none;
-  color: var(--color-ink-2);
+  // En el color del texto y en negrita: en gris se perdían sobre el fondo.
+  color: var(--color-ink);
+  font-weight: 600;
   white-space: nowrap;
   padding-block: var(--space-xs);
   transition: color var(--dur-micro) var(--ease-out);
-  &:hover { color: var(--color-ink); }
-  &[aria-current="page"] { color: var(--color-ink); text-decoration: underline; }
+  &:hover { color: var(--color-accent-text, var(--color-accent)); }
+  &[aria-current="page"] { text-decoration: underline; text-decoration-color: var(--color-accent); text-underline-offset: 0.3em; }
 }
 .menu-toggle {
   display: none;
