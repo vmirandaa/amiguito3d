@@ -21,6 +21,8 @@
   --color-accent-strong: oklch(64% 0.21 40);
   --color-accent-ink: oklch(18% 0.02 40);
   --color-accent-text: oklch(52% 0.17 42);
+  // Precios y ✓: el naranja más vivo que todavía se lee en letra chica (4.5:1 sobre el fondo).
+  --color-accent-bold: oklch(55% 0.19 43);
   --color-accent-soft: oklch(90% 0.05 60);
   --color-focus: oklch(58% 0.2 40);
   --color-field: oklch(55.248% 0.1786 36.323);
@@ -46,7 +48,7 @@
   --color-band-muted: var(--color-field-muted);
   --color-band-rule: oklch(36% 0.006 60);
   --color-st-nueva: oklch(62% 0.15 45);
-  --color-st-contactada: oklch(56% 0.1 250);
+  --color-st-fabricacion: oklch(56% 0.1 250);
   --color-st-pagada: oklch(52% 0.11 150);
   --color-st-enviada: oklch(55% 0.02 60);
   --color-st-cancelada: oklch(74% 0.01 60);
@@ -67,6 +69,7 @@
   --color-accent: oklch(69% 0.2 43);
   --color-accent-strong: oklch(75% 0.17 50);
   --color-accent-text: oklch(72% 0.18 45);
+  --color-accent-bold: oklch(72% 0.18 45);
   --color-accent-ink: oklch(17% 0.02 40);
   --color-accent-soft: oklch(31% 0.07 42);
   --color-focus: oklch(78% 0.17 55);
@@ -88,7 +91,7 @@
   --color-band-muted: oklch(72% 0.02 60);
   --color-band-rule: oklch(29.5% 0.02 40);
   --color-st-nueva: oklch(76% 0.14 55);
-  --color-st-contactada: oklch(76% 0.08 250);
+  --color-st-fabricacion: oklch(76% 0.08 250);
   --color-st-pagada: oklch(78% 0.1 150);
   --color-st-enviada: oklch(74% 0.02 60);
   --color-st-cancelada: oklch(50% 0.02 60);

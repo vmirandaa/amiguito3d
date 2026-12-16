@@ -4,7 +4,7 @@
 
 // --- Logo temporal (assets/images/logo-temporal.webp) hasta que llegue el definitivo ---
 .wordmark { display: inline-flex; align-items: center; text-decoration: none; }
-.wordmark .logo { display: block; width: auto; height: 2.75rem; }
+.wordmark .logo { display: block; width: auto; height: 2.75rem; filter: drop-shadow(0 2px 3px var(--color-figure-shadow)); }
 
 // --- Barra de navegación: de borde a borde, logo a la izquierda y el resto a la derecha ---
 .header {

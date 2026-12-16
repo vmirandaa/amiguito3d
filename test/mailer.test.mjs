@@ -71,7 +71,7 @@ test('un regalo aparece en el aviso al taller con su dedicatoria, escapada en HT
 
 test('el aviso de estado sale solo para pagada, enviada y cancelada, al cliente y sin notas internas', () => {
   const withSecrets = { ...order, internalNotes: 'NOTA-SECRETA', notes: 'comentario' };
-  for (const status of ['nueva', 'contactada']) assert.equal(buildStatusEmail(withSecrets, status, config), null);
+  for (const status of ['nueva', 'fabricacion']) assert.equal(buildStatusEmail(withSecrets, status, config), null);
   const paid = buildStatusEmail(withSecrets, 'pagada', config);
   assert.deepEqual(paid.to, { name: 'Ana', address: 'ana@prueba.test' });
   assert.equal(paid.subject, 'Confirmamos el pago de tu reserva F-ABCDEF12 · AMIGUITO 3D');

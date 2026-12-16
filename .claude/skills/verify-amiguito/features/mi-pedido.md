@@ -1,6 +1,6 @@
 # Mi pedido
 
-A customer types their order code and email on `ingresar.html` and sees the order's stage (recibida, contactada, pagada, enviada, or a cancelled notice), its details and, on request, the figure in 3D. A wrong pair shows a not-found message.
+A customer types their order code and email on `ingresar.html` and sees the order's stage (recibida, pagada, en fabricación, pagada, enviada, or a cancelled notice), its details and, on request, the figure in 3D. A wrong pair shows a not-found message.
 
 ## Sub-features
 

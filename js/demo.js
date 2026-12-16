@@ -352,7 +352,7 @@ async function handle(method, path, options) {
     return json(200, {
       ...order,
       payment: order.payment || '',
-      transfer: order.payment === 'transfer' && ['nueva', 'contactada'].includes(order.status) ? BANK : null,
+      transfer: order.payment === 'transfer' && order.status === 'nueva' ? BANK : null,
       finish: order.finish || 'blanco',
       quantity: order.quantity || 1
     });

@@ -218,10 +218,10 @@ test('cada cambio de estado queda en el historial; repetir el mismo no cambia na
 test('una reserva antigua sin historial ni envío se lee igual', async () => {
   const code = await newOrder('antigua');
   const states = readStates();
-  states[code] = { status: 'contactada', updatedAt: '2026-01-02T10:00:00.000Z' };
+  states[code] = { status: 'fabricacion', updatedAt: '2026-01-02T10:00:00.000Z' };
   fs.writeFileSync(statesFile(), JSON.stringify(states));
   const listed = (await readOrders()).find((item) => item.code === code);
-  assert.equal(listed.status, 'contactada');
+  assert.equal(listed.status, 'fabricacion');
   assert.deepEqual(listed.history, []);
   assert.equal(listed.shipping, null);
   assert.equal(listed.internalNotes, '');
@@ -236,7 +236,7 @@ test('el aviso al cliente sale solo si el estado cambió a pagada, enviada o can
   const someOrder = { code: 'F-00000001' };
   assert.equal(notifyStatusChange(someOrder, 'pagada', { changed: true }, send), true);
   assert.equal(notifyStatusChange(someOrder, 'pagada', { changed: false }, send), false);
-  assert.equal(notifyStatusChange(someOrder, 'contactada', { changed: true }, send), false);
+  assert.equal(notifyStatusChange(someOrder, 'fabricacion', { changed: true }, send), false);
   assert.equal(notifyStatusChange(someOrder, 'enviada', { changed: true }, send), true);
   assert.equal(notifyStatusChange(someOrder, 'cancelada', { changed: true }, send), true);
   assert.equal(calls, 3);

@@ -58,7 +58,7 @@
   font-size: var(--text-sm);
   &[hidden] { display: none; }
 }
-// La línea de etapas: recibida, contactada, pagada, enviada. Numeradas 01 a 04 (la marca de js/account.js trae el
+// La línea de etapas: recibida, pagada, en fabricación, enviada. Numeradas 01 a 04 (la marca de js/account.js trae el
 // número sin cero o un ✓; las que no están hechas toman el número del contador). El hilo de arriba se ilumina con el
 // acento hasta la etapa actual, que además brilla; las pendientes quedan apagadas y, si se canceló, toda la línea.
 .tracking-steps {
@@ -113,6 +113,21 @@
   dt { font-size: var(--text-sm); color: var(--color-muted); }
   dd { font-weight: 600; }
 }
+// Datos para transferir: un recuadro aparte, con el monto destacado y una fila por dato.
+.tracking-transfer {
+  display: grid;
+  gap: var(--space-sm);
+  padding: var(--space-lg);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  &[hidden] { display: none; }
+  h3 { font-size: var(--text-lg); }
+  dl > div { padding-block: var(--space-xs); border-bottom: var(--rule-hair) solid var(--color-rule); }
+  dt { font-size: var(--text-sm); color: var(--color-muted); }
+  dd { font-weight: 600; overflow-wrap: anywhere; }
+}
+.tracking-transfer-amount { font-family: var(--font-display); font-size: var(--text-title); color: var(--color-accent-text, var(--color-accent)); }
+.tracking-transfer-note { font-size: var(--text-sm); color: var(--color-ink-2); }
 .tracking-figure { display: flex; flex-direction: column; gap: var(--space-md); align-items: flex-start; &[hidden] { display: none; } }
 .tracking-preview { width: min(100%, 360px); aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-card); }
 .tracking-model-note {
@@ -156,6 +171,11 @@
   .account-main { padding-block: var(--space-xl) var(--space-2xl); }
   // En dos filas, la marca de la segunda sube medio círculo sobre su línea: sin separación pisaba la fecha de arriba.
   .tracking-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--space-xl); }
-  .tracking-details { grid-template-columns: minmax(0, 1fr); }
+  // En celular, un dato bajo otro (nombre arriba, valor abajo) con una línea entre ellos.
+  .tracking-details {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    > div { padding-block: var(--space-xs); border-bottom: var(--rule-hair) solid var(--color-rule); }
+  }
   .tracking-viewer { height: 300px; }
 }

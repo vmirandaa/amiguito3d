@@ -224,6 +224,8 @@ async function runGeneration({ id = null, done = false, again = false, quiet = f
     previewImage.alt = 'Vista previa de la figura: ' + lookSummary(completed.options);
     previewActions.hidden = false;
     figureTitle.textContent = petName ? 'La figura de ' + petName : 'Su figura';
+    // Sin nombre, "Su figura" repetía la pestaña de arriba: se oculta a la vista (los lectores de pantalla lo leen).
+    figureTitle.classList.toggle('visually-hidden', !petName);
     setModelState(lookSummary(completed.options) || 'Vista previa lista', true);
     if (showWaiting) stopWaiting(true);
     showState('Listo. Revisa cómo quedaría y, si te gusta, elige el tamaño.', 'success');
@@ -354,10 +356,13 @@ async function show3d(code, email, awaitingPayment) {
   previewActions.hidden = true;
   // Por transferencia, el 3D se arma recién cuando el taller confirma el pago: no hay nada que esperar aquí.
   if (awaitingPayment) {
-    const note = document.createElement('span');
-    note.className = 'model-note';
-    note.textContent = 'Cuando confirmemos tu transferencia, armamos su figura en 3D y la verás en Mi pedido.';
-    document.querySelector('#order-status').append(note);
+    // El botón quedó abajo: la vista va a los datos para transferir, que es lo que el cliente tiene que hacer ahora.
+    (
+      document.querySelector('#order-status .transfer-details') || document.querySelector('#order-status')
+    ).scrollIntoView({
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block: 'center'
+    });
     return;
   }
   setModelState('Armando su figura en 3D…', false);

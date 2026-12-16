@@ -19,15 +19,17 @@ export const SPECIES_LABELS = { perro: 'Perro', gato: 'Gato', otro: 'Otro animal
 // Estados de una reserva, en orden, con su nombre para mostrar.
 export const STATE_LABELS = {
   nueva: 'Nueva',
-  contactada: 'Contactada',
   pagada: 'Pagada',
+  fabricacion: 'En fabricación',
   enviada: 'Enviada',
   cancelada: 'Cancelada'
 };
 export const ORDER_STATES = Object.keys(STATE_LABELS);
 // Por transferencia, el 3D (que se paga al servicio) se pide recién cuando el taller marca la reserva pagada.
-export const transferPaid = (order) => order.payment !== 'transfer' || ['pagada', 'enviada'].includes(order.status);
-// Estados que se avisan al cliente por correo. Los demás (nueva, contactada) no: el taller ya le escribe.
+export const transferPaid = (order) =>
+  order.payment !== 'transfer' || ['pagada', 'fabricacion', 'enviada'].includes(order.status);
+// Estados que se avisan al cliente por correo. Los demás (nueva, en fabricación) se ven en Mi pedido.
+// Las reservas antiguas en "contactada" (estado que ya no existe) se leen como nueva.
 export const STATUS_MAIL = ['pagada', 'enviada', 'cancelada'];
 
 // Ángulos de las fotos en "Por ángulos" (el nombre en inglés es el que entiende el servicio 3D).

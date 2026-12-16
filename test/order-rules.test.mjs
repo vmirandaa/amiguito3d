@@ -102,6 +102,10 @@ test('buildOrder calcula el precio en el servidor y rechaza lo que no correspond
   assert.match(buildOrder(catalog, { ...body, commune: ['Viña del Mar'] }, task).error, /comuna/);
   assert.match(buildOrder(catalog, { ...body, address: '' }, task).error, /dirección/);
   assert.match(buildOrder(catalog, { ...body, phone: '123' }, task).error, /teléfono/);
+  // 8 o 10 dígitos después del +56 no sirven: un celular chileno tiene 9.
+  assert.match(buildOrder(catalog, { ...body, phone: '+56 9 1234 567' }, task).error, /9 dígitos/);
+  assert.match(buildOrder(catalog, { ...body, phone: '+56 9 1234 56789' }, task).error, /9 dígitos/);
+  assert.equal(buildOrder(catalog, { ...body, phone: '+56 912345678' }, task).error, undefined);
   assert.match(buildOrder(catalog, { ...body, phone: '+56 9 1234 5678 <b>' }, task).error, /teléfono/);
   assert.equal(order.petName, 'Luna');
   assert.equal(order.giftTo, '', 'sin regalo no guarda destinatario');
@@ -148,7 +152,7 @@ test('reserva atrasada: nueva sin atender o pagada sin enviar pasado su plazo; 0
   );
   // Sin plazo fijado, otros estados o fecha inválida: nunca atrasada.
   assert.equal(overdueReason({ status: 'pagada', createdAt: at(999) }, { newHours: 24, paidHours: 0 }, now), '');
-  assert.equal(overdueReason({ status: 'contactada', createdAt: at(999) }, limits, now), '');
+  assert.equal(overdueReason({ status: 'fabricacion', createdAt: at(999) }, limits, now), '');
   assert.equal(
     overdueReason({ status: 'nueva', payment: 'transfer', createdAt: at(25) }, limits, now),
     'Transferencia sin recibir hace más de 1 día'

@@ -1,8 +1,16 @@
 // Tarjetas de reservas. Cada una se dibuja una sola vez al cargar: buscar, filtrar o cambiar un estado solo la
 // muestra, la oculta o ajusta lo que cambió, así lo escrito sin guardar (notas, envío) nunca se pierde.
-import { formatPrice, figureText, addressLine, SPECIES_LABELS, STATE_LABELS, STATUS_MAIL } from '../rules.js';
+import {
+  formatPrice,
+  figureText,
+  addressLine,
+  SPECIES_LABELS,
+  STATE_LABELS,
+  STATUS_MAIL,
+  transferPaid
+} from '../rules.js';
 import { el } from '../dom.js';
-import { DEMO } from '../api.js';
+import { DEMO, requestJson } from '../api.js';
 import { boardMessage, setMessage, field, shortDate, postOrder } from './shared.js';
 import { photoThumb } from './photos.js';
 // La imagen que el cliente eligió (en la demo, la de muestra).
@@ -13,17 +21,44 @@ const ordersBox = document.querySelector('#admin-orders');
 // código → { order, card, select, shippingBox, carrier, number, notes }
 const cards = new Map();
 const emptyLine = el('p', { className: 'admin-empty', hidden: true });
-const SHIPPING_STATES = ['pagada', 'enviada'];
+const SHIPPING_STATES = ['pagada', 'fabricacion', 'enviada'];
+
+// Reservas cuyo 3D se está armando: una sola consulta cada 15 s para todas, hasta que llega o falla.
+const watching = new Map();
+let watchTimer = null;
+function watchModel(code, update) {
+  watching.set(code, update);
+  watchTimer ||= setInterval(checkModels, 15_000);
+}
+async function checkModels() {
+  const data = watching.size
+    ? await requestJson('/api/admin/orders', {}, 'No se pudo revisar el 3D.').catch(() => null)
+    : null;
+  for (const [code, update] of watching) {
+    const fresh = data?.orders?.find((item) => item.code === code);
+    if (!data) break;
+    const state = fresh?.hasModel ? 'listo' : fresh?.modelState === 'generando' ? 'generando' : 'error';
+    if (state === 'generando') continue;
+    watching.delete(code);
+    if (fresh) update(state);
+  }
+  if (!watching.size) {
+    clearInterval(watchTimer);
+    watchTimer = null;
+  }
+}
 
 // onStatusChange: se llama después de cada cambio de estado, para poner al día el resumen y los filtros.
 export function renderCards(orders, states, onStatusChange) {
   cards.clear();
+  watching.clear();
   // Las atrasadas primero; el resto en el orden en que llegan.
   const sorted = [...orders].sort((a, b) => Boolean(b.overdue) - Boolean(a.overdue));
   ordersBox.replaceChildren(...sorted.map((order) => buildCard(order, states, onStatusChange)), emptyLine);
 }
 export function clearCards() {
   cards.clear();
+  watching.clear();
   ordersBox.replaceChildren();
 }
 // Deja a la vista solo las reservas de visibleCodes; si no queda ninguna, el aviso que corresponde.
@@ -80,7 +115,7 @@ function showStatus(entry) {
 }
 // Cómo pagó (o debe pagar) el cliente. Por transferencia, mientras no esté pagada, qué buscar en la cuenta.
 function paymentText(order) {
-  const waiting = ['nueva', 'contactada'].includes(order.status);
+  const waiting = order.status === 'nueva';
   if (order.payment === 'transfer' && waiting)
     return {
       text:
@@ -150,7 +185,7 @@ function buildCard(order, states, onStatusChange) {
     { 'aria-label': 'Estado de la reserva ' + order.code },
     ...states.map((state) => el('option', { value: state }, STATE_LABELS[state] || state))
   );
-  // Sin 3D todavía: se está generando (aparece al recargar el panel), falló (se puede volver a pedir) o no hay copia.
+  // Sin 3D todavía: se está generando (el panel revisa solo hasta que llega), falló (se puede volver a pedir) o no hay copia.
   const noModel =
     order.modelState === 'generando'
       ? '3D en camino'
@@ -174,18 +209,30 @@ function buildCard(order, states, onStatusChange) {
     view.disabled = true;
     try {
       await postOrder(order, 'model', {}, 'No se pudo pedir el 3D.');
-      view.textContent = '3D en camino';
-      setMessage(boardMessage, 'Pedimos de nuevo el 3D de ' + order.code + '. Recarga el panel en unos minutos.');
+      showModelState('generando');
+      setMessage(boardMessage, 'Pedimos de nuevo el 3D de ' + order.code + '. El botón cambia solo cuando esté listo.');
     } catch (error) {
       view.disabled = false;
       setMessage(boardMessage, error.message, true);
     }
   });
+  // El botón según el estado del 3D. "3D en camino" queda desactivado y el panel revisa solo hasta que llega.
+  function showModelState(state) {
+    order.modelState = state;
+    if (state === 'listo') order.hasModel = true;
+    const text = state === 'listo' ? 'Ver en 3D' : state === 'error' ? 'Reintentar 3D' : '3D en camino';
+    view.textContent = text;
+    view.setAttribute('aria-label', text + ', reserva ' + order.code);
+    view.disabled = state === 'generando';
+    download.hidden = state !== 'listo';
+    if (state === 'generando') watchModel(order.code, showModelState);
+  }
   const download = el(
     'button',
     { type: 'button', hidden: !order.hasModel, 'aria-label': 'Descargar el modelo de la reserva ' + order.code },
     'Descargar modelo'
   );
+  if (order.modelState === 'generando') watchModel(order.code, showModelState);
   download.addEventListener('click', async () => {
     download.disabled = true;
     try {
@@ -295,6 +342,10 @@ function buildCard(order, states, onStatusChange) {
       const result = await postOrder(order, 'status', { status: select.value }, 'No se pudo guardar el estado.');
       order.status = result.status;
       order.overdue = '';
+      // Transferencia recién pagada: el servidor ya pidió su 3D; la tarjeta lo dice sin recargar.
+      if (order.modelState === 'pago' && transferPaid({ ...order, status: result.status })) {
+        showModelState('generando');
+      }
       setMessage(
         boardMessage,
         'Reserva ' + order.code + ' marcada como ' + (STATE_LABELS[result.status] || result.status).toLowerCase() + '.'

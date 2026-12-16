@@ -30,7 +30,8 @@ export function showFieldError(input, message) {
   let note = document.getElementById(id);
   if (!note) {
     note = el('p', { id, className: 'field-error' });
-    input.after(note);
+    // El teléfono va en una fila con el +56: el aviso va debajo de la fila, no dentro (le quitaba espacio al ejemplo).
+    (input.closest('.phone-field') || input).after(note);
   }
   note.textContent = message;
   input.setAttribute('aria-invalid', 'true');

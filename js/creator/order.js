@@ -438,8 +438,9 @@ orderForm.addEventListener('submit', async (event) => {
     showFieldError(orderEmail, 'Revisa tu correo: lo usaremos para confirmar el pedido.');
     return;
   }
-  if (data.phone.replace(/\D/g, '').length < 10) {
-    showFieldError(orderPhone, 'Revisa tu teléfono: lo usa el courier para coordinar la entrega.');
+  // +56 y 9 dígitos: el courier lo usa para coordinar la entrega.
+  if (!/^56\d{9}$/.test(data.phone.replace(/\D/g, ''))) {
+    showFieldError(orderPhone, 'Revisa tu teléfono: debe tener 9 dígitos (por ejemplo 9 1234 5678).');
     return;
   }
   if (!data.region) {
@@ -501,7 +502,7 @@ orderForm.addEventListener('submit', async (event) => {
           formatPrice(result.price) +
           ' a esta cuenta y escribe el código en el comentario de la transferencia. También te lo enviamos a ' +
           data.email +
-          '.',
+          '. Cuando la confirmemos, armamos su figura en 3D y la verás en Mi pedido.',
         result.transfer
       );
       reservedHandler(result.code, data.email, { awaitingPayment: true });

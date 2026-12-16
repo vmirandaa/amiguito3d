@@ -45,7 +45,7 @@ function renderStats(orders) {
   const sum = (list) => list.reduce((total, order) => total + (Number(order.price) || 0), 0);
   const figures = (list) => list.reduce((total, order) => total + (Number(order.quantity) || 1), 0);
   const sold = inMonth.filter((order) => order.status === 'pagada' || order.status === 'enviada');
-  const pending = orders.filter((order) => order.status === 'nueva' || order.status === 'contactada');
+  const pending = orders.filter((order) => order.status === 'nueva');
   const month = now.toLocaleString('es-CL', { month: 'long' });
   const active = inMonth.filter((order) => order.status !== 'cancelada').length;
   const since = now.getTime() - 28 * 24 * 60 * 60 * 1000;
@@ -69,7 +69,7 @@ function renderStats(orders) {
     stat(
       'Por cobrar',
       formatPrice(sum(pending)),
-      pending.length + (pending.length === 1 ? ' reserva nueva o contactada' : ' reservas nuevas o contactadas')
+      pending.length + (pending.length === 1 ? ' reserva nueva' : ' reservas nuevas')
     ),
     stat('Reservas en ' + month, String(active), 'sin contar las canceladas'),
     stat('Reservas en 4 semanas', String(lastWeeks), 'últimos 28 días, sin contar las canceladas'),

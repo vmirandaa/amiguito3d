@@ -103,6 +103,7 @@
   --color-accent-strong: oklch(64% 0.21 40);
   --color-accent-ink: oklch(18% 0.02 40);
   --color-accent-text: oklch(52% 0.17 42);
+  --color-accent-bold: oklch(55% 0.19 43);
   --color-accent-soft: oklch(90% 0.05 60);
   --color-focus: oklch(58% 0.2 40);
   --color-field: oklch(55.248% 0.1786 36.323);
@@ -125,7 +126,7 @@
   --color-band-muted: var(--color-field-muted);
   --color-band-rule: oklch(36% 0.006 60);
   --color-st-nueva: oklch(62% 0.15 45);
-  --color-st-contactada: oklch(56% 0.1 250);
+  --color-st-fabricacion: oklch(56% 0.1 250);
   --color-st-pagada: oklch(52% 0.11 150);
   --color-st-enviada: oklch(55% 0.02 60);
   --color-st-cancelada: oklch(74% 0.01 60);
@@ -145,6 +146,7 @@
   --color-accent: oklch(69% 0.2 43);
   --color-accent-strong: oklch(75% 0.17 50);
   --color-accent-text: oklch(72% 0.18 45);
+  --color-accent-bold: oklch(72% 0.18 45);
   --color-accent-ink: oklch(17% 0.02 40);
   --color-accent-soft: oklch(31% 0.07 42);
   --color-focus: oklch(78% 0.17 55);
@@ -166,7 +168,7 @@
   --color-band-muted: oklch(72% 0.02 60);
   --color-band-rule: oklch(29.5% 0.02 40);
   --color-st-nueva: oklch(76% 0.14 55);
-  --color-st-contactada: oklch(76% 0.08 250);
+  --color-st-fabricacion: oklch(76% 0.08 250);
   --color-st-pagada: oklch(78% 0.1 150);
   --color-st-enviada: oklch(74% 0.02 60);
   --color-st-cancelada: oklch(50% 0.02 60);
@@ -360,6 +362,7 @@ figure {
   display: block;
   width: auto;
   height: 2.75rem;
+  filter: drop-shadow(0 2px 3px var(--color-figure-shadow));
 }
 
 .header {
@@ -2006,14 +2009,16 @@ legend {
 
 .photo-checklist li {
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr);
+  grid-template-columns: 26px minmax(0, 1fr);
   column-gap: var(--space-xs);
 }
 .photo-checklist li::before {
   content: "✓";
   grid-row: span 2;
-  color: var(--color-accent-text, var(--color-accent));
-  font-weight: 600;
+  color: var(--color-accent-bold, var(--color-accent-text, var(--color-accent)));
+  font-size: 1.35rem;
+  line-height: 1;
+  font-weight: 700;
 }
 .photo-checklist li strong {
   font-weight: 600;
@@ -2680,7 +2685,8 @@ legend {
 }
 
 .option-price {
-  color: var(--color-accent-text, var(--color-accent));
+  color: var(--color-accent-bold, var(--color-accent-text, var(--color-accent)));
+  font-size: 0.9375rem;
   font-weight: 700;
 }
 
@@ -2735,8 +2741,9 @@ legend {
   font-weight: 600;
 }
 .order-summary dd:last-child {
-  font-size: var(--text-lg);
-  color: var(--color-accent-text, var(--color-accent));
+  font-size: var(--text-xl);
+  font-weight: 700;
+  color: var(--color-accent-bold, var(--color-accent-text, var(--color-accent)));
 }
 
 .order-summary-head {
@@ -3017,6 +3024,9 @@ legend {
 
 .studio-form.generating .look-options, .studio-form.generating .consent-row, .studio-form.generating .generate-model, .studio-form.generating .generate-hint, .studio-form.generating .privacy-message, .studio-form.generating .wizard-nav {
   display: none !important;
+}
+.studio-form.generating .generation-progress {
+  border-top: 0;
 }
 
 @media (min-width: 60.0625rem) {
@@ -3410,6 +3420,43 @@ legend {
   font-weight: 600;
 }
 
+.tracking-transfer {
+  display: grid;
+  gap: var(--space-sm);
+  padding: var(--space-lg);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+}
+.tracking-transfer[hidden] {
+  display: none;
+}
+.tracking-transfer h3 {
+  font-size: var(--text-lg);
+}
+.tracking-transfer dl > div {
+  padding-block: var(--space-xs);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.tracking-transfer dt {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.tracking-transfer dd {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.tracking-transfer-amount {
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  color: var(--color-accent-text, var(--color-accent));
+}
+
+.tracking-transfer-note {
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+
 .tracking-figure {
   display: flex;
   flex-direction: column;
@@ -3504,6 +3551,11 @@ legend {
   }
   .tracking-details {
     grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .tracking-details > div {
+    padding-block: var(--space-xs);
+    border-bottom: var(--rule-hair) solid var(--color-rule);
   }
   .tracking-viewer {
     height: 300px;
@@ -3781,8 +3833,8 @@ legend {
   font-weight: 600;
 }
 
-.order-card[data-status=contactada] select {
-  border-left-color: var(--color-st-contactada);
+.order-card[data-status=fabricacion] select {
+  border-left-color: var(--color-st-fabricacion);
 }
 
 .order-card[data-status=pagada] select {
@@ -3820,6 +3872,7 @@ legend {
 }
 
 .photo-thumb {
+  display: block;
   position: relative;
   width: 84px;
   height: 84px;

@@ -117,7 +117,7 @@
 .order-card dd .order-overdue { color: var(--color-error); font-weight: 600; }
 // Transferencia por comprobar: en el color de las reservas nuevas, para que se vea qué falta revisar en la cuenta.
 .order-card dd .order-payment.is-pending { color: var(--color-st-nueva); font-weight: 600; }
-.order-card[data-status="contactada"] select { border-left-color: var(--color-st-contactada); }
+.order-card[data-status="fabricacion"] select { border-left-color: var(--color-st-fabricacion); }
 .order-card[data-status="pagada"] select { border-left-color: var(--color-st-pagada); }
 .order-card[data-status="enviada"] select { border-left-color: var(--color-st-enviada); }
 .order-card[data-status="cancelada"] { opacity: 0.7; select { border-left-color: var(--color-st-cancelada); } }
@@ -132,6 +132,8 @@
 }
 .photo-strip { display: flex; flex-wrap: wrap; gap: var(--space-xs); &[hidden] { display: none; } }
 .photo-thumb {
+  // La vista previa elegida es un enlace: sin esto se mostraba en línea, gigante y con el borde partido.
+  display: block;
   position: relative;
   width: 84px;
   height: 84px;

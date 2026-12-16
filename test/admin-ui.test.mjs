@@ -149,12 +149,14 @@ test('panel en el navegador', { timeout: 60_000, skip: !browser && 'no hay Edge 
 
   // Una nota escrita sin guardar sobrevive a filtros, búsqueda y cambios de estado de otra reserva.
   await note(ANA).fill('Llamar el lunes');
-  await status(BERTA).selectOption('contactada');
-  await page.waitForFunction(() => document.querySelector('#board-message').textContent.includes('como contactada'));
-  await filter('Contactada').click();
+  await status(BERTA).selectOption('fabricacion');
+  await page.waitForFunction(() =>
+    document.querySelector('#board-message').textContent.includes('como en fabricación')
+  );
+  await filter('En fabricación').click();
   assert.equal(await visibleCards().count(), 1);
   assert.match(await page.locator('#admin-count').textContent(), /Mostrando 1 de 3 reservas/);
-  assert.equal(await page.evaluate(() => document.activeElement.textContent.startsWith('Contactada')), true);
+  assert.equal(await page.evaluate(() => document.activeElement.textContent.startsWith('En fabricación')), true);
   await filter('Todas').click();
   await page.locator('#admin-search').fill('berta');
   assert.equal(await visibleCards().count(), 1);
@@ -195,7 +197,7 @@ test('panel en el navegador', { timeout: 60_000, skip: !browser && 'no hay Edge 
   // Con el teclado, las flechas no guardan; Enter guarda una sola vez el estado elegido.
   const beforeKeys = saves.length;
   await status(ANA).focus();
-  await page.keyboard.press('ArrowDown');
+  // Nueva → Pagada (una flecha).
   await page.keyboard.press('ArrowDown');
   assert.equal(saves.length, beforeKeys, 'las flechas no deben guardar');
   assert.equal(await status(ANA).inputValue(), 'pagada');
