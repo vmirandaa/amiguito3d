@@ -1,5 +1,5 @@
-// Galería de la portada: "Foto original" / "Figura 3D" cambia la imagen de todos los ejemplos (se funden en CSS),
-// y los ejemplos pasan de lado deslizando o con las flechas.
+// Galería de la portada: cada ejemplo muestra la foto y su figura lado a lado; pasan de lado deslizando o con las
+// flechas.
 const compare = document.querySelector('.compare');
 if (compare) {
   const slides = compare.querySelector('.compare-slides');
@@ -8,14 +8,6 @@ if (compare) {
   const prev = compare.querySelector('.compare-prev');
   const next = compare.querySelector('.compare-next');
   const smooth = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
-
-  for (const button of compare.querySelectorAll('[data-show]')) {
-    button.addEventListener('click', () => {
-      compare.dataset.view = button.dataset.show;
-      for (const other of compare.querySelectorAll('[data-show]'))
-        other.setAttribute('aria-pressed', String(other === button));
-    });
-  }
 
   // Hasta dónde puede llegar cada ejemplo: en pantallas anchas los últimos no alcanzan el borde izquierdo y se
   // quedan todos en el final del recorrido.

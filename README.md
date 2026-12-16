@@ -166,8 +166,8 @@ En las preguntas frecuentes de la portada hay un formulario (nombre, correo y me
 
 Programarlo una vez al día:
 
-- **Windows (Programador de tareas):** Crear tarea básica → Diariamente → Iniciar un programa: `cmd`, con los argumentos `/c cd /d C:\ruta\a\fotoforma3d && npm run backup >> respaldos\registro.txt 2>&1`.
-- **Linux o Mac (cron):** `crontab -e` y una línea como `0 3 * * * cd /ruta/a/fotoforma3d && npm run backup >> respaldos/registro.txt 2>&1`.
+- **Windows (Programador de tareas):** Crear tarea básica → Diariamente → Iniciar un programa: `cmd`, con los argumentos `/c cd /d C:\ruta\a\amiguito3d && npm run backup >> respaldos\registro.txt 2>&1`.
+- **Linux o Mac (cron):** `crontab -e` y una línea como `0 3 * * * cd /ruta/a/amiguito3d && npm run backup >> respaldos/registro.txt 2>&1`.
 - **En el hosting:** la mayoría (Render, Railway…) tiene "cron jobs" o tareas programadas: el comando es `npm run backup`.
 
 Un respaldo en el mismo servidor no sirve si el servidor se pierde. Cada cierto tiempo, saca una copia de `respaldos/` fuera: a Google Drive (la aplicación de escritorio sincroniza una carpeta) o a un almacenamiento como Cloudflare R2. Ese paso queda a cargo del dueño; no está automatizado.

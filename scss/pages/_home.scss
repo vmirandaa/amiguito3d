@@ -124,34 +124,15 @@
       radial-gradient(90% 65% at 50% 105%, var(--color-dusk-blue), transparent 78%);
     mask-image: linear-gradient(to bottom, #000 55%, transparent);
   }
-  .compare-frame { box-shadow: 0 30px 60px -24px oklch(5% 0.02 262 / 0.9); }
+  .compare-frame img { box-shadow: 0 30px 60px -24px oklch(5% 0.02 262 / 0.9); }
 }
-// Ruleta de ejemplos: arriba se elige foto o figura; los ejemplos pasan de lado y se detienen uno a la vez.
+// Ruleta de ejemplos: cada uno muestra la foto original y su figura lado a lado; pasan de lado y se detienen uno a la vez.
 .compare { display: grid; gap: var(--space-lg); padding-top: var(--space-2xl); }
-.compare-toggle {
-  justify-self: center;
-  display: inline-flex;
-  padding: 4px;
-  border: var(--rule-hair) solid var(--color-band-rule);
-  border-radius: var(--radius-pill);
-  button {
-    min-height: 44px;
-    padding: 0 var(--space-lg);
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: none;
-    color: var(--color-band-ink);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
-  }
-  // La elegida va en el color del texto de la banda: de día la banda es naranja y un botón naranja no se distinguía.
-  button[aria-pressed="true"] { background: var(--color-band-ink); color: var(--color-band-paper); }
-}
 .compare-slides {
   position: relative;
   display: flex;
+  max-width: 800px;
+  margin-inline: auto;
   gap: var(--space-lg);
   overflow-x: auto;
   scroll-snap-type: x mandatory;
@@ -159,20 +140,23 @@
   list-style: none;
   &::-webkit-scrollbar { display: none; }
 }
-.compare-slide { flex: 0 0 min(100%, 520px); scroll-snap-align: start; display: grid; gap: var(--space-md); }
+.compare-slide { flex: 0 0 100%; scroll-snap-align: start; display: grid; gap: var(--space-md); }
 // El último se alinea al final: en pantallas anchas no alcanza a llegar al borde izquierdo y el imán lo devolvía.
 .compare-slide:last-child { scroll-snap-align: end; }
 .compare-frame {
-  position: relative;
-  aspect-ratio: 1;
-  overflow: hidden;
-  border-radius: var(--radius-card);
-  box-shadow: 0 24px 48px -20px color-mix(in oklab, var(--color-band-ink) 45%, transparent);
-  img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity var(--dur-long) var(--ease-out), scale var(--dur-long) var(--ease-out), filter var(--dur-long) var(--ease-out); }
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+  figure { display: grid; gap: var(--space-xs); }
+  img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: var(--radius-card);
+    box-shadow: 0 24px 48px -20px color-mix(in oklab, var(--color-band-ink) 45%, transparent);
+  }
+  figcaption { font-size: var(--text-sm); color: var(--color-band-muted); }
 }
-// La que no se muestra queda transparente, un poco más grande y difuminada: al cambiar, una se funde en la otra.
-.compare[data-view="foto"] .compare-figure, .compare[data-view="figura"] .compare-photo { opacity: 0; scale: 1.04; filter: blur(6px); }
-@media (prefers-reduced-motion: reduce) { .compare-frame img { transition: none; } }
 .compare-nav { display: flex; justify-content: center; align-items: center; gap: var(--space-md); font-size: var(--text-sm); color: var(--color-band-muted); }
 .compare-nav button {
   width: 44px;

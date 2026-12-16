@@ -109,8 +109,8 @@
       </div>
     </section>
 
-    <!-- Galería: ejemplos de foto original y su figura. Arriba se elige "Foto original" o "Figura 3D" y las imágenes
-         se funden de una a otra; los ejemplos pasan de lado (deslizando o con las flechas). js/gallery.js.
+    <!-- Galería: cada ejemplo muestra la foto original y su figura lado a lado, para compararlas de inmediato;
+         los ejemplos pasan de lado (deslizando o con las flechas). js/gallery.js.
          EJEMPLOS PROVISORIOS: hechos con Tripo desde fotos de Wikimedia Commons; reemplázalos por figuras reales del taller. -->
     <section class="gallery" id="galeria" aria-labelledby="galeria-title">
       <div class="container gallery-sticky">
@@ -118,65 +118,61 @@
           <h2 id="galeria-title">Galería</h2>
           <p>De la foto a la figura.</p>
         </div>
-        <div class="compare" data-view="foto">
-          <div class="compare-toggle" role="group" aria-label="Qué mostrar">
-            <button type="button" data-show="foto" aria-pressed="true">Foto original</button>
-            <button type="button" data-show="figura" aria-pressed="false">Figura 3D</button>
-          </div>
+        <div class="compare">
           <ul class="compare-slides" id="compare-slides" tabindex="0" aria-label="Ejemplos de figuras">
           <li class="compare-slide" aria-roledescription="ejemplo" aria-label="1 de 8">
             <div class="compare-frame">
-              <img class="compare-photo" src="assets/images/galeria-corgi-foto.webp" width="800" height="800" alt="Foto de un corgi parado en dos patas" loading="lazy">
-              <img class="compare-figure" src="assets/images/galeria-corgi-figura.webp" width="800" height="800" alt="Figura en blanco del mismo corgi, estilo realista" loading="lazy">
+              <figure><img src="assets/images/galeria-corgi-foto.webp" width="800" height="800" alt="Foto de un corgi parado en dos patas" loading="lazy"><figcaption>Foto original</figcaption></figure>
+              <figure><img src="assets/images/galeria-corgi-figura.webp" width="800" height="800" alt="Figura en blanco del mismo corgi, estilo realista" loading="lazy"><figcaption>Figura 3D</figcaption></figure>
             </div>
             <p class="pair-cap"><span class="pair-name">Luna</span><span>Corgi, estilo realista</span></p>
           </li>
           <li class="compare-slide" aria-roledescription="ejemplo" aria-label="2 de 8">
             <div class="compare-frame">
-              <img class="compare-photo" src="assets/images/galeria-gato-foto.webp" width="800" height="800" alt="Foto de un gato atigrado durmiendo enrollado en un sillón" loading="lazy">
-              <img class="compare-figure" src="assets/images/galeria-gato-figura.webp" width="800" height="800" alt="Figura en blanco del mismo gato durmiendo, estilo realista" loading="lazy">
+              <figure><img src="assets/images/galeria-gato-foto.webp" width="800" height="800" alt="Foto de un gato atigrado durmiendo enrollado en un sillón" loading="lazy"><figcaption>Foto original</figcaption></figure>
+              <figure><img src="assets/images/galeria-gato-figura.webp" width="800" height="800" alt="Figura en blanco del mismo gato durmiendo, estilo realista" loading="lazy"><figcaption>Figura 3D</figcaption></figure>
             </div>
             <p class="pair-cap"><span class="pair-name">Mishi</span><span>Gato, estilo realista</span></p>
           </li>
           <li class="compare-slide" aria-roledescription="ejemplo" aria-label="3 de 8">
             <div class="compare-frame">
-              <img class="compare-photo" src="assets/images/galeria-corgi-foto.webp" width="800" height="800" alt="Foto de un corgi parado en dos patas" loading="lazy">
-              <img class="compare-figure" src="assets/images/galeria-corgi-animado.webp" width="800" height="800" alt="Figura en blanco del mismo corgi, estilo animado" loading="lazy">
+              <figure><img src="assets/images/galeria-corgi-foto.webp" width="800" height="800" alt="Foto de un corgi parado en dos patas" loading="lazy"><figcaption>Foto original</figcaption></figure>
+              <figure><img src="assets/images/galeria-corgi-animado.webp" width="800" height="800" alt="Figura en blanco del mismo corgi, estilo animado" loading="lazy"><figcaption>Figura 3D</figcaption></figure>
             </div>
             <p class="pair-cap"><span class="pair-name">Luna</span><span>Corgi, estilo animado</span></p>
           </li>
           <li class="compare-slide" aria-roledescription="ejemplo" aria-label="4 de 8">
             <div class="compare-frame">
-              <img class="compare-photo" src="assets/images/galeria-gato-foto.webp" width="800" height="800" alt="Foto de un gato atigrado durmiendo enrollado en un sillón" loading="lazy">
-              <img class="compare-figure" src="assets/images/galeria-gato-animado.webp" width="800" height="800" alt="Figura en blanco del mismo gato sentado, estilo animado, sobre una base" loading="lazy">
+              <figure><img src="assets/images/galeria-gato-foto.webp" width="800" height="800" alt="Foto de un gato atigrado durmiendo enrollado en un sillón" loading="lazy"><figcaption>Foto original</figcaption></figure>
+              <figure><img src="assets/images/galeria-gato-animado.webp" width="800" height="800" alt="Figura en blanco del mismo gato sentado, estilo animado, sobre una base" loading="lazy"><figcaption>Figura 3D</figcaption></figure>
             </div>
             <p class="pair-cap"><span class="pair-name">Mishi</span><span>Gato, estilo animado con base</span></p>
           </li>
           <li class="compare-slide" aria-roledescription="ejemplo" aria-label="5 de 8">
             <div class="compare-frame">
-              <img class="compare-photo" src="assets/images/galeria-corgi-foto.webp" width="800" height="800" alt="Foto de un corgi parado en dos patas" loading="lazy">
-              <img class="compare-figure" src="assets/images/galeria-corgi-nombre.webp" width="800" height="800" alt="Figura en blanco del mismo corgi sobre una base con el nombre LUNA" loading="lazy">
+              <figure><img src="assets/images/galeria-corgi-foto.webp" width="800" height="800" alt="Foto de un corgi parado en dos patas" loading="lazy"><figcaption>Foto original</figcaption></figure>
+              <figure><img src="assets/images/galeria-corgi-nombre.webp" width="800" height="800" alt="Figura en blanco del mismo corgi sobre una base con el nombre LUNA" loading="lazy"><figcaption>Figura 3D</figcaption></figure>
             </div>
             <p class="pair-cap"><span class="pair-name">Luna</span><span>Corgi, base con su nombre</span></p>
           </li>
           <li class="compare-slide" aria-roledescription="ejemplo" aria-label="6 de 8">
             <div class="compare-frame">
-              <img class="compare-photo" src="assets/images/galeria-gato-foto.webp" width="800" height="800" alt="Foto de un gato atigrado durmiendo enrollado en un sillón" loading="lazy">
-              <img class="compare-figure" src="assets/images/galeria-gato-alcancia.webp" width="800" height="800" alt="Alcancía en blanco con la forma del mismo gato durmiendo" loading="lazy">
+              <figure><img src="assets/images/galeria-gato-foto.webp" width="800" height="800" alt="Foto de un gato atigrado durmiendo enrollado en un sillón" loading="lazy"><figcaption>Foto original</figcaption></figure>
+              <figure><img src="assets/images/galeria-gato-alcancia.webp" width="800" height="800" alt="Alcancía en blanco con la forma del mismo gato durmiendo" loading="lazy"><figcaption>Figura 3D</figcaption></figure>
             </div>
             <p class="pair-cap"><span class="pair-name">Mishi</span><span>Gato, alcancía</span></p>
           </li>
           <li class="compare-slide" aria-roledescription="ejemplo" aria-label="7 de 8">
             <div class="compare-frame">
-              <img class="compare-photo" src="assets/images/galeria-corgi-foto.webp" width="800" height="800" alt="Foto de un corgi parado en dos patas" loading="lazy">
-              <img class="compare-figure" src="assets/images/galeria-corgi-alcancia.webp" width="800" height="800" alt="Alcancía en blanco con la forma del mismo corgi, sobre una base" loading="lazy">
+              <figure><img src="assets/images/galeria-corgi-foto.webp" width="800" height="800" alt="Foto de un corgi parado en dos patas" loading="lazy"><figcaption>Foto original</figcaption></figure>
+              <figure><img src="assets/images/galeria-corgi-alcancia.webp" width="800" height="800" alt="Alcancía en blanco con la forma del mismo corgi, sobre una base" loading="lazy"><figcaption>Figura 3D</figcaption></figure>
             </div>
             <p class="pair-cap"><span class="pair-name">Luna</span><span>Corgi, alcancía con base</span></p>
           </li>
           <li class="compare-slide" aria-roledescription="ejemplo" aria-label="8 de 8">
             <div class="compare-frame">
-              <img class="compare-photo" src="assets/images/galeria-corgi-foto.webp" width="800" height="800" alt="Foto de un corgi parado en dos patas" loading="lazy">
-              <img class="compare-figure" src="assets/images/galeria-corgi-anfora.webp" width="800" height="800" alt="Ánfora en blanco con el mismo corgi sentado sobre la tapa" loading="lazy">
+              <figure><img src="assets/images/galeria-corgi-foto.webp" width="800" height="800" alt="Foto de un corgi parado en dos patas" loading="lazy"><figcaption>Foto original</figcaption></figure>
+              <figure><img src="assets/images/galeria-corgi-anfora.webp" width="800" height="800" alt="Ánfora en blanco con el mismo corgi sentado sobre la tapa" loading="lazy"><figcaption>Figura 3D</figcaption></figure>
             </div>
             <p class="pair-cap"><span class="pair-name">Luna</span><span>Corgi, ánfora con nombre</span></p>
           </li>
