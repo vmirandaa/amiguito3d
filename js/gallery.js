@@ -51,8 +51,7 @@ if (compare) {
     };
     frame = requestAnimationFrame(step);
   };
-  // Si la persona desliza con el dedo, la rueda o el trackpad, manda ella.
-  for (const type of ['pointerdown', 'wheel', 'touchstart'])
+  for (const type of ['pointerdown', 'touchstart'])
     slides.addEventListener(
       type,
       () => {
@@ -62,6 +61,16 @@ if (compare) {
       },
       { passive: true }
     );
+  slides.addEventListener(
+    'wheel',
+    (event) => {
+      cancelAnimationFrame(frame);
+      slides.style.scrollSnapType = '';
+      target = null;
+      if (event.deltaX !== 0 || event.shiftKey) event.preventDefault();
+    },
+    { passive: false }
+  );
   prev.addEventListener('click', () => go(index - 1));
   next.addEventListener('click', () => go(index + 1));
   // Al deslizar con el dedo, el contador sigue el ejemplo a la vista mientras se mueve (una vez por cuadro).

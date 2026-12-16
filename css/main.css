@@ -1354,6 +1354,8 @@ legend {
 .compare-slides {
   position: relative;
   display: flex;
+  width: 100%;
+  min-width: 0;
   max-width: 800px;
   margin-inline: auto;
   gap: var(--space-lg);
