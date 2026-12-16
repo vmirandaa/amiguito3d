@@ -1,16 +1,14 @@
-// Reserva de la figura: tamaño, acabado (en blanco o pintada), extras, cantidad, total y envío del pedido.
-// También el acabado del visor, porque elegir "pintada" muestra la vista previa con sus colores.
+// Reserva de la figura: tamaño, acabado (en blanco o pintada), cantidad, total y envío del pedido.
+// También arma las opciones que se eligen antes de generar (estilo, formato y base, en #look-options): cambian la
+// imagen, así que van en el paso 1, pero su precio se suma aquí.
 import { el, PHONE_QUERY, showFieldError, clearFieldError } from '../dom.js';
 import { loadCatalog } from '../catalog.js';
 import { requestJson } from '../api.js';
-import { paintMaterials } from '../viewer.js';
 import { BASE_NAME_MAX, maxQuantity, canPaint, unitPrice, formatPrice, transferRows } from '../rules.js';
 import { loadSite, payMode } from '../site.js';
 import { state, notifyChange } from './shared.js';
 import { clearDraft, resumeSaving, flushDraft } from './draft.js';
 
-const finishWhite = document.querySelector('#finish-white');
-const finishColor = document.querySelector('#finish-color');
 const orderForm = document.querySelector('#order-form');
 const sizeOptions = document.querySelector('#size-options');
 const orderName = document.querySelector('#order-name');
@@ -22,6 +20,7 @@ const paintPrice = document.querySelector('#paint-price');
 const finishNote = document.querySelector('#finish-note');
 const orderTotal = document.querySelector('#order-total');
 const extrasBox = document.querySelector('#extras-options');
+const lookBox = document.querySelector('#look-options');
 const giftInput = document.querySelector('#order-gift');
 const giftFields = document.querySelector('#gift-fields');
 const orderBar = document.querySelector('#order-bar');
@@ -30,7 +29,6 @@ const orderBarButton = orderBar.querySelector('button');
 const phoneQuery = window.matchMedia(PHONE_QUERY);
 let orderBusy = false;
 let orderSent = false;
-let originalMaterials = [];
 let catalogSizes = [];
 let catalogExtras = { formatos: [], estilos: [], bases: [], cantidadMaxima: 10 };
 let baseNameInput = null;
@@ -50,10 +48,9 @@ function selectedFinish() {
   const checked = orderForm.querySelector('input[name="finish"]:checked');
   return checked ? checked.value : 'blanco';
 }
-// Botones de la reserva y del acabado: solo con una vista previa lista y sin otra en curso.
+// Botón de reservar: solo con una vista previa lista y sin otra en curso.
 export function syncOrderButtons() {
   orderSubmit.disabled = state.generationBusy || orderBusy || orderSent || !state.hasGeneratedModel || !selectedSize();
-  finishWhite.disabled = finishColor.disabled = !state.hasGeneratedModel;
   updateOrderBar();
 }
 
@@ -87,30 +84,19 @@ orderBarButton.addEventListener('click', () => {
   updateOrderBar();
 });
 
-// --- Acabado de la vista previa: en blanco (como se imprime) o con los colores de la foto ---
-function applyFinish(kind) {
-  const white = kind !== 'color';
-  paintMaterials(originalMaterials, white);
-  finishWhite.setAttribute('aria-pressed', String(white));
-  finishColor.setAttribute('aria-pressed', String(!white));
-}
-// Una vista previa nueva quedó en el visor: se puede reservar, con el acabado que esté elegido.
-export function previewReady(id, materials) {
+// Una vista previa nueva quedó lista: se puede reservar.
+export function previewReady(id) {
   state.taskId = id;
   state.hasGeneratedModel = true;
   orderSent = false;
   // Tras una reserva, una figura nueva se puede reservar de nuevo y vuelve a guardarse en el borrador.
   orderSubmit.textContent = 'Reservar mi figura';
   resumeSaving();
-  originalMaterials = materials;
-  applyFinish(selectedFinish() === 'pintada' ? 'color' : 'white');
 }
-finishWhite.addEventListener('click', () => applyFinish('white'));
-finishColor.addEventListener('click', () => applyFinish('color'));
 
 // --- Extras del pedido: formato, estilo, base y cantidad (las opciones y recargos vienen de data/catalog.json) ---
 function checkedValue(name, fallback) {
-  const checked = orderForm.querySelector('input[name="' + name + '"]:checked');
+  const checked = document.querySelector('input[name="' + name + '"]:checked');
   return checked ? checked.value : fallback;
 }
 function selectedExtras() {
@@ -127,6 +113,22 @@ function selectedExtras() {
     baseName: base.conNombre && baseNameInput ? baseNameInput.value.trim() : '',
     quantity
   };
+}
+// Lo que se manda al generar la vista previa (y lo que el servidor usa al reservar).
+export function lookChoices() {
+  const extras = selectedExtras();
+  return { format: extras.formato.id, style: extras.estilo.id, base: extras.base.id, baseName: extras.baseName };
+}
+// Las mismas opciones, para mostrar un resumen junto a la vista previa.
+export function lookSummary(options) {
+  const name = (list, id) => list.find((item) => item.id === id)?.nombre || '';
+  return [
+    name(catalogExtras.estilos, options?.style),
+    name(catalogExtras.formatos, options?.format),
+    name(catalogExtras.bases, options?.base) + (options?.baseName ? ' «' + options.baseName + '»' : '')
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 function priceLabel(value) {
   return Number(value) > 0 ? '+' + formatPrice(value) : 'Incluido';
@@ -150,7 +152,10 @@ function buildChoiceGroup(legend, name, options) {
         index === 0,
         option.nombre,
         [option.detalle, priceLabel(option.precio)].filter(Boolean).join(', '),
-        updateOrderTotal
+        () => {
+          updateOrderTotal();
+          notifyChange();
+        }
       )
     )
   );
@@ -160,11 +165,11 @@ function buildExtras(extras) {
   catalogExtras = { ...catalogExtras, ...extras };
   extrasBox.replaceChildren();
   const groups = [
-    buildChoiceGroup('Formato', 'format', extras.formatos),
     buildChoiceGroup('Estilo', 'style', extras.estilos),
+    buildChoiceGroup('Formato', 'format', extras.formatos),
     buildChoiceGroup('Base', 'base', extras.bases)
   ].filter(Boolean);
-  extrasBox.append(...groups);
+  lookBox.append(...groups);
 
   // Nombre para la base: aparece solo con una base que lo lleva.
   baseNameInput = el('input', {
@@ -175,8 +180,11 @@ function buildExtras(extras) {
     autocomplete: 'off',
     placeholder: 'Ej.: Luna'
   });
-  baseNameInput.addEventListener('input', updateOrderTotal);
-  extrasBox.append(
+  baseNameInput.addEventListener('input', () => {
+    updateOrderTotal();
+    notifyChange();
+  });
+  lookBox.append(
     el(
       'div',
       { className: 'field-block base-name', hidden: true },
@@ -228,7 +236,7 @@ function updateOrderTotal() {
   const painted = paintable && selectedFinish() === 'pintada';
   finishNote.hidden = !painted;
   const extras = selectedExtras();
-  const nameBlock = extrasBox && extrasBox.querySelector('.base-name');
+  const nameBlock = lookBox.querySelector('.base-name');
   if (nameBlock) nameBlock.hidden = !extras.base.conNombre;
   orderTotal.hidden = !size;
   if (size) {
@@ -242,13 +250,9 @@ function updateOrderTotal() {
     orderBarTotal.replaceChildren(el('strong', formatPrice(unit * extras.quantity)), el('small', 'más envío'));
   }
 }
-orderForm.querySelectorAll('input[name="finish"]').forEach((radio) =>
-  radio.addEventListener('change', () => {
-    updateOrderTotal();
-    // Al elegir pintada se muestra la vista previa con sus colores, que es la guía del taller.
-    if (state.hasGeneratedModel) applyFinish(selectedFinish() === 'pintada' ? 'color' : 'white');
-  })
-);
+orderForm
+  .querySelectorAll('input[name="finish"]')
+  .forEach((radio) => radio.addEventListener('change', updateOrderTotal));
 
 // Regalo: la casilla muestra "Para quién" y la dedicatoria.
 function showGiftFields() {
@@ -267,13 +271,16 @@ function orderData() {
 
 // --- Borrador: todo el formulario de la reserva, para guardarlo y recuperarlo ---
 export function readOrderChoices() {
-  return Object.fromEntries(new FormData(orderForm));
+  const look = [...lookBox.querySelectorAll('input')]
+    .filter((input) => (input.type === 'radio' ? input.checked : true))
+    .map((input) => [input.name, input.value]);
+  return { ...Object.fromEntries(new FormData(orderForm)), ...Object.fromEntries(look) };
 }
 // Devuelve cada dato a su campo por el nombre. Una opción que ya no exista en el catálogo se ignora y queda la que
 // había; una casilla marcada se guardó con su nombre y una sin marcar no aparece.
 export function applyOrderChoices(saved) {
   if (!saved || typeof saved !== 'object') return;
-  for (const field of orderForm.elements) {
+  for (const field of [...orderForm.elements, ...lookBox.querySelectorAll('input')]) {
     if (!field.name || field.type === 'submit' || field.type === 'button') continue;
     clearFieldError(field);
     const value = saved[field.name];
@@ -336,10 +343,6 @@ orderForm.addEventListener('submit', async (event) => {
     return;
   }
   const extras = selectedExtras();
-  if (extras.base.conNombre && !extras.baseName) {
-    showFieldError(baseNameInput, 'Escribe el nombre que va en la base.');
-    return;
-  }
   orderBusy = true;
   notifyChange();
   setOrderStatus('Enviando tu reserva…');
@@ -383,12 +386,14 @@ orderForm.addEventListener('submit', async (event) => {
           '.',
         result.transfer
       );
+      reservedHandler(result.code, data.email);
       return;
     }
     showReserved(
       result.code,
       result.paid ? PAID_TEXT : ' recibida. Te escribiremos a ' + data.email + ' para confirmar el pago y el envío.'
     );
+    reservedHandler(result.code, data.email);
   } catch (error) {
     setOrderStatus(error.message || 'No se pudo registrar la reserva.', 'error');
   } finally {
@@ -398,6 +403,12 @@ orderForm.addEventListener('submit', async (event) => {
     if (!orderSent && document.activeElement === document.body) orderSubmit.focus();
   }
 });
+
+// Al reservar (sin pasar por Flow) el creador muestra el 3D cuando esté listo: necesita el código y el correo.
+let reservedHandler = () => {};
+export function onReserved(handler) {
+  reservedHandler = handler;
+}
 
 // Reserva lista: el código destacado, el enlace al seguimiento y un botón para copiar el código.
 function showReserved(code, text, bank) {
@@ -479,7 +490,8 @@ export function readPaymentResult() {
 }
 
 const PAYING_KEY = 'amiguito-pagando';
-const PAID_TEXT = ' pagada. Te llegará la confirmación por correo y te avisaremos cuando salga del taller.';
+const PAID_TEXT =
+  ' pagada. Te llegará la confirmación por correo, y en unos minutos verás su figura en 3D en Mi pedido.';
 const REVIEW_TEXT = (code) =>
   'Flow recibió tu pago, pero tenemos que revisarlo antes de confirmar la reserva ' +
   code +

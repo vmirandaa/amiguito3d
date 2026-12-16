@@ -1,6 +1,6 @@
 # AMIGUITO 3D · Figuras 3D de mascotas
 
-La portada (`index.html`) presenta el servicio: una figura 3D de tu mascota hecha desde su foto. El creador (`crear.html`) sigue tres pasos: subir la foto, revisar la vista previa en 3D y reservar la figura en el tamaño elegido.
+La portada (`index.html`) presenta el servicio: una figura 3D de tu mascota hecha desde su foto. El creador (`crear.html`) sigue tres pasos: subir la foto y elegir estilo, formato y base; ver una vista previa (una imagen 2D, hasta 3 por figura) y reservar la figura en el tamaño elegido. Al reservar se genera el 3D desde la imagen elegida, y el cliente lo ve en la confirmación y en Mi pedido.
 
 ## Ponerlo en marcha
 
@@ -20,7 +20,7 @@ No pongas la clave dentro de los archivos HTML o JavaScript del navegador ni la 
 - `design.md`: el sistema de diseño fijo (colores, tipos, controles y reglas). Léelo antes de cambiar el diseño.
 - `js/`: módulos del navegador (cada archivo dice con `import` qué usa de los otros). Por ser módulos, las páginas deben abrirse desde el servidor (`npm start`) o GitHub Pages, no con doble clic en el archivo.
   - `main.js` va en todas las páginas (tema, menú y la portada); `creator.js` (creador), `account.js` (Mi pedido e ingreso), `admin.js` (panel, con sus partes en `js/admin/`) y `contact.js` (formulario de contacto de la portada) van en la suya. `theme-boot.js` es un script clásico que aplica el modo oscuro antes de dibujar cada página.
-  - `creator/`: las partes del creador. `photos.js` (subida libre o por ángulos), `wizard.js` (el formulario en dos pantallas en celular), `waiting.js` (pantalla de espera), `order.js` (tamaño, extras, total y reserva), `draft.js` (el borrador que se guarda en el navegador, en IndexedDB, para no perder las fotos al recargar) y `shared.js` (el estado que comparten). `creator.js` las coordina y genera la vista previa.
+  - `creator/`: las partes del creador. `photos.js` (subida libre o por ángulos), `wizard.js` (el formulario en tres pantallas en celular), `waiting.js` (pantalla de espera), `order.js` (tamaño, extras, total y reserva), `draft.js` (el borrador que se guarda en el navegador, en IndexedDB, para no perder las fotos al recargar) y `shared.js` (el estado que comparten). `creator.js` las coordina y genera la vista previa.
   - Compartido: `catalog.js` (catálogo y precios), `viewer.js` (visor 3D), `dom.js` (el ayudante `el` para armar elementos), `api.js` (llamadas al servidor con mensajes para la persona), `csv.js` (exportación del panel, a prueba de fórmulas de Excel), `photo-check.js` (aviso de foto oscura o borrosa) y `rules.js`.
   - `rules.js` lo usa también el servidor: límites de fotos, código de reserva, cantidad máxima, nombre de la base y el cálculo del precio. Si cambias una regla, cambia en los dos lados.
 - `data/catalog.json`: tallas, precios y extras.
@@ -28,7 +28,7 @@ No pongas la clave dentro de los archivos HTML o JavaScript del navegador ni la 
 - `server.mjs`: el servidor. Solo decide qué atiende cada dirección; el trabajo está en `lib/`.
 - `lib/`: el servidor por tema.
   - `config.mjs` (lee `.env`; carpetas, puerto y servicio 3D), `http.mjs` (responder y leer solicitudes).
-  - `previews.mjs` (fotos → servicio 3D → modelo, con los límites por visitante), `orders.mjs` (reservas y seguimiento), `admin.mjs` (ingreso y panel), `static.mjs` (páginas e imágenes).
+  - `previews.mjs` (fotos y opciones → imagen de la vista previa, con los límites por visitante), `prompts.mjs` (la instrucción para la imagen según estilo, formato y base), `orders.mjs` (reservas y seguimiento), `admin.mjs` (ingreso y panel), `static.mjs` (páginas e imágenes).
   - `order-rules.mjs` (extras y textos de la reserva) y `pass.mjs` (protección contra envíos automáticos): reglas sin disco ni red, con pruebas.
   - `flow.mjs` (pago con Flow), `contact.mjs` (formulario de contacto) y `health.mjs` (la ruta de salud para el monitoreo).
 - `mailer.mjs`: los correos.
@@ -40,19 +40,24 @@ No pongas la clave dentro de los archivos HTML o JavaScript del navegador ni la 
 
 ## Vista previa
 
-La vista previa la genera un servicio externo con cobro por créditos. Como es gratis para el visitante, cada una la pagas tú. El servicio es **Tripo**. Cuesta 30 créditos (US$0,30) por vista previa con colores, o 20 sin colores (`TRIPO_TEXTURE=false`). Si el cliente sube foto de frente y al menos otra de costado o espalda (con la subida por ángulos; en "Foto suelta" va una sola foto, que cuenta como frente), usa la multivista de Tripo; si no, genera desde una sola foto. Tripo no acepta texto junto a las fotos: las indicaciones de cola, orejas o detalles no llegan al modelo, pero quedan en la reserva para el taller. `TRIPO_MODEL` permite fijar otra versión del modelo.
-Cuando una vista previa está lista, el servidor descarga el modelo y lo guarda junto a las fotos, así no depende de cuánto dure el enlace del servicio. Si el servicio falla (por ejemplo, sin créditos o con la clave equivocada), el cliente ve un mensaje simple y el motivo exacto queda en la consola del servidor.
+La vista previa la genera un servicio externo con cobro por créditos. Como es gratis para el visitante, cada una la pagas tú. El servicio es **Tripo**, en dos partes:
+
+- **Vista previa (imagen 2D):** "imagen a imagen" de Tripo, con la foto de frente (o la primera) y una instrucción armada en `lib/prompts.mjs` según el estilo (realista o animado), el formato (figura, alcancía, ánfora o cuadro) y la base (con el nombre grabado si la eligió). Cuesta 5 créditos (US$0,05) y tarda unos 20 a 30 segundos. Con las mismas fotos el cliente puede pedir otra, hasta 3 por figura (`MAX_PREVIEWS` en `js/rules.js`); cada una cuenta también para los límites por conexión y del sitio. `TRIPO_IMAGE_MODEL` permite fijar otro modelo de imagen.
+- **3D al reservar:** el servidor pide el 3D desde la última imagen que salió bien (sin colores, porque la figura es blanca): 20 créditos (US$0,20), unos 2 minutos. Queda en `pedidos/<código>.glb`; el estado del pedido (`model3d` en `estados.json`) se revisa cada 15 segundos hasta que el modelo se descarga. Si falla, el panel muestra "Reintentar 3D". Tripo guarda la imagen 7 días: después ya no se puede volver a pedir el 3D desde ella. `TRIPO_MODEL` permite fijar otra versión del modelo 3D.
+
+Las demás fotos y las indicaciones de cola, orejas o detalles no llegan a Tripo, pero quedan en la reserva para el taller.
+Cuando una vista previa está lista, el servidor descarga la imagen y la guarda junto a las fotos, así no depende de cuánto dure el enlace del servicio; al reservar se copia como `pedidos/<código>-vista.png`. Si el servicio falla (por ejemplo, sin créditos o con la clave equivocada), el cliente ve un mensaje simple y el motivo exacto queda en la consola del servidor.
 
 **Aviso al taller:** si Tripo responde que la cuenta no tiene créditos (código 2010) o que la clave no sirve (códigos 2 y 1002), el servidor manda un correo a `NOTIFY_TO` explicando qué pasó y qué hacer. Como mucho manda uno cada 6 horas por cada tipo de problema (se lleva la cuenta en memoria: al reiniciar el servidor vuelve a avisar), y el cliente recibe su respuesta sin esperar el correo. Sin correo configurado, el aviso queda en la consola.
 
 ### Una prueba real con la clave de Tripo
 
-Antes de publicar conviene hacer UNA vista previa real, para confirmar la clave y ver la calidad. Cuesta 30 créditos (unos US$0,30), o 20 con `TRIPO_TEXTURE=false`.
+Antes de publicar conviene hacer UNA vista previa real, para confirmar la clave y ver la calidad. Cuesta 5 créditos (US$0,05); si además reservas, el 3D cuesta 20 más.
 
 1. Pon la clave en `TRIPO_API_KEY` del archivo `.env` (nunca en otro archivo ni en un mensaje) y deja `TRIPO_API_BASE` vacío.
 2. `npm start` y abre [http://127.0.0.1:4173/crear.html](http://127.0.0.1:4173/crear.html). La consola debe decir "Servicio 3D: Tripo (configurado)".
-3. Sube una foto buena (de frente, entera, con luz de día) y genera. Tarda entre 3 y 5 minutos.
-4. Revisa: la figura aparece en el visor, se ve "Con sus colores", la consola dice "vista previa iniciada (una foto)" o "(multivista)" y no hay errores. En el panel de Tripo, el saldo bajó 30 créditos.
+3. Sube una foto buena (de frente, entera, con luz de día), elige estilo y formato, y genera. Tarda menos de un minuto.
+4. Revisa: la imagen aparece en "Su figura", con el resumen de lo elegido, y no hay errores en la consola. En el panel de Tripo, el saldo bajó 5 créditos.
 5. Si falla, la consola dice por qué (por ejemplo, "SIN CRÉDITOS" o "revisa TRIPO_API_KEY").
 
 No hace falta reservar: la vista previa se borra sola a las 24 horas.
@@ -75,7 +80,7 @@ El visitante indica el animal y, si quiere, algún detalle; eso queda en la rese
 
 ### Probar sin gastar créditos
 
-`tools/fake-tripo.mjs` imita la API de Tripo en tu computador: recibe las fotos, "genera" en unos segundos y entrega como resultado la figura de muestra de la portada. Así se puede probar el creador completo (vista previa y reserva) sin clave ni créditos.
+`tools/fake-tripo.mjs` imita la API de Tripo en tu computador: recibe las fotos, "genera" en unos segundos y entrega como vista previa `assets/images/vista-previa-muestra.png` y como 3D la figura de muestra de la portada. Un nombre para la base que diga "FALLA" hace que esa vista previa falle, para ver el mensaje de error. Así se puede probar el creador completo (vista previa y reserva) sin clave ni créditos.
 
 - `npm run dev:fake`: levanta el simulador y el sitio en [http://127.0.0.1:4174](http://127.0.0.1:4174), con una clave de mentira (`simulada`) que reemplaza a la de `.env`, sin correos y con las reservas en una carpeta temporal del sistema (no en `pedidos/`). Se cierra con Ctrl+C.
 - `node tools/fake-tripo.mjs [puerto]`: solo el simulador (por defecto en el puerto 4399). Para apuntar el sitio a él: `TRIPO_API_KEY=simulada` y `TRIPO_API_BASE=http://127.0.0.1:4399/v3`.

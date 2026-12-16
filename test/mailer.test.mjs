@@ -14,7 +14,7 @@ const order = {
   email: 'ana@prueba.test',
   petName: 'Luna',
   species: 'perro',
-  modelFile: 'F-ABCDEF12.glb'
+  previewFile: 'F-ABCDEF12-vista.png'
 };
 
 test('sin SMTP_HOST, SMTP_USER o SMTP_PASS los correos quedan desactivados', () => {

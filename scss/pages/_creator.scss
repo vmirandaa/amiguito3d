@@ -89,6 +89,15 @@
   .field-full { grid-column: 1 / -1; }
 }
 .tail-field { gap: var(--space-sm); }
+// Estilo, formato y base: antes de generar, porque cambian la imagen
+.look-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  padding-top: var(--space-lg);
+  border-top: var(--rule-hair) solid var(--color-rule);
+  h3 { font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-lg); }
+}
 .tail-describe { display: flex; flex-direction: column; gap: var(--space-xs); margin-top: var(--space-xs); }
 
 // Lista de consejos: una columna de hechos, con una marca de verificación tipográfica
@@ -310,7 +319,8 @@
   overflow: hidden;
   model-viewer { width: 100%; height: 100%; display: none; --poster-color: transparent; }
   model-viewer:focus-visible, model-viewer:focus-within { outline: 2px solid var(--color-focus); outline-offset: -4px; }
-  &.ready model-viewer { display: block; }
+  &.ready model-viewer:not([hidden]) { display: block; }
+  .preview-image { width: 100%; height: 100%; object-fit: contain; display: block; }
   &.ready .model-placeholder { display: none; }
 }
 .model-placeholder {
@@ -336,7 +346,13 @@
   color: var(--color-band-ink);
   font-size: var(--text-sm);
 }
-.finish-toggle { align-self: flex-start; }
+.preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  small { font-size: var(--text-sm); color: var(--color-muted); }
+}
 .result-note { font-size: var(--text-sm); color: var(--color-muted); max-width: 62ch; }
 
 .edit-sidebar { position: sticky; top: calc(var(--nav-height) + var(--space-lg)); }
@@ -476,7 +492,10 @@
 // --- Creador por pasos en celular (js/creator/wizard.js agrega .wizard bajo 700 px) ---
 .wizard-head, .wizard-nav { display: none; }
 .studio-form.wizard[data-wizard-current="1"] [data-wizard-step]:not([data-wizard-step="1"]),
-.studio-form.wizard[data-wizard-current="2"] [data-wizard-step]:not([data-wizard-step="2"]) { display: none !important; }
+.studio-form.wizard[data-wizard-current="2"] [data-wizard-step]:not([data-wizard-step="2"]),
+.studio-form.wizard[data-wizard-current="3"] [data-wizard-step]:not([data-wizard-step="3"]) { display: none !important; }
+// En celular el título del paso ya dice "Cómo la quieres".
+.studio-form.wizard .look-options h3 { display: none; }
 .studio-form.wizard .studio-form-heading { display: none; }
 .studio-form.wizard .wizard-head {
   // Recibe el foco al cambiar de paso solo para anunciarlo; no es un control, así que no lleva contorno.

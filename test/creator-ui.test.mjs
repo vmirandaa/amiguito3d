@@ -86,17 +86,27 @@ test('creador en el navegador', { timeout: 90_000, skip: !browser && 'no hay Edg
       timeout: 30_000
     });
 
-  // 1. Foto, cola y permiso: se habilita "Ver su figura en 3D" y la vista previa queda lista.
+  // 1. Foto, cola, estilo y base con nombre, y permiso: se habilita "Ver cómo quedaría" y la vista previa queda lista.
   await page.goto(base + '/crear.html');
   await page.waitForFunction(() => !document.querySelector('#size-options .size-skeleton'));
   assert.ok(await page.locator('#generate-model').isDisabled(), 'sin foto no debería poder generar');
   await page.setInputFiles('#reference-images', PHOTO);
   await page.fill('#pet-name', 'Toby');
   await page.check('input[name="tail"][value="visible"]', { force: true });
+  await page.check('input[name="style"][value="animado"]', { force: true });
+  await page.check('input[name="base"][value="base-nombre"]', { force: true });
   await page.check('#consent', { force: true });
+  // La base con nombre necesita el nombre antes de generar: va en la imagen.
+  assert.match(await page.textContent('#generate-hint'), /nombre para la base/);
+  await page.fill('#base-name', 'Toby');
   await page.waitForFunction(() => !document.querySelector('#generate-model').disabled);
   await page.click('#generate-model');
   await modelReady();
+  assert.match(await page.textContent('#model-state'), /Animado.*«Toby»/);
+  assert.match(await page.textContent('#preview-left'), /2 vistas previas más/);
+  // Otra de la misma figura: cuenta para el máximo de 3.
+  await page.click('#preview-again');
+  await page.waitForFunction(() => /1 vista previa más/.test(document.querySelector('#preview-left').textContent));
 
   // 2. Recargar: el borrador recupera el nombre y abre la misma vista previa.
   await page.waitForTimeout(1500); // el borrador se guarda con un pequeño retraso
@@ -133,8 +143,15 @@ test('creador en el navegador', { timeout: 90_000, skip: !browser && 'no hay Edg
   assert.equal(order.petName, 'Toby');
   assert.equal(order.size, 'L');
   assert.equal(order.finish, 'pintada');
-  assert.equal(order.price, 31990 + 18990);
+  assert.equal(order.style, 'animado');
+  assert.equal(order.baseName, 'Toby');
+  assert.equal(order.price, 31990 + 18990 + 4990 + 5990);
   assert.match(shownTotal.replace(/\D/g, ''), new RegExp(String(order.price)));
+
+  // El 3D se genera desde la imagen elegida y aparece en la misma página (se consulta cada 10 s).
+  await page.waitForFunction(() => document.querySelector('#model-state').textContent === 'Su figura en 3D', null, {
+    timeout: 40_000
+  });
 
   // 5. Después de reservar el borrador se borra: al volver, el creador parte vacío.
   await page.reload();

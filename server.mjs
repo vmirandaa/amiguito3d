@@ -11,11 +11,13 @@ import { mailConfig, sendOverdueAlert } from './mailer.mjs';
 import { ProviderError } from './providers/shared.mjs';
 import { sendJson } from './lib/http.mjs';
 import { issuePass } from './lib/pass.mjs';
-import { handleGenerate, handleStatus, handleModel } from './lib/previews.mjs';
+import { handleGenerate, handleStatus, handleImage, handleAgain } from './lib/previews.mjs';
 import {
   handleOrder,
   handleTracking,
   handleTrackingModel,
+  handleTrackingPreview,
+  checkOrderModels,
   purgeOldPhotos,
   purgeOldOrderData,
   purgeUnpaidOrders,
@@ -51,6 +53,7 @@ const ROUTES = {
   'GET /api/flow/return': handleFlowReturn,
   'POST /api/tracking': handleTracking,
   'POST /api/tracking/model': handleTrackingModel,
+  'POST /api/tracking/preview': handleTrackingPreview,
   'POST /api/admin/login': handleAdminLogin,
   'POST /api/admin/logout': handleAdminLogout
 };
@@ -65,8 +68,10 @@ async function route(request, response) {
   if (pathname.startsWith('/api/admin/')) return await handleAdmin(request, response, pathname);
   const statusMatch = pathname.match(/^\/api\/status\/([0-9a-f-]{36})$/i);
   if (method === 'GET' && statusMatch) return await handleStatus(statusMatch[1], response);
-  const modelMatch = pathname.match(/^\/api\/model\/([0-9a-f-]{36})$/i);
-  if (method === 'GET' && modelMatch) return await handleModel(modelMatch[1], response);
+  const imageMatch = pathname.match(/^\/api\/image\/([0-9a-f-]{36})$/i);
+  if (method === 'GET' && imageMatch) return await handleImage(imageMatch[1], response);
+  const againMatch = pathname.match(/^\/api\/again\/([0-9a-f-]{36})$/i);
+  if (method === 'POST' && againMatch) return await handleAgain(againMatch[1], request, response);
   if (method !== 'GET') return sendJson(response, 405, { error: 'Método no permitido.' });
   const wantsHtml = String(request.headers.accept || '').includes('text/html') && !pathname.startsWith('/api/');
   return await serveStatic(
@@ -181,3 +186,6 @@ setInterval(checkOverdue, HOUR).unref();
 // Va aquí y no al importar lib/previews.mjs: las pruebas lo importan en paralelo y se borraban las fotos entre ellas.
 fs.rmSync(PHOTO_TMP, { recursive: true, force: true });
 setInterval(runPhotoRetention, HOUR).unref();
+// El 3D de cada reserva tarda un par de minutos en el servicio: se revisa seguido hasta que queda guardado.
+checkOrderModels();
+setInterval(checkOrderModels, 15_000).unref();

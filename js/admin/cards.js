@@ -2,8 +2,11 @@
 // muestra, la oculta o ajusta lo que cambió, así lo escrito sin guardar (notas, envío) nunca se pierde.
 import { formatPrice, figureText, SPECIES_LABELS, STATE_LABELS, STATUS_MAIL } from '../rules.js';
 import { el } from '../dom.js';
+import { DEMO } from '../api.js';
 import { boardMessage, setMessage, field, shortDate, postOrder } from './shared.js';
 import { photoThumb } from './photos.js';
+// La imagen que el cliente eligió (en la demo, la de muestra).
+const previewSrc = (order) => (DEMO ? 'assets/images/vista-previa-muestra.png' : '/api/admin/preview/' + order.code);
 import { openModel, downloadModel } from './model.js';
 
 const ordersBox = document.querySelector('#admin-orders');
@@ -136,17 +139,35 @@ function buildCard(order, states, onStatusChange) {
     { 'aria-label': 'Estado de la reserva ' + order.code },
     ...states.map((state) => el('option', { value: state }, STATE_LABELS[state] || state))
   );
+  // Sin 3D todavía: se está generando (aparece al recargar el panel), falló (se puede volver a pedir) o no hay copia.
+  const noModel =
+    order.modelState === 'generando'
+      ? '3D en camino'
+      : order.modelState === 'error'
+        ? 'Reintentar 3D'
+        : 'Sin copia del modelo';
   const view = el(
     'button',
     // El nombre accesible lleva el código: con lector de pantalla, cada tarjeta repetía "Ver en 3D" sin decir de cuál.
     {
       type: 'button',
-      disabled: !order.hasModel,
-      'aria-label': (order.hasModel ? 'Ver en 3D la reserva ' : 'Sin copia del modelo de la reserva ') + order.code
+      disabled: !order.hasModel && order.modelState !== 'error',
+      'aria-label': (order.hasModel ? 'Ver en 3D' : noModel) + ', reserva ' + order.code
     },
-    order.hasModel ? 'Ver en 3D' : 'Sin copia del modelo'
+    order.hasModel ? 'Ver en 3D' : noModel
   );
-  view.addEventListener('click', () => openModel(order));
+  view.addEventListener('click', async () => {
+    if (order.hasModel) return openModel(order);
+    view.disabled = true;
+    try {
+      await postOrder(order, 'model', {}, 'No se pudo pedir el 3D.');
+      view.textContent = '3D en camino';
+      setMessage(boardMessage, 'Pedimos de nuevo el 3D de ' + order.code + '. Recarga el panel en unos minutos.');
+    } catch (error) {
+      view.disabled = false;
+      setMessage(boardMessage, error.message, true);
+    }
+  });
   const download = el(
     'button',
     { type: 'button', hidden: !order.hasModel, 'aria-label': 'Descargar el modelo de la reserva ' + order.code },
@@ -166,6 +187,21 @@ function buildCard(order, states, onStatusChange) {
 
   const notesField = (label, ...content) =>
     card.append(Object.assign(field(label, ...content), { className: 'order-notes' }));
+  if (order.hasPreview)
+    notesField(
+      'Vista previa elegida',
+      el(
+        'a',
+        {
+          className: 'photo-thumb',
+          href: previewSrc(order),
+          target: '_blank',
+          rel: 'noopener',
+          'aria-label': 'Abrir la vista previa de la reserva ' + order.code
+        },
+        el('img', { alt: '', loading: 'lazy', width: 84, height: 84, src: previewSrc(order) })
+      )
+    );
   if (order.photos && order.photos.length) {
     const strip = el(
       'div',

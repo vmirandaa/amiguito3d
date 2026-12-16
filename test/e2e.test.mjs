@@ -95,6 +95,11 @@ test('flujo completo: vista previa, reserva, seguimiento y panel', { timeout: 60
       form.append('species', 'perro');
       form.append('petName', 'Toby');
       form.append('tail', 'visible');
+      // Estilo, formato y base van con la vista previa: la reserva usa los de la imagen, no los que mande después.
+      form.append('format', 'alcancia');
+      form.append('style', 'realista');
+      form.append('base', 'base-nombre');
+      form.append('baseName', 'Toby');
       return fetch(base + '/api/generate', {
         method: 'POST',
         headers: pass ? { 'x-amiguito-pass': pass } : {},
@@ -116,7 +121,7 @@ test('flujo completo: vista previa, reserva, seguimiento y panel', { timeout: 60
     assert.equal((await json('/api/tracking', { code: 'F-00000000', email: 'x@example.test' })).status, 404);
     await sleep(Math.max(0, 4300 - (Date.now() - passIssued)));
 
-    // Vista previa: 202 → avanza hasta done → el GLB se entrega.
+    // Vista previa: 202 → avanza hasta done → la imagen se entrega.
     const started = await generate(passes[0]);
     assert.equal(started.status, 202);
     const { id } = await started.json();
@@ -130,15 +135,26 @@ test('flujo completo: vista previa, reserva, seguimiento y panel', { timeout: 60
     }
     assert.equal(status.status, 'done', JSON.stringify(status));
     assert.ok(seen.has('generating'), 'pasó por "generando": ' + [...seen]);
-    const model = await fetch(base + '/api/model/' + id);
-    assert.equal(model.status, 200);
-    assert.equal(model.headers.get('content-type'), 'model/gltf-binary');
-    assert.equal(
-      Buffer.from(await model.arrayBuffer())
-        .subarray(0, 4)
-        .toString(),
-      'glTF'
-    );
+    assert.equal(status.attempts, 1);
+    const image = await fetch(base + '/api/image/' + id);
+    assert.equal(image.status, 200);
+    assert.equal(image.headers.get('content-type'), 'image/png');
+    // Otra con la misma foto: cuenta como la segunda de 3.
+    const waitDone = async () => {
+      for (let i = 0; i < 100; i += 1) {
+        status = await (await fetch(base + '/api/status/' + id)).json();
+        if (status.status === 'done' || status.status === 'failed') return status;
+        await sleep(100);
+      }
+    };
+    const again = await json('/api/again/' + id, {
+      format: 'alcancia',
+      style: 'realista',
+      base: 'base-nombre',
+      baseName: 'Toby'
+    });
+    assert.equal(again.status, 202);
+    assert.equal((await waitDone()).attempts, 2);
     assert.equal((await generate(passes[2])).status, 202, 'segunda vista previa');
 
     // Reserva: cantidad 11 se rechaza; la válida da un código.
@@ -174,6 +190,26 @@ test('flujo completo: vista previa, reserva, seguimiento y panel', { timeout: 60
     assert.equal(tracked.extrasText, 'alcancía · base con nombre «Toby»');
     assert.equal(tracked.status, 'nueva');
     assert.equal((await json('/api/tracking', { code, email: 'otro@example.test' })).status, 404, 'correo equivocado');
+    // Ya reservada, no se puede pedir otra vista previa de la misma figura.
+    assert.equal((await json('/api/again/' + id, {})).status, 409);
+
+    // El 3D se pide al reservar, desde la imagen elegida, y aparece en el seguimiento cuando está listo.
+    assert.equal(tracked.modelState, 'generando');
+    let modelState;
+    for (let i = 0; i < 60 && modelState !== 'listo'; i += 1) {
+      await sleep(200);
+      modelState = (await (await json('/api/tracking', { code, email: 'cliente@example.test' })).json()).modelState;
+    }
+    assert.equal(modelState, 'listo');
+    const model = await json('/api/tracking/model', { code, email: 'cliente@example.test' });
+    assert.equal(
+      Buffer.from(await model.arrayBuffer())
+        .subarray(0, 4)
+        .toString(),
+      'glTF'
+    );
+    const preview = await json('/api/tracking/preview', { code, email: 'cliente@example.test' });
+    assert.equal(preview.headers.get('content-type'), 'image/png');
 
     // Panel: ingreso, la reserva aparece, cambio de estado y se refleja en el seguimiento.
     assert.equal((await json('/api/admin/login', { ...ADMIN, password: 'mala' })).status, 401);
@@ -181,7 +217,9 @@ test('flujo completo: vista previa, reserva, seguimiento y panel', { timeout: 60
     assert.equal(login.status, 200);
     const cookie = login.headers.get('set-cookie').split(';')[0];
     const board = await (await fetch(base + '/api/admin/orders', { headers: { cookie } })).json();
-    assert.ok(board.orders.some((item) => item.code === code && item.hasModel && item.photos.length === 1));
+    assert.ok(
+      board.orders.some((item) => item.code === code && item.hasModel && item.hasPreview && item.photos.length === 1)
+    );
     const changed = await json('/api/admin/orders/' + code + '/status', { status: 'pagada' }, { cookie });
     assert.equal(changed.status, 200);
     const after = await (await json('/api/tracking', { code, email: 'cliente@example.test' })).json();
@@ -230,14 +268,15 @@ test('flujo completo: vista previa, reserva, seguimiento y panel', { timeout: 60
     assert.match(inPanel.internalNotes, /^NOTA-INTERNA/);
     assert.equal(inPanel.giftTo, 'Abuela Rosa');
 
-    // Vistas previas del mes: las dos que empezaron, sin IP ni datos personales en el registro.
-    assert.equal(panel.previews.month, 2);
-    assert.ok([20, 30].includes(panel.previews.creditsEach));
+    // Vistas previas del mes: las tres que empezaron (otra de la misma figura también cuesta), sin IP ni datos
+    // personales en el registro.
+    assert.equal(panel.previews.month, 3);
+    assert.equal(panel.previews.creditsEach, 5);
     const now = new Date();
     const logName =
       'vistas-previas-' + now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '.jsonl';
     const previewLog = fs.readFileSync(path.join(ordersDir, logName), 'utf8').trim().split('\n');
-    assert.equal(previewLog.length, 2);
+    assert.equal(previewLog.length, 3);
     for (const line of previewLog) assert.deepEqual(Object.keys(JSON.parse(line)).sort(), ['at', 'mode']);
 
     // Sin créditos en Tripo: 502 con un mensaje para el cliente, sin códigos ni nombres técnicos.

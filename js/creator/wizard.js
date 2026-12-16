@@ -1,5 +1,6 @@
 // Creador por pasos en celular.
-// En pantallas chicas el formulario se muestra en dos pantallas: las fotos, y su mascota con el permiso y el botón.
+// En pantallas chicas el formulario se muestra en tres pantallas: las fotos, su mascota, y cómo la quiere (estilo,
+// formato y base) con el permiso y el botón.
 // No se mueven elementos: cada uno lleva su número de paso y el CSS oculta los de los otros pasos.
 import { el, PHONE_QUERY } from '../dom.js';
 import { form, state, showState, stateIsSuccess, missingSteps } from './shared.js';
@@ -19,11 +20,12 @@ const WIZARD_STEPS = [
   },
   {
     title: 'Su mascota',
+    parts: ['#pet-name', '#pet-species', '.tail-field', '#pet-notes']
+  },
+  {
+    title: 'Cómo la quieres',
     parts: [
-      '#pet-name',
-      '#pet-species',
-      '.tail-field',
-      '#pet-notes',
+      '#look-options',
       '.consent-row',
       '#generate-model',
       '#generate-hint',

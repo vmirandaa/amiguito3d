@@ -1,6 +1,8 @@
 // Simulador de la API v3 de Tripo para probar la vista previa y la reserva sin gastar créditos.
-// Imita lo que usa providers/tripo.mjs: POST /v3/files, POST /v3/generation/{image,multiview}-to-model y
-// GET /v3/tasks/{id}; el modelo "listo" es assets/models/sample-figure.glb.
+// Imita lo que usa providers/tripo.mjs: POST /v3/files, POST /v3/generation/image-to-image (vista previa 2D),
+// POST /v3/generation/image-to-model (el 3D desde la tarea de la imagen) y GET /v3/tasks/{id}. La imagen "lista" es
+// assets/images/vista-previa-muestra.png y el modelo, assets/models/sample-figure.glb.
+// Una instrucción (prompt) que contenga "FALLA" hace que esa tarea termine en error.
 // Claves especiales: "clave-mala" → 401 (código 1002); "sin-creditos" → 403 al crear la tarea (código 2010).
 //
 // Por línea de comandos:
@@ -17,6 +19,7 @@ import { startFakeFlow, flowEnv } from './fake-flow.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SAMPLE_GLB = path.join(ROOT, 'assets', 'models', 'sample-figure.glb');
+const SAMPLE_PNG = path.join(ROOT, 'assets', 'images', 'vista-previa-muestra.png');
 
 // Arranca el simulador. Devuelve { url, apiBase, server, close, forceKey }: `forceKey` permite a una prueba
 // simular otra clave (por ejemplo "sin-creditos") sin reiniciar el sitio, que lee su clave al arrancar.
@@ -39,6 +42,10 @@ export function startFakeTripo({ port = 0, delayMs = Number(process.env.DEMORA_M
       res.writeHead(200, { 'content-type': 'model/gltf-binary' });
       return fs.createReadStream(SAMPLE_GLB).pipe(res);
     }
+    if (req.method === 'GET' && req.url === '/vista.png') {
+      res.writeHead(200, { 'content-type': 'image/png' });
+      return fs.createReadStream(SAMPLE_PNG).pipe(res);
+    }
     const key = fake.forceKey || String(req.headers.authorization || '').replace(/^Bearer /, '');
     if (!key || key === 'clave-mala') return fail(res, 401, 1002, 'Authentication failed');
 
@@ -51,7 +58,7 @@ export function startFakeTripo({ port = 0, delayMs = Number(process.env.DEMORA_M
       log('subida file_' + files + ' ' + type + ' ' + raw.length + ' bytes');
       return send(res, 200, { code: 0, data: { file_token: 'file_' + files } });
     }
-    const generation = req.url.match(/^\/v3\/generation\/(image|multiview)-to-model$/);
+    const generation = req.url.match(/^\/v3\/generation\/(image-to-image|image-to-model)$/);
     if (req.method === 'POST' && generation) {
       let body;
       try {
@@ -61,16 +68,18 @@ export function startFakeTripo({ port = 0, delayMs = Number(process.env.DEMORA_M
       }
       log('tarea ' + req.url + ' ' + JSON.stringify(body));
       if (key === 'sin-creditos') return fail(res, 403, 2010, 'Insufficient credits');
-      if (!body.model) return fail(res, 400, 1004, 'model is required');
-      if (generation[1] === 'image' && typeof body.input !== 'string')
-        return fail(res, 400, 1004, 'input must be a string');
-      if (generation[1] === 'multiview') {
-        const views = (body.inputs || []).map((item) => Object.keys(item)[0]);
-        if (!views.includes('front') || views.length < 2)
-          return fail(res, 400, 1004, 'front is required and at least 2 views');
-      }
+      if (typeof body.input !== 'string') return fail(res, 400, 1004, 'input must be a string');
+      const image = generation[1] === 'image-to-image';
+      if (image && !body.prompt) return fail(res, 400, 1004, 'prompt is required');
+      if (!image && !body.model) return fail(res, 400, 1004, 'model is required');
+      // El 3D se pide con el id de una tarea de imagen ya lista, como en la API real.
+      if (!image && tasks.get(body.input)?.type !== 'image_to_image') return fail(res, 400, 2006, 'Invalid input task');
       const id = 'tarea-' + (tasks.size + 1);
-      tasks.set(id, { started: Date.now(), type: generation[1] + '_to_model' });
+      tasks.set(id, {
+        started: Date.now(),
+        type: generation[1].replace(/-/g, '_'),
+        fails: /FALLA/.test(body.prompt || '')
+      });
       return send(res, 200, { code: 0, data: { task_id: id } });
     }
     const match = req.url.match(/^\/v3\/tasks\/(.+)$/);
@@ -80,10 +89,15 @@ export function startFakeTripo({ port = 0, delayMs = Number(process.env.DEMORA_M
       if (!task) return fail(res, 404, 2001, 'Task not found');
       const elapsed = Date.now() - task.started;
       // El primer 20 % del tiempo en cola, luego "running" hasta cumplir la demora.
-      const status = elapsed < delayMs * 0.2 ? 'queued' : elapsed < delayMs ? 'running' : 'success';
+      const status =
+        elapsed < delayMs * 0.2 ? 'queued' : elapsed < delayMs ? 'running' : task.fails ? 'failed' : 'success';
       const progress = status === 'success' ? 100 : Math.min(99, Math.round((elapsed / delayMs) * 100));
       const data = { task_id: id, type: task.type, status, progress };
-      if (status === 'success') data.output = { model_url: fake.url + '/modelo.glb' };
+      if (status === 'success')
+        data.output =
+          task.type === 'image_to_image'
+            ? { generated_image_url: fake.url + '/vista.png' }
+            : { model_url: fake.url + '/modelo.glb' };
       return send(res, 200, { code: 0, data });
     }
     fail(res, 404, 4001, 'Endpoint not found');

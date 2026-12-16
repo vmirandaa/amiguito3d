@@ -16,6 +16,8 @@ const trackFigure = document.querySelector('#tracking-figure');
 const trackViewerBox = document.querySelector('#tracking-viewer');
 const trackViewButton = document.querySelector('#tracking-view-figure');
 const figureMessage = document.querySelector('#tracking-figure-message');
+const trackPreview = document.querySelector('#tracking-preview');
+const trackModelNote = document.querySelector('#tracking-model-note');
 const STEPS = [
   { status: 'nueva', title: 'Reserva recibida', text: 'Revisamos tu figura y te escribimos.' },
   { status: 'contactada', title: 'Te contactamos', text: 'Coordinamos el pago y el envío por correo.' },
@@ -119,12 +121,20 @@ function renderTracking(order) {
         'Hola, tengo una consulta sobre mi pedido ' + order.code + '.'
       );
   });
-  trackFigure.hidden = !order.hasModel;
+  trackFigure.hidden = !order.hasModel && !order.hasPreview;
   trackViewerBox.hidden = true;
   trackViewerBox.replaceChildren();
   if (modelUrl) URL.revokeObjectURL(modelUrl);
   modelUrl = '';
-  trackViewButton.hidden = false;
+  showPreview(order);
+  // El 3D se genera al reservar y tarda unos minutos; mientras, se ve la imagen que eligió.
+  trackModelNote.textContent =
+    order.modelState === 'generando'
+      ? 'Estamos armando su figura en 3D. Vuelve a buscar tu reserva en unos minutos para verla.'
+      : order.modelState === 'error'
+        ? 'El taller está revisando su figura en 3D y te avisará si hace falta algo.'
+        : '';
+  trackViewButton.hidden = !order.hasModel;
   trackViewButton.disabled = false;
   trackViewButton.textContent = 'Ver su figura en 3D';
   setAccountMessage(figureMessage, '');
@@ -163,6 +173,29 @@ document.querySelector('#tracking-another').addEventListener('click', () => {
   trackCode.value = '';
   trackCode.focus();
 });
+
+// La vista previa 2D que eligió al reservar (pesa poco: se muestra al tiro).
+let previewUrl = '';
+async function showPreview(order) {
+  trackPreview.hidden = true;
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = '';
+  if (!order.hasPreview || !tracked) return;
+  const asked = tracked;
+  try {
+    const response = await fetch('/api/tracking/preview', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(asked)
+    });
+    if (!response.ok || tracked !== asked) return;
+    previewUrl = URL.createObjectURL(await response.blob());
+    trackPreview.src = previewUrl;
+    trackPreview.hidden = false;
+  } catch {
+    /* sin imagen: queda el resto del seguimiento */
+  }
+}
 
 // La figura (y el visor) se cargan solo si el cliente la pide, para no descargarlos sin necesidad.
 trackViewButton.addEventListener('click', async () => {

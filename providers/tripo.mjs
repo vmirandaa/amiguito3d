@@ -1,20 +1,18 @@
-// Tripo (API v3, https://developers.tripo3d.ai). No acepta texto junto a las fotos: las indicaciones de la mascota
-// (cola, orejas…) no llegan al modelo, pero quedan guardadas en la reserva para el taller.
+// Tripo (API v3, https://developers.tripo3d.ai).
+// - Vista previa: imagen a imagen. La foto principal (la de frente, o la primera) más una instrucción
+//   (lib/prompts.mjs) dan una imagen 2D de la pieza en blanco. Es barata y rápida; se puede pedir otra con la misma
+//   foto ya subida (again).
+// - Al reservar: el 3D se genera desde esa misma imagen (startModel), así se parece a lo que vio el cliente.
+// Las demás fotos y las indicaciones (cola, orejas…) no llegan a Tripo: quedan en la reserva para el taller.
 //
-// Cómo elige qué generar:
-// - Si hay foto de frente y al menos otra de costado izquierdo, costado derecho o espalda: multivista (mejor volumen).
-// - Si no: una sola foto (la de frente, o la primera).
-//
-// .env: TRIPO_API_KEY (obligatoria). Opcionales: TRIPO_MODEL (versión del modelo), TRIPO_TEXTURE=false para generar
-// sin colores (más barato; el visor solo podrá mostrarla en blanco) y TRIPO_API_BASE (solo para pruebas).
+// .env: TRIPO_API_KEY (obligatoria). Opcionales: TRIPO_MODEL (versión del modelo 3D), TRIPO_IMAGE_MODEL (modelo de
+// imagen, por defecto el de Tripo) y TRIPO_API_BASE (solo para pruebas).
 import { ProviderError, readJson, retryDelay, wait } from './shared.mjs';
 
 const apiBase = () => (process.env.TRIPO_API_BASE || 'https://openapi.tripo3d.ai/v3').replace(/\/+$/, '');
 const apiKey = () => process.env.TRIPO_API_KEY?.trim();
 const model = () => process.env.TRIPO_MODEL?.trim() || 'v3.1-20260211';
-const withTexture = () => process.env.TRIPO_TEXTURE?.trim() !== 'false';
-// Ángulos del creador → vistas de la multivista de Tripo.
-const VIEWS = { Front: 'front', Left: 'left', Back: 'back', Right: 'right' };
+const imageModel = () => process.env.TRIPO_IMAGE_MODEL?.trim() || undefined;
 
 // Mensajes para el cliente según el código de error de Tripo. Los detalles técnicos van a la consola.
 const BUSY = 'El servicio 3D está ocupado. Inténtalo de nuevo en unos minutos.';
@@ -90,36 +88,36 @@ async function upload(photo) {
   return data.file_token;
 }
 
+async function imageTask(fileToken, prompt) {
+  const data = await call('/generation/image-to-image', {
+    method: 'POST',
+    json: { input: fileToken, prompt, output_format: 'png', ...(imageModel() && { model: imageModel() }) }
+  });
+  return { taskId: data.task_id, fileToken, mode: 'imagen' };
+}
+
 export const tripo = {
   id: 'tripo',
   name: 'Tripo',
   keyName: 'TRIPO_API_KEY',
   configured: () => Boolean(apiKey()),
-  // Créditos aproximados por vista previa, según la tarifa publicada: 30 con colores, 20 sin ellos.
-  creditsPerPreview: () => (withTexture() ? 30 : 20),
+  // Créditos según la tarifa publicada: imagen 5 (US$ 0,05); 3D sin colores 20 (US$ 0,20), porque la figura es blanca.
+  creditsPerPreview: () => 5,
+  creditsPerModel: () => 20,
 
-  async start({ photos }) {
-    const options = { model: model(), texture: withTexture(), pbr: false };
-    // Una foto por vista: la primera que tenga ese ángulo.
-    const byView = {};
-    photos.forEach((photo) => {
-      const view = VIEWS[photo.label];
-      if (view && !byView[view]) byView[view] = photo;
-    });
-    if (byView.front && Object.keys(byView).length >= 2) {
-      // Las fotos suben a la vez: con 4 fotos y datos lentos, la espera es la de la más pesada, no la suma.
-      const inputs = await Promise.all(
-        Object.entries(byView).map(async ([view, photo]) => ({ [view]: await upload(photo) }))
-      );
-      const data = await call('/generation/multiview-to-model', { method: 'POST', json: { inputs, ...options } });
-      return { taskId: data.task_id, mode: 'multivista', views: Object.keys(byView) };
-    }
-    const main = byView.front || photos[0];
+  async start({ photos, prompt }) {
+    const main = photos.find((photo) => photo.label === 'Front') || photos[0];
+    return imageTask(await upload(main), prompt);
+  },
+  // Otra vista previa con la foto ya subida (el cliente cambió las opciones o no le gustó la anterior).
+  again: ({ fileToken, prompt }) => imageTask(fileToken, prompt),
+  // El 3D desde la imagen elegida (Tripo la guarda 7 días: se llama al reservar).
+  async startModel(imageTaskId) {
     const data = await call('/generation/image-to-model', {
       method: 'POST',
-      json: { input: await upload(main), ...options }
+      json: { input: imageTaskId, model: model(), texture: false, pbr: false }
     });
-    return { taskId: data.task_id, mode: 'una foto' };
+    return { taskId: data.task_id };
   },
 
   async status(ref) {
@@ -130,10 +128,11 @@ export const tripo = {
         return { state: 'waiting', progress };
       case 'running':
         return { state: 'generating', progress };
-      case 'success':
-        if (!data.output?.model_url)
-          return { state: 'failed', error: 'El servicio terminó, pero no entregó el modelo.' };
-        return { state: 'done', modelUrl: data.output.model_url };
+      case 'success': {
+        const url = data.output?.generated_image_url || data.output?.model_url || data.output?.pbr_model_url;
+        if (!url) return { state: 'failed', error: 'El servicio terminó, pero no entregó el resultado.' };
+        return { state: 'done', url };
+      }
       case 'failed':
       case 'cancelled':
       case 'banned':

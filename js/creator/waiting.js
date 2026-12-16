@@ -13,16 +13,17 @@ const waitTip = document.querySelector('#wait-tip');
 const WAIT_STEPS = {
   send: 'Enviando las fotos…',
   queue: 'Revisando sus fotos…',
-  shape: 'Armando su forma…',
-  detail: 'Afinando orejas, patas y cola…',
-  viewer: 'Abriendo la figura en 3D…'
+  shape: 'Dibujando su figura…',
+  detail: 'Afinando los detalles…',
+  viewer: 'Mostrando la vista previa…'
 };
 const WAIT_TIPS = [
   'La medida de cada talla es el lado más largo de la figura. En la portada las ves a escala, una junto a otra.',
   'La figura llega en blanco, lista para pintar o para dejarla así. Si prefieres, al reservar puedes pedirla pintada por el taller.',
   'Reservar no te cobra nada todavía: te escribimos para confirmar el pago y el envío.',
   'Con el código de tu reserva y tu correo puedes ver en qué etapa va en «Mi pedido».',
-  'Si la figura no te convence, puedes probar con otras fotos: un ángulo de costado suele mejorar mucho el resultado.',
+  'Si la imagen no te convence, puedes pedir otra (hasta 3 por figura) o cambiar el estilo y el formato.',
+  'Cuando reservas, armamos su figura en 3D a partir de la imagen que elegiste. La verás en Mi pedido.',
   'Los detalles muy finos, como bigotes o pelos sueltos, se simplifican para que la figura se pueda imprimir.'
 ];
 // El consejo del pago dice lo que el servidor ofrece.
@@ -52,7 +53,7 @@ function tickWait() {
   progressTime.textContent = formatElapsed(elapsed);
   // Avance estimado: se acerca al 95 % sin llegar, porque el servicio no informa un porcentaje real.
   // Si el servicio informa su avance real (Tripo lo hace), se usa cuando va por delante de la estimación.
-  const estimate = Math.max(4 + 91 * (1 - Math.exp(-elapsed / 150000)), Math.min(95, waitState.realProgress));
+  const estimate = Math.max(4 + 91 * (1 - Math.exp(-elapsed / 25000)), Math.min(95, waitState.realProgress));
   progressFill.style.setProperty('--progress', Number(estimate.toFixed(1)) / 100);
   const seconds = Math.floor(elapsed / 1000);
   if (seconds > 0 && seconds % 10 === 0) showWaitTip(waitState.tipIndex + 1);
@@ -98,7 +99,7 @@ document.addEventListener('visibilitychange', () => {
 // Pregunta al servidor cómo va la vista previa hasta que esté lista, falle o pasen 20 minutos.
 export async function pollTask(id) {
   const deadline = Date.now() + 20 * 60 * 1000;
-  let delay = 4000;
+  let delay = 3000;
   let failures = 0;
   while (Date.now() < deadline) {
     await wait(delay);
@@ -115,13 +116,15 @@ export async function pollTask(id) {
       continue;
     }
     if (result.status === 'failed')
-      throw Object.assign(new Error(result.error || 'No pudimos crear la figura con esta foto.'), { final: true });
+      throw Object.assign(new Error(result.error || 'No pudimos crear la vista previa con esta foto.'), {
+        final: true
+      });
     if (result.status === 'done') return result;
     if (Number(result.progress) > 0) waitState.realProgress = Number(result.progress);
     if (result.status === 'generating' || result.status === 'downloading') {
-      setWaitStep(Date.now() - waitState.started > 100000 || result.status === 'downloading' ? 'detail' : 'shape');
+      setWaitStep(Date.now() - waitState.started > 20000 || result.status === 'downloading' ? 'detail' : 'shape');
     }
-    delay = Math.min(delay + 2000, 15000);
+    delay = Math.min(delay + 1000, 8000);
   }
   throw Object.assign(new Error('La vista previa está tardando más de lo esperado. Inténtalo nuevamente más tarde.'), {
     final: true

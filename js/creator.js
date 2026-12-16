@@ -4,8 +4,9 @@
 //   wizard.js  el formulario en dos pantallas en celular
 //   waiting.js  pantalla de espera mientras se genera
 //   order.js   tamaño, extras, total y reserva
-import { loadViewer, viewerMaterials, VIEWER_HINT } from './viewer.js';
-import { requestJson } from './api.js';
+import { loadViewer, VIEWER_HINT } from './viewer.js';
+import { requestJson, DEMO } from './api.js';
+import { MAX_PREVIEWS } from './rules.js';
 import { loadSite } from './site.js';
 import {
   form,
@@ -25,6 +26,9 @@ import {
   setOrderStatus,
   syncOrderButtons,
   previewReady,
+  lookChoices,
+  lookSummary,
+  onReserved,
   readOrderChoices,
   applyOrderChoices,
   orderReady,
@@ -43,6 +47,10 @@ const tailNotesInput = document.querySelector('#tail-notes');
 const generateHint = document.querySelector('#generate-hint');
 const generateButton = document.querySelector('#generate-model');
 const viewer = document.querySelector('#model-viewer');
+const previewImage = document.querySelector('#preview-image');
+const previewActions = document.querySelector('#preview-actions');
+const previewAgain = document.querySelector('#preview-again');
+const previewLeft = document.querySelector('#preview-left');
 const modelState = document.querySelector('#model-state');
 const modelStage = document.querySelector('#model-stage');
 const viewerHint = document.querySelector('#viewer-hint');
@@ -56,6 +64,12 @@ const draftText = document.querySelector('#draft-text');
 let pendingTaskId = null;
 // Mientras se lee el borrador no se guarda nada: se pisaría con el creador todavía vacío.
 let draftLoaded = false;
+// Las fotos con que se creó la vista previa: con las mismas, "Ver cómo quedaría" pide otra imagen sin volver a subirlas.
+let uploadedKey = '';
+const photosKey = () =>
+  photosToSend()
+    .map((entry) => [entry.label, entry.file.name, entry.file.size, entry.file.lastModified].join('/'))
+    .join('|');
 
 // --- Pestañas: preparar (fotos y datos) y ver (la figura y la reserva) ---
 function setActiveTab(name, focusButton = false) {
@@ -151,87 +165,103 @@ function startGeneration(payload) {
   );
 }
 
-// --- Generación de la vista previa ---
-async function waitForViewerLoad(source) {
-  await loadViewer();
-  // Al terminar (carga, error o plazo) se quitan las dos escuchas, para que no se acumulen con cada vista previa.
-  const done = new AbortController();
-  let timeout = 0;
-  try {
-    await new Promise((resolve, reject) => {
-      timeout = window.setTimeout(() => reject(new Error('La figura no se pudo abrir en el visor.')), 90000);
-      viewer.addEventListener('load', resolve, { signal: done.signal });
-      viewer.addEventListener('error', () => reject(new Error('La figura generada no se pudo abrir.')), {
-        signal: done.signal
-      });
-      viewer.src = source;
-    });
-  } finally {
-    window.clearTimeout(timeout);
-    done.abort();
-  }
+// --- Generación de la vista previa (una imagen 2D; el 3D se genera al reservar) ---
+function loadImage(source) {
+  return new Promise((resolve, reject) => {
+    previewImage.onload = resolve;
+    previewImage.onerror = () => reject(new Error('La vista previa no se pudo abrir.'));
+    previewImage.src = source;
+  });
 }
-// Genera una vista previa nueva o, con resume, retoma una que ya existe en el servidor (al recargar con un borrador):
-// así no se genera otra, que costaría créditos. Al retomar, si la vista previa ya no está, no se muestra ningún error.
-async function runGeneration(resume = null) {
-  if (state.generationBusy || (!resume && !selectedFiles.length)) return false;
+// Cuántas vistas previas le quedan a esta figura y si se puede pedir otra.
+function showAttempts(attempts) {
+  state.attempts = attempts || 1;
+  const left = Math.max(0, MAX_PREVIEWS - state.attempts);
+  previewAgain.disabled = left === 0;
+  previewLeft.textContent = left
+    ? 'Puedes pedir ' + left + (left === 1 ? ' vista previa más.' : ' vistas previas más.')
+    : 'Ya usaste las ' + MAX_PREVIEWS + ' vistas previas de esta figura.';
+}
+// Genera una vista previa nueva (sin id), pide otra para la misma figura (again) o retoma una que ya existe en el
+// servidor (al recargar con un borrador): así no se genera otra, que costaría créditos. Al retomar (quiet), si la vista
+// previa ya no está, no se muestra ningún error.
+async function runGeneration({ id = null, done = false, again = false, quiet = false } = {}) {
+  if (state.generationBusy || (!id && !selectedFiles.length)) return false;
   state.generationBusy = true;
   syncButtons();
-  // El visor (1 MB) se pide recién aquí, mientras se espera la figura; el error, si lo hay, lo muestra waitForViewerLoad.
-  loadViewer().catch(() => {});
-  // Si ya estaba lista, se abre directo en el visor, sin pasar por la pantalla de espera.
-  const showWaiting = !resume || !resume.done;
+  // Si ya estaba lista, se muestra directo, sin pasar por la pantalla de espera.
+  const showWaiting = !done;
   if (showWaiting) startWaiting();
-  if (!resume) showState('');
-  setModelState('Preparando la figura', false);
+  if (!quiet) showState('');
+  setModelState('Preparando la vista previa', false);
   if (showWaiting) generateButton.textContent = 'Creando la vista previa…';
   const petName = petNameInput.value.trim();
   try {
-    let id = resume?.id;
-    if (!id) id = await uploadPhotos(petName);
+    if (again)
+      await requestJson(
+        '/api/again/' + encodeURIComponent(id),
+        { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(lookChoices()) },
+        'No se pudo pedir otra vista previa.'
+      );
+    if (!id) {
+      id = await uploadPhotos(petName);
+      uploadedKey = photosKey();
+    }
     pendingTaskId = id;
     saveDraftSoon();
-    setModelState('Modelando', false);
+    setModelState('Dibujando', false);
     setWaitStep('queue');
-    // Si ya estaba lista (borrador recuperado), se abre directo: pollTask espera 4 s antes de su primera consulta.
-    const completed = resume?.done ? { modelReady: true } : await pollTask(id);
-    if (!completed.modelReady) throw new Error('La figura se generó, pero no se pudo preparar la vista previa.');
+    // Si ya estaba lista (borrador recuperado), se abre directo: pollTask espera antes de su primera consulta.
+    const completed = done
+      ? await requestJson('/api/status/' + encodeURIComponent(id), { cache: 'no-store' })
+      : await pollTask(id);
+    if (!completed.imageReady) throw new Error('La vista previa se generó, pero no se pudo mostrar.');
     setWaitStep('viewer');
-    await waitForViewerLoad('/api/model/' + encodeURIComponent(id) + '?v=' + Date.now());
-    previewReady(id, viewerMaterials(viewer));
+    // En la demo (sin servidor) una imagen no pasa por el fetch simulado: se usa la de muestra directo.
+    await loadImage(
+      DEMO
+        ? 'assets/images/vista-previa-muestra.png'
+        : '/api/image/' + encodeURIComponent(id) + '?v=' + completed.attempts
+    );
+    previewReady(id);
+    showAttempts(completed.attempts);
     modelStage.classList.add('ready');
-    viewerHint.textContent = VIEWER_HINT;
-    viewerHint.hidden = false;
+    previewImage.hidden = false;
+    previewImage.alt = 'Vista previa de la figura: ' + lookSummary(completed.options);
+    previewActions.hidden = false;
     figureTitle.textContent = petName ? 'La figura de ' + petName : 'Su figura';
-    setModelState('Vista previa lista', true);
+    setModelState(lookSummary(completed.options) || 'Vista previa lista', true);
     if (showWaiting) stopWaiting(true);
-    showState('Listo. Revisa la figura y, si te gusta, elige el tamaño.', 'success');
+    showState('Listo. Revisa cómo quedaría y, si te gusta, elige el tamaño.', 'success');
     setOrderStatus('Revisa el tamaño y completa tus datos para reservar.');
-    generateButton.textContent = 'Probar con otras fotos';
+    generateButton.textContent = 'Ver cómo quedaría';
     // Con foco: el botón de generar quedó deshabilitado mientras se esperaba y el foco cayó al inicio de la página;
     // así el teclado y el lector de pantalla siguen en la pestaña nueva. Al recuperar un borrador no se mueve el foco.
-    setActiveTab('view', !resume);
+    setActiveTab('view', !quiet);
     return true;
   } catch (error) {
     // Si falló la conexión y no la vista previa, queda en el borrador: al recargar se retoma sin pagar otra.
-    const recoverable = pendingTaskId && !error.final && error.status !== 404;
-    if (!recoverable) pendingTaskId = null;
+    const recoverable = pendingTaskId && !error.final && error.status !== 404 && error.status !== 429;
+    if (!recoverable && !state.hasGeneratedModel) pendingTaskId = null;
     setModelState(state.hasGeneratedModel ? 'Vista previa anterior' : 'Sin figura todavía', state.hasGeneratedModel);
     if (showWaiting) stopWaiting(false);
-    generateButton.textContent = resume ? 'Ver su figura en 3D' : 'Intentar de nuevo';
-    if (!resume)
-      showState(
-        recoverable
-          ? 'Perdimos la conexión mientras se creaba la figura. Recarga la página para retomarla sin volver a empezar.'
-          : error.message || 'Ocurrió un error al crear la vista previa.'
-      );
+    generateButton.textContent = quiet ? 'Ver cómo quedaría' : 'Intentar de nuevo';
+    if (!quiet) {
+      const message =
+        recoverable && !again
+          ? 'Perdimos la conexión mientras se creaba la vista previa. Recarga la página para retomarla sin volver a empezar.'
+          : error.message || 'Ocurrió un error al crear la vista previa.';
+      showState(message);
+      // "Probar otra" está en la pestaña de la figura: el aviso va también junto a la reserva.
+      if (again) setOrderStatus(message, 'error');
+    }
     return false;
   } finally {
     state.generationBusy = false;
     syncButtons();
   }
 }
-// Envía las fotos y devuelve el id de la vista previa que empezó a generarse.
+// Envía las fotos y las opciones, y devuelve el id de la vista previa que empezó a generarse.
 async function uploadPhotos(petName) {
   const payload = new FormData();
   photosToSend().forEach((entry) => {
@@ -243,6 +273,7 @@ async function uploadPhotos(petName) {
   payload.append('notes', petNotesInput.value.trim());
   payload.append('tail', tailChoice());
   payload.append('tailNotes', tailChoice() === 'not-visible' ? tailNotesInput.value.trim() : '');
+  for (const [key, value] of Object.entries(lookChoices())) payload.append(key, value);
   payload.append('website', document.querySelector('#website').value);
   if (!previewPass) await refreshPass();
   let started;
@@ -260,10 +291,58 @@ async function uploadPhotos(petName) {
   }
   return started.id;
 }
+// Con las mismas fotos se pide otra imagen de la misma figura (cuenta para el máximo); con otras, es una figura nueva.
+function generate() {
+  const same = state.taskId && uploadedKey && uploadedKey === photosKey();
+  return same ? runGeneration({ id: state.taskId, again: true }) : runGeneration();
+}
+previewAgain.addEventListener('click', () => runGeneration({ id: state.taskId, again: true }));
+document.querySelector('#preview-change').addEventListener('click', () => {
+  setActiveTab('prepare');
+  document.querySelector('#look-options').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+// --- Después de reservar: el 3D se genera desde la vista previa elegida y aparece aquí cuando está listo ---
+async function show3d(code, email) {
+  previewActions.hidden = true;
+  setModelState('Armando su figura en 3D…', false);
+  const ask = (path) =>
+    fetch(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ code, email })
+    });
+  // Unos 2 minutos en el servicio; se consulta cada 10 segundos, hasta 15 minutos.
+  for (let tries = 0; tries < 90; tries += 1) {
+    await wait(10000);
+    const tracking = await ask('/api/tracking')
+      .then((response) => (response.ok ? response.json() : null))
+      .catch(() => null);
+    if (tracking?.modelState === 'error') break;
+    if (tracking?.modelState !== 'listo') continue;
+    try {
+      const model = await ask('/api/tracking/model');
+      if (!model.ok) break;
+      await loadViewer();
+      viewer.src = URL.createObjectURL(await model.blob());
+      viewer.hidden = false;
+      previewImage.hidden = true;
+      viewerHint.textContent = VIEWER_HINT;
+      viewerHint.hidden = false;
+      setModelState('Su figura en 3D', true);
+      return;
+    } catch {
+      break;
+    }
+  }
+  setModelState('El 3D está tardando: lo verás en Mi pedido', false);
+}
+onReserved((code, email) => show3d(code, email));
+
 form.addEventListener('submit', (event) => {
   event.preventDefault();
   if (missingSteps().length) return;
-  runGeneration();
+  generate();
 });
 
 // --- Borrador: lo avanzado se guarda en este navegador y se recupera al volver ---
@@ -329,7 +408,11 @@ async function restoreDraft() {
     /* ya no existe */
   }
   const ok =
-    status && status.status !== 'failed' && (await runGeneration({ id: draft.taskId, done: status.status === 'done' }));
+    status &&
+    status.status !== 'failed' &&
+    (await runGeneration({ id: draft.taskId, done: status.status === 'done', quiet: true }));
+  // Con las mismas fotos del borrador, "Ver cómo quedaría" sigue pidiendo otra de la misma figura.
+  if (ok) uploadedKey = photosKey();
   showDraftNotice(ok ? restored + ' Su vista previa sigue lista.' : restored);
   if (!ok) saveDraftSoon();
 }

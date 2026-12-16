@@ -118,6 +118,8 @@
   dd { font-weight: 600; }
 }
 .tracking-figure { display: flex; flex-direction: column; gap: var(--space-md); align-items: flex-start; &[hidden] { display: none; } }
+.tracking-preview { width: min(100%, 360px); aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-card); }
+.tracking-model-note { font-size: var(--text-sm); color: var(--color-muted); &:empty { display: none; } }
 .tracking-viewer {
   width: 100%;
   height: 360px;

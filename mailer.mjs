@@ -82,7 +82,12 @@ export function buildOrderEmails(order, config) {
   if (order.notes) shopRows.push(['Comentarios', order.notes]);
   if (order.gift) shopRows.push(['Regalo', giftLine(order)]);
   if (order.gift && order.giftMessage) shopRows.push(['Dedicatoria', order.giftMessage]);
-  shopRows.push(['Modelo', order.modelFile ? 'Guardado como ' + order.modelFile : 'No se pudo guardar una copia']);
+  shopRows.push([
+    'Vista previa',
+    order.previewFile
+      ? 'Guardada como ' + order.previewFile + '. El 3D se genera solo y aparece en el panel.'
+      : 'No se pudo guardar una copia'
+  ]);
   // Pagada con Flow: los correos salen recién con el pago confirmado y lo dicen.
   const paid = order.payment === 'flow';
   if (paid) shopRows.push(['Pago', 'Pagada con Flow']);

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#050912">
-  <meta name="description" content="Sube fotos de tu mascota, revisa su figura en 3D gratis y pide el tamaño que prefieras.">
+  <meta name="description" content="Sube fotos de tu mascota, mira gratis cómo quedaría su figura y pídela en el tamaño que prefieras.">
   <title>Crear mi figura | AMIGUITO 3D</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/images/apple-touch-icon.png">
@@ -13,7 +13,7 @@
   <meta property="og:locale" content="es_CL">
   <meta property="og:site_name" content="AMIGUITO 3D">
   <meta property="og:title" content="Crea la figura 3D de tu mascota">
-  <meta property="og:description" content="Sube fotos de tu mascota y revisa su figura en 3D antes de pagar.">
+  <meta property="og:description" content="Sube fotos de tu mascota y mira cómo quedaría su figura antes de pagar.">
   <meta property="og:url" content="https://vmirandaa.github.io/amiguito3d/crear.html">
   <meta property="og:image" content="https://vmirandaa.github.io/amiguito3d/assets/images/og-image.png">
   <meta property="og:image:width" content="1200">
@@ -46,12 +46,12 @@
       <div class="container">
         <a class="back-link" href="index.html">Volver a AMIGUITO 3D</a>
         <h1>Sus fotos, convertidas en su figura</h1>
-        <p class="lead">Sube fotos de tu mascota y revisa su figura en 3D. Solo pagas si decides pedirla.</p>
+        <p class="lead">Sube fotos de tu mascota, elige cómo la quieres y mira cómo quedaría. Solo pagas si decides pedirla.</p>
       </div>
     </section>
     <div class="container">
       <nav class="studio-tabs" role="tablist" aria-label="Pasos para crear la figura">
-        <button class="studio-tab active" id="tab-prepare" type="button" role="tab" aria-selected="true" aria-controls="panel-prepare" tabindex="0"><span>01</span><span><strong>Sus fotos</strong><small>Sube fotos de tu mascota</small></span></button>
+        <button class="studio-tab active" id="tab-prepare" type="button" role="tab" aria-selected="true" aria-controls="panel-prepare" tabindex="0"><span>01</span><span><strong>Sus fotos</strong><small>Fotos y cómo la quieres</small></span></button>
         <button class="studio-tab" id="tab-view" type="button" role="tab" aria-selected="false" aria-controls="panel-view" tabindex="-1"><span>02</span><span><strong>Su figura</strong><small>Revísala y elige el tamaño</small></span></button>
       </nav>
       <!-- Fuera de las pestañas: se ve aunque el borrador abra directo en "Su figura". -->
@@ -110,6 +110,10 @@
                   <textarea id="pet-notes" name="notes" maxlength="300" rows="3" placeholder="Ej.: tiene una oreja doblada y una mancha blanca en el pecho."></textarea>
                 </div>
               </div>
+              <!-- Estilo, formato y base: se eligen antes de generar porque cambian la imagen (las arma js/creator/order.js). -->
+              <div class="look-options" id="look-options">
+                <h3>¿Cómo la quieres?</h3>
+              </div>
               <!-- Campo trampa contra envíos automáticos: oculto para las personas; si llega lleno, el servidor rechaza la vista previa. -->
               <div class="hp-field" aria-hidden="true"><label for="website">Sitio web</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
             </div>
@@ -126,8 +130,8 @@
                 </ul>
               </div>
               <div class="studio-action">
-                <label class="consent-row"><input id="consent" type="checkbox" required><span>Acepto que las fotos se envíen a un servicio externo de modelado 3D para crear la vista previa (<a href="privacidad.html" target="_blank" rel="noopener">cómo cuidamos tus fotos</a>).</span></label>
-                <button class="button button-dark generate-model" id="generate-model" type="submit" disabled>Ver su figura en 3D</button>
+                <label class="consent-row"><input id="consent" type="checkbox" required><span>Acepto que las fotos se envíen a un servicio externo de inteligencia artificial para crear la vista previa y, si reservo, la figura en 3D (<a href="privacidad.html" target="_blank" rel="noopener">cómo cuidamos tus fotos</a>).</span></label>
+                <button class="button button-dark generate-model" id="generate-model" type="submit" disabled>Ver cómo quedaría</button>
                 <p class="generate-hint" id="generate-hint"></p>
                 <div class="generation-state" id="generation-state" role="status" aria-live="polite"></div>
                 <div class="generation-progress" id="generation-progress" hidden>
@@ -136,14 +140,14 @@
                   <ol class="wait-steps" id="wait-steps">
                     <li data-step="send"><i aria-hidden="true"></i>Enviando las fotos</li>
                     <li data-step="queue"><i aria-hidden="true"></i>Revisando sus fotos</li>
-                    <li data-step="shape"><i aria-hidden="true"></i>Armando su forma</li>
-                    <li data-step="detail"><i aria-hidden="true"></i>Afinando orejas, patas y cola</li>
-                    <li data-step="viewer"><i aria-hidden="true"></i>Abriendo la figura en 3D</li>
+                    <li data-step="shape"><i aria-hidden="true"></i>Dibujando su figura</li>
+                    <li data-step="detail"><i aria-hidden="true"></i>Afinando los detalles</li>
+                    <li data-step="viewer"><i aria-hidden="true"></i>Mostrando la vista previa</li>
                   </ol>
-                  <p class="wait-expect">Suele tardar entre 3 y 5 minutos. No cierres esta pestaña: si cambias de aplicación, al volver seguirá avanzando.</p>
+                  <p class="wait-expect">Suele tardar menos de un minuto. No cierres esta pestaña: si cambias de aplicación, al volver seguirá avanzando.</p>
                   <div class="wait-tip"><span>Mientras esperas</span><p id="wait-tip"></p></div>
                 </div>
-                <p class="privacy-message">La vista previa es gratis y tarda unos minutos. Solo conservamos tus fotos si reservas la figura.</p>
+                <p class="privacy-message">La vista previa es gratis y puedes pedir hasta 3. Solo conservamos tus fotos si reservas la figura.</p>
               </div>
             </aside>
           </form>
@@ -154,14 +158,17 @@
               <div class="result-heading"><h2 id="figure-title">Su figura</h2><span class="model-state" id="model-state" role="status">Sin figura todavía</span></div>
               <div class="model-stage" id="model-stage">
                 <div class="model-placeholder" id="model-placeholder"><strong>Su figura aparecerá aquí</strong><p>Sube sus fotos en el paso 1 para generar la vista previa.</p></div>
-                <model-viewer id="model-viewer" loading="eager" camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="2200" shadow-intensity="1.1" exposure="1" environment-image="neutral" interaction-prompt="none" alt="Vista previa en 3D de la figura de tu mascota"></model-viewer>
+                <img class="preview-image" id="preview-image" alt="" hidden>
+                <!-- El 3D aparece aquí después de reservar, cuando el taller lo termina de generar. -->
+                <model-viewer id="model-viewer" loading="eager" camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="2200" shadow-intensity="1.1" exposure="1" environment-image="neutral" interaction-prompt="none" alt="Su figura en 3D" hidden></model-viewer>
                 <div class="viewer-hint" id="viewer-hint" hidden>Arrastra para girarla. Con la rueda, acércala.</div>
               </div>
-              <div class="finish-toggle" role="group" aria-label="Acabado de la vista previa">
-                <button type="button" id="finish-white" aria-pressed="true" disabled>En blanco, como llega</button>
-                <button type="button" id="finish-color" aria-pressed="false" disabled>Con sus colores</button>
+              <div class="preview-actions" id="preview-actions" hidden>
+                <button class="button button-light" id="preview-again" type="button">Probar otra</button>
+                <button class="button button-light" id="preview-change" type="button">Cambiar estilo o formato</button>
+                <small id="preview-left"></small>
               </div>
-              <p class="result-note" id="result-note">La figura se imprime en blanco. Los colores son una referencia para compararla con la foto; si la pides pintada, el taller los usa como guía.</p>
+              <p class="result-note" id="result-note">Esta imagen es una propuesta hecha con inteligencia artificial: la figura final puede variar un poco. Si algo no te gusta, prueba otra o cuéntanoslo en los comentarios al reservar y la ajustamos antes de imprimirla. La figura se imprime en blanco; si la pides pintada, el taller usa tus fotos como guía.</p>
             </section>
             <aside class="edit-sidebar">
               <form class="order-panel" id="order-form" novalidate>

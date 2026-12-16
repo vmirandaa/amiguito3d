@@ -1,13 +1,14 @@
 // Demo de GitHub Pages: ahí no hay servidor, así que este archivo hace de servidor dentro del navegador.
 // Responde las mismas rutas /api que server.mjs, con las mismas reglas de reserva (lib/order-rules.mjs), y guarda
-// todo en este navegador (localStorage). No se genera nada con Tripo (la figura es siempre la de muestra), no se cobra
+// todo en este navegador (localStorage). No se genera nada con Tripo (la vista previa y el 3D son siempre los de muestra), no se cobra
 // y no se envían correos. Solo se carga en GitHub Pages (ver api.js); el sitio con servidor no lo usa.
-import { buildOrder, overdueReason, cleanText, cleanNote, EMAIL_FORMAT } from '../lib/order-rules.mjs';
-import { ORDER_STATES } from './rules.js';
+import { buildOrder, readOrderExtras, overdueReason, cleanText, cleanNote, EMAIL_FORMAT } from '../lib/order-rules.mjs';
+import { ORDER_STATES, MAX_PREVIEWS } from './rules.js';
 
 const KEY = 'amiguito-demo-datos';
 const SAMPLE_MODEL = 'assets/models/sample-figure.glb';
 const SAMPLE_PHOTO = 'assets/images/corgi-photo.jpg';
+const SAMPLE_PREVIEW = 'assets/images/vista-previa-muestra.png';
 // Datos inventados: solo para mostrar cómo se ve el pago por transferencia.
 const BANK = {
   bank: 'Banco Ejemplo',
@@ -20,6 +21,8 @@ const BANK = {
 // Plazos de ejemplo para que el panel muestre reservas atrasadas.
 const LIMITS = { newHours: 24, paidHours: 168 };
 const GENERATE_MS = 6000;
+// El 3D de una reserva "tarda" esto en quedar listo, como el del servicio real.
+const MODEL_MS = 20000;
 export const DEMO_LOGIN = { user: 'demo', password: 'demo' };
 
 const realFetch = globalThis.fetch.bind(globalThis);
@@ -102,7 +105,7 @@ function seed() {
       createdAt,
       ...order,
       ...(body.payment && { payment: body.payment }),
-      modelFile: code + '.glb',
+      previewFile: code + '-vista.png',
       photos: [{ file: SAMPLE_PHOTO, label: 'Front' }]
     });
     const history = [{ status: 'nueva', at: createdAt }];
@@ -129,6 +132,20 @@ function json(status, payload) {
   return new Response(JSON.stringify(payload), { status, headers: { 'content-type': 'application/json' } });
 }
 const model = () => realFetch(SAMPLE_MODEL);
+const preview = () => realFetch(SAMPLE_PREVIEW);
+const modelReady = (order) => Date.now() - new Date(order.createdAt).getTime() >= MODEL_MS;
+// Estilo, formato y base de la vista previa, validados como en el servidor.
+function lookOptions(get) {
+  const extras = readOrderExtras(catalog, {
+    format: get('format') || '',
+    style: get('style') || '',
+    base: get('base') || '',
+    baseName: get('baseName') || ''
+  });
+  return extras.error
+    ? extras
+    : { format: extras.format, style: extras.style, base: extras.base, baseName: extras.baseName };
+}
 // Como el servidor: una reserva por pagar con Flow no existe hasta que se paga.
 function visible(order, state) {
   return order.payment !== 'flow' || state?.paidAt;
@@ -139,7 +156,9 @@ function toOrder(data, order) {
     ...order,
     photosDeletedAt: null,
     dataDeletedAt: null,
-    hasModel: true,
+    hasModel: modelReady(order),
+    hasPreview: true,
+    modelState: modelReady(order) ? 'listo' : 'generando',
     status: ORDER_STATES.includes(state.status) ? state.status : 'nueva',
     statusUpdatedAt: state.updatedAt || null,
     history: state.history || [],
@@ -203,8 +222,12 @@ async function handle(method, path, options) {
     const labels = body.getAll('image_label');
     for (const [index, file] of body.getAll('images').entries())
       photos.push({ file: await shrink(file), label: labels[index] || 'Front' });
+    const options = lookOptions((name) => body.get(name));
+    if (options.error) return json(400, { error: options.error });
     data.tasks[id] = {
       startedAt: Date.now(),
+      options,
+      attempts: 1,
       petName: cleanText(body.get('petName'), 40),
       species: body.get('species') || '',
       petNotes: cleanText(body.get('notes'), 400),
@@ -218,16 +241,30 @@ async function handle(method, path, options) {
     const task = data.tasks[match[1]];
     if (!task) return json(404, { error: 'No se encontró esta generación en el estudio.' });
     const elapsed = Date.now() - task.startedAt;
-    if (elapsed >= GENERATE_MS) return json(200, { status: 'done', modelReady: true });
+    if (elapsed >= GENERATE_MS)
+      return json(200, { status: 'done', imageReady: true, attempts: task.attempts, options: task.options });
     return json(200, { status: 'generating', progress: Math.round((elapsed / GENERATE_MS) * 100) });
   }
-  if (method === 'GET' && /^\/api\/model\//.test(path)) return model();
+  if (method === 'GET' && /^\/api\/image\//.test(path)) return preview();
+  match = path.match(/^\/api\/again\/(.+)$/);
+  if (method === 'POST' && match) {
+    const task = data.tasks[match[1]];
+    if (!task) return json(404, { error: 'Esta vista previa ya no está disponible. Empieza de nuevo.' });
+    if (task.orderCode) return json(409, { error: 'Esta figura ya está reservada.' });
+    if (task.attempts >= MAX_PREVIEWS)
+      return json(429, { error: 'Ya generaste ' + MAX_PREVIEWS + ' vistas previas de esta figura.' });
+    const options = lookOptions((name) => body?.[name]);
+    if (options.error) return json(400, { error: options.error });
+    Object.assign(task, { options, attempts: task.attempts + 1, startedAt: Date.now() });
+    save(data);
+    return json(202, { id: match[1], attempts: task.attempts });
+  }
 
   if (route === 'POST /api/order') {
     const task = data.tasks[body?.taskId];
     if (!task || Date.now() - task.startedAt < GENERATE_MS)
       return json(409, { error: 'La vista previa ya no está disponible. Genérala de nuevo para reservar.' });
-    const built = buildOrder(catalog, body, task);
+    const built = buildOrder(catalog, { ...body, ...task.options }, task);
     if (built.error) return json(400, { error: built.error });
     const payment = body.payment === 'flow' ? 'flow' : 'transfer';
     // Misma figura: misma reserva (como el servidor, que no crea dos ni cobra dos veces).
@@ -239,7 +276,7 @@ async function handle(method, path, options) {
         createdAt: new Date().toISOString(),
         ...built.order,
         payment,
-        modelFile: code + '.glb',
+        previewFile: code + '-vista.png',
         photos: task.photos.length ? task.photos : [{ file: SAMPLE_PHOTO, label: 'Front' }]
       });
       task.orderCode = code;
@@ -273,7 +310,9 @@ async function handle(method, path, options) {
     });
   }
   if (route === 'POST /api/tracking/model')
-    return findTracked(data, body) ? model() : json(404, { error: NOT_FOUND_TRACK });
+    return findTracked(data, body)?.hasModel ? model() : json(404, { error: NOT_FOUND_TRACK });
+  if (route === 'POST /api/tracking/preview')
+    return findTracked(data, body) ? preview() : json(404, { error: NOT_FOUND_TRACK });
 
   if (route === 'POST /api/contact') {
     const name = cleanText(body?.name, 80);
@@ -306,7 +345,7 @@ async function handle(method, path, options) {
           .map((order) => toOrder(data, order))
           .reverse(),
         states: ORDER_STATES,
-        previews: { month: Object.keys(data.tasks).length, creditsEach: 30 }
+        previews: { month: Object.keys(data.tasks).length, creditsEach: 5 }
       });
     if (route === 'GET /api/admin/contact') return json(200, { contacts: [...data.contacts].reverse() });
     if (method === 'GET' && /^\/api\/admin\/model\//.test(path)) return model();

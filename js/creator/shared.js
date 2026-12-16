@@ -52,6 +52,10 @@ export function missingSteps() {
   else if (!selectedFiles.length) missing.push({ step: 1, text: 'subir al menos una foto' });
   if (!tailChoice()) missing.push({ step: 2, text: 'contarnos si se ve su cola' });
   else if (!tailReady()) missing.push({ step: 2, text: 'describir su cola' });
+  // El nombre para la base va en la imagen: sin él no se puede generar.
+  const baseName = document.querySelector('.look-options .base-name');
+  if (baseName && !baseName.hidden && !baseName.querySelector('input').value.trim())
+    missing.push({ step: 3, text: 'escribir el nombre para la base' });
   if (!consentInput.checked) missing.push({ step: 3, text: 'aceptar el envío de las fotos' });
   return missing;
 }

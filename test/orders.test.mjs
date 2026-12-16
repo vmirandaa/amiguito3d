@@ -10,6 +10,8 @@ import { Readable } from 'node:stream';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiguito-prueba-'));
 process.env.ORDERS_DIR = path.join(dir, 'pedidos');
 process.env.PORT = '0';
+// Sin clave de Tripo: el .env local puede tener la real y una reserva pediría un 3D de verdad.
+process.env.TRIPO_API_KEY = ' ';
 // Correos apagados: el .env local no pisa una variable ya definida, y mailConfig lee " " como vacía.
 process.env.SMTP_HOST = ' ';
 // Sin datos bancarios salvo en la prueba de transferencia (el .env local puede tenerlos).
@@ -34,11 +36,12 @@ const catalog = JSON.parse(fs.readFileSync(new URL('../data/catalog.json', impor
 
 const photoDir = path.join(dir, 'vista-previa');
 fs.mkdirSync(photoDir);
-fs.writeFileSync(path.join(photoDir, 'modelo.glb'), 'modelo');
+fs.writeFileSync(path.join(photoDir, 'vista-1.png'), 'imagen');
 fs.writeFileSync(path.join(photoDir, 'foto-1.jpg'), 'foto');
 tasks.set('tarea', {
   state: 'done',
-  modelPath: path.join(photoDir, 'modelo.glb'),
+  imagePath: path.join(photoDir, 'vista-1.png'),
+  imageTaskId: 'imagen-1',
   photoDir,
   photos: [{ file: 'foto-1.jpg', label: 'Front' }],
   petName: 'Luna',
@@ -87,7 +90,10 @@ test('una reserva guarda el precio que calcula el servidor, el modelo y las foto
   assert.equal(saved.unitPrice, size.precio + size.pintada + alcancia.precio + base.precio);
   assert.equal(saved.price, saved.unitPrice * 2);
   assert.equal(saved.extrasText, 'alcancía · base con nombre «Luna»');
-  assert.equal(saved.hasModel, true);
+  // Se guarda la vista previa 2D y la tarea de la que sale el 3D (sin clave de Tripo en la prueba, queda esperando).
+  assert.equal(saved.hasPreview, true);
+  assert.equal(saved.imageTaskId, 'imagen-1');
+  assert.equal(saved.modelState, 'generando');
   assert.deepEqual(saved.photos, [{ file: body.code + '-foto-1.jpg', label: 'Front' }]);
   assert.ok(fs.existsSync(path.join(dir, 'pedidos', body.code + '-foto-1.jpg')));
 
@@ -165,12 +171,13 @@ test('el regalo se guarda limpio y recortado, y sin la casilla no se guarda nada
 async function newOrder(id) {
   const taskDir = path.join(dir, 'vista-' + id);
   fs.mkdirSync(taskDir, { recursive: true });
-  fs.writeFileSync(path.join(taskDir, 'modelo.glb'), 'modelo');
+  fs.writeFileSync(path.join(taskDir, 'vista-1.png'), 'imagen');
   fs.writeFileSync(path.join(taskDir, 'foto-1.jpg'), 'foto');
   tasks.set(id, {
     ...tasks.get('tarea'),
     photoDir: taskDir,
-    modelPath: path.join(taskDir, 'modelo.glb'),
+    imagePath: path.join(taskDir, 'vista-1.png'),
+    imageTaskId: 'imagen-1',
     orderCode: undefined
   });
   const { body } = await order({ ...valid, taskId: id });
@@ -263,7 +270,7 @@ test('las fotos de reservas canceladas o enviadas se borran pasado el plazo; el 
   const listed = (await readOrders()).find((item) => item.code === codes.cancelada31);
   assert.deepEqual(listed.photos, []);
   assert.ok(listed.photosDeletedAt);
-  assert.equal(listed.hasModel, true);
+  assert.equal(listed.hasPreview, true);
   assert.equal(listed.name, 'Ana');
   // Una segunda pasada no vuelve a borrar ni a anotar nada.
   assert.deepEqual(await purgeOldPhotos(), []);
@@ -291,7 +298,7 @@ test('un año después de enviada o cancelada se borran el modelo y los datos pe
   assert.ok(await findOrder(arriving));
   const gone = await findOrder(codes.vieja);
   for (const field of ['name', 'email', 'petName', 'notes']) assert.equal(gone[field], '', field);
-  assert.equal(gone.hasModel, false);
+  assert.equal(gone.hasPreview, false);
   assert.deepEqual(gone.photos, []);
   assert.equal(gone.price > 0 && gone.size !== '', true, 'quedan talla y precio');
   assert.equal(gone.internalNotes, '');
@@ -302,8 +309,8 @@ test('un año después de enviada o cancelada se borran el modelo y los datos pe
   assert.equal((await track(JSON.stringify({ code: codes.vieja, email: 'ana@prueba.test' }))).status, 404);
   const kept = await findOrder(codes.reciente);
   assert.equal(kept.name, 'Ana');
-  assert.equal(kept.hasModel, true);
-  assert.equal((await findOrder(codes.pagada)).hasModel, true);
+  assert.equal(kept.hasPreview, true);
+  assert.equal((await findOrder(codes.pagada)).hasPreview, true);
   // Con el plazo en 0 no se borra nada, y una segunda pasada no vuelve a tocar nada.
   process.env.ORDER_RETENTION_DAYS = '0';
   assert.deepEqual(await purgeOldOrderData(), []);
@@ -411,7 +418,14 @@ test('las reservas que esperan el pago de Flow no se ven, y pasadas 3 horas sin 
   assert.ok(!(await readOrders()).some((order) => order.code.startsWith('F-0000F00')));
   assert.ok(await findOrder('F-0000F001', { all: true }));
 
-  assert.deepEqual(await purgeUnpaidOrders(), ['F-0000F001']);
+  // Con su pago en Flow pero sin Flow configurado, no se puede revisar si se pagó: se conserva.
+  fs.appendFileSync(
+    ordersFile,
+    JSON.stringify({ code: 'F-0000F003', createdAt: old, price: 17990, payment: 'flow', flowToken: 't', photos: [] }) +
+      '\n'
+  );
+  assert.deepEqual(await purgeUnpaidOrders(Date.now(), null), ['F-0000F001']);
+  assert.ok(await findOrder('F-0000F003', { all: true }), 'la que tiene pago en Flow sigue');
   assert.equal(await findOrder('F-0000F001', { all: true }), null, 'la vieja se borró');
   assert.ok(!fs.existsSync(path.join(dir, 'pedidos', 'F-0000F001.glb')));
   assert.ok(await findOrder('F-0000F002', { all: true }), 'la reciente sigue esperando su pago');
@@ -474,11 +488,12 @@ test('reserva por transferencia: visible como "nueva", con los datos bancarios e
     const id = 'transferencia';
     const taskDir = path.join(dir, 'vista-' + id);
     fs.mkdirSync(taskDir, { recursive: true });
-    fs.writeFileSync(path.join(taskDir, 'modelo.glb'), 'modelo');
+    fs.writeFileSync(path.join(taskDir, 'vista-1.png'), 'imagen');
     tasks.set(id, {
       ...tasks.get('tarea'),
       photoDir: taskDir,
-      modelPath: path.join(taskDir, 'modelo.glb'),
+      imagePath: path.join(taskDir, 'vista-1.png'),
+      imageTaskId: 'imagen-1',
       orderCode: undefined
     });
     // Pide Flow, que no está configurado: queda por transferencia, que sí lo está.

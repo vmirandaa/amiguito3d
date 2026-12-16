@@ -22,7 +22,7 @@ const order = {
   gift: true,
   giftTo: 'mi mamá',
   giftMessage: '¡Feliz cumpleaños! Para que Toby te acompañe siempre.',
-  modelFile: 'F-7K2M9QXA.glb',
+  previewFile: 'F-7K2M9QXA-vista.png',
   shipping: { carrier: 'Starken', number: '123456789' }
 };
 const [shop, customer] = buildOrderEmails(order, config);
