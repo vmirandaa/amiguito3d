@@ -1,36 +1,38 @@
 <!doctype html>
 <!-- Fuente de assets/images/og-image.png (1200×630), la imagen que aparece al compartir el enlace.
-     Para regenerarla: node tools/marca/render.mjs. Logo temporal (la A) hasta que llegue el definitivo. -->
+     Para regenerarla: node tools/marca/render.mjs. Paleta naranja del sitio (modo oscuro, como abre la portada);
+     el logo es el temporal hasta que llegue el definitivo. -->
 <html lang="es">
 <head>
 <meta charset="utf-8">
 <style>
-  @font-face { font-family: "Instrument Serif"; src: url("../../assets/fonts/instrument-serif-latin.woff2") format("woff2"); }
+  @font-face { font-family: "Nunito"; font-weight: 600 800; src: url("../../assets/fonts/nunito-latin.woff2") format("woff2"); }
   @font-face { font-family: "Geist"; font-weight: 400 600; src: url("../../assets/fonts/geist-latin.woff2") format("woff2"); }
   * { box-sizing: border-box; margin: 0; }
-  body { width: 1200px; height: 630px; overflow: hidden; background: #050912; color: #edf2f7; font-family: "Geist", sans-serif; position: relative; }
+  body { width: 1200px; height: 630px; overflow: hidden; background: #0f0907; color: #f8f2ec; font-family: "Geist", sans-serif; position: relative; }
+  /* La luz cálida de la portada, subiendo detrás de la figura. */
   .light { position: absolute; inset: 0; background:
-    radial-gradient(38% 46% at 76% 104%, #4f7fc4 0%, transparent 72%),
-    radial-gradient(48% 60% at 76% 100%, #84cefe55 0%, transparent 74%),
-    radial-gradient(80% 80% at 76% 125%, #244698 0%, transparent 76%); }
-  .copy { position: absolute; left: 80px; top: 72px; bottom: 72px; width: 640px; display: flex; flex-direction: column; justify-content: space-between; }
-  .brand { display: flex; align-items: center; gap: 16px; font-family: "Instrument Serif", serif; font-size: 40px; line-height: 1; }
-  .brand span { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: #84cefe; color: #0b1430; font-family: "Geist", sans-serif; font-weight: 600; font-size: 26px; }
+    radial-gradient(36% 44% at 76% 104%, #ffb066aa 0%, transparent 72%),
+    radial-gradient(48% 60% at 76% 100%, #ec610066 0%, transparent 74%),
+    radial-gradient(80% 80% at 76% 125%, #7f2213 0%, transparent 76%); }
+  .copy { position: absolute; left: 80px; top: 64px; bottom: 72px; width: 640px; display: flex; flex-direction: column; justify-content: space-between; }
+  .logo { width: 220px; height: auto; display: block; }
   .body { display: grid; gap: 26px; }
-  h1 { font-family: "Instrument Serif", serif; font-weight: 400; font-size: 84px; line-height: 0.98; letter-spacing: -0.01em; }
-  p { font-size: 28px; line-height: 1.35; color: #c9d3de; max-width: none; }
-  .pill { justify-self: start; padding: 16px 30px; border-radius: 999px; background: #84cefe; color: #0b1430; font-size: 24px; font-weight: 500; }
-  img { position: absolute; right: 110px; bottom: 40px; height: 520px; filter: drop-shadow(0 24px 40px #00000099); }
+  h1 { font-family: "Nunito", sans-serif; font-weight: 800; font-size: 62px; line-height: 1.04; letter-spacing: -0.01em; }
+  p { font-size: 28px; line-height: 1.35; color: #aea298; }
+  /* Un dato destacado, no un botón: la imagen no se puede tocar. */
+  .pill { color: #fb660f; font-size: 28px; font-weight: 600; }
+  .figure { position: absolute; right: 110px; bottom: 40px; height: 520px; filter: drop-shadow(0 24px 40px #00000099); }
 </style>
 </head>
 <body>
   <div class="light"></div>
-  <img src="../../assets/images/sample-figure.webp" alt="">
+  <img class="figure" src="../../assets/images/sample-figure.webp" alt="">
   <div class="copy">
-    <div class="brand"><span>A</span>AMIGUITO 3D</div>
+    <img class="logo" src="../../assets/images/logo-temporal.webp" alt="AMIGUITO 3D">
     <div class="body">
-      <h1>Amigos que quedarán para siempre…</h1>
-      <p>La figura 3D de tu mascota, desde sus fotos.</p>
+      <h1>Amigos que quedarán para siempre</h1>
+      <p>El amiguito 3D de tu mascota, desde sus fotos.</p>
       <div class="pill">Vista previa gratis</div>
     </div>
   </div>

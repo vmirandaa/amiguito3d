@@ -1,6 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- Logo temporal de AMIGUITO 3D: la A en un círculo azul marino, con un punto celeste. Se reemplaza al llegar el logo. -->
-  <circle cx="32" cy="32" r="32" fill="#2b519c"/>
-  <path fill-rule="evenodd" d="M19.5 47 29 17h6l9.5 30h-6.2l-2-6.6h-8.6l-2 6.6zm10.3-12h4.4L32 27.6z" fill="#edf2f7"/>
-  <circle cx="48.5" cy="44.5" r="3.5" fill="#84cefe"/>
+  <!-- Logo temporal de AMIGUITO 3D en la paleta naranja: la A blanca en un círculo naranja (el de los botones).
+       Se reemplaza al llegar el logo definitivo; después: node tools/marca/render.mjs (ícono del iPhone). -->
+  <circle cx="32" cy="32" r="32" fill="#fb660f"/>
+  <path fill-rule="evenodd" d="M19.5 47 29 17h6l9.5 30h-6.2l-2-6.6h-8.6l-2 6.6zm10.3-12h4.4L32 27.6z" fill="#f8f2ec"/>
+  <circle cx="48.5" cy="44.5" r="3.5" fill="#190f0b"/>
 </svg>
