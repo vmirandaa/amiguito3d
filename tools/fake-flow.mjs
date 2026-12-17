@@ -5,6 +5,7 @@
 import http from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { flowSignature, FLOW_STATUS } from '../lib/flow.mjs';
+import { listen } from './ports.mjs';
 
 const API_KEY = 'flow-simulada';
 const SECRET_KEY = 'secreto-simulado';
@@ -151,13 +152,11 @@ export function startFakeFlow({ port = 0, host = '127.0.0.1', log = () => {} } =
     }
     json(res, 404, { message: 'No existe' });
   });
-  return new Promise((resolve) => {
-    server.listen(port, host, () => {
-      fake.port = server.address().port;
-      fake.url = 'http://127.0.0.1:' + fake.port;
-      fake.server = server;
-      fake.close = () => new Promise((done) => server.close(() => done()));
-      resolve(fake);
-    });
+  return listen(server, port, host).then((chosen) => {
+    fake.port = chosen;
+    fake.url = 'http://127.0.0.1:' + fake.port;
+    fake.server = server;
+    fake.close = () => new Promise((done) => server.close(() => done()));
+    return fake;
   });
 }

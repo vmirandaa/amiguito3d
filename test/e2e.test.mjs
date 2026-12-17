@@ -9,20 +9,13 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { startFakeTripo, siteEnv } from '../tools/fake-tripo.mjs';
+import { freePort } from '../tools/ports.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ordersDir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiguito-e2e-'));
 const ADMIN = { user: 'admin-prueba', password: 'clave-prueba-' + Date.now() };
 
 // Un puerto libre: se abre en 0, se lee cuál asignó el sistema y se cierra.
-function freePort() {
-  return new Promise((resolve) => {
-    const probe = net.createServer().listen(0, '127.0.0.1', () => {
-      const { port } = probe.address();
-      probe.close(() => resolve(port));
-    });
-  });
-}
 function portIsClosed(port) {
   return new Promise((resolve) => {
     const socket = net.connect(port, '127.0.0.1');

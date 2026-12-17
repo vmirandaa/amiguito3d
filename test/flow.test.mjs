@@ -4,7 +4,6 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import fs from 'node:fs';
-import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -12,18 +11,11 @@ import { fileURLToPath } from 'node:url';
 import { startFakeTripo, siteEnv } from '../tools/fake-tripo.mjs';
 import { startFakeFlow, flowEnv } from '../tools/fake-flow.mjs';
 import { flowSignature, flowSetup } from '../lib/flow.mjs';
+import { freePort } from '../tools/ports.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ordersDir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiguito-flow-'));
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-function freePort() {
-  return new Promise((resolve) => {
-    const probe = net.createServer().listen(0, '127.0.0.1', () => {
-      const { port } = probe.address();
-      probe.close(() => resolve(port));
-    });
-  });
-}
 
 test('firma de Flow: parámetros ordenados, "nombrevalor" pegados, HMAC-SHA256 en hex, sin "s"', () => {
   const params = { currency: 'CLP', apiKey: 'clave', amount: 5000, s: 'se-ignora' };

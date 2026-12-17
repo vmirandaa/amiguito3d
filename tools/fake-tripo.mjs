@@ -16,6 +16,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { startFakeFlow, flowEnv } from './fake-flow.mjs';
+import { listen } from './ports.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SAMPLE_GLB = path.join(ROOT, 'assets', 'models', 'sample-figure.glb');
@@ -103,15 +104,12 @@ export function startFakeTripo({ port = 0, delayMs = Number(process.env.DEMORA_M
     fail(res, 404, 4001, 'Endpoint not found');
   });
 
-  return new Promise((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(port, '127.0.0.1', () => {
-      fake.url = 'http://127.0.0.1:' + server.address().port;
-      fake.apiBase = fake.url + '/v3';
-      fake.server = server;
-      fake.close = () => new Promise((done) => server.close(() => done()));
-      resolve(fake);
-    });
+  return listen(server, port).then((chosen) => {
+    fake.url = 'http://127.0.0.1:' + chosen;
+    fake.apiBase = fake.url + '/v3';
+    fake.server = server;
+    fake.close = () => new Promise((done) => server.close(() => done()));
+    return fake;
   });
 }
 

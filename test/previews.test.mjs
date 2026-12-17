@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { Readable } from 'node:stream';
+import { listen } from '../tools/ports.mjs';
 
 // Un servicio 3D "configurado" que apunta a una dirección donde no hay nada: nunca gasta créditos reales.
 process.env.TRIPO_API_KEY = 'prueba';
@@ -83,7 +84,7 @@ test('se procesan como máximo 3 subidas a la vez; las demás esperan su turno y
     const data = request.url.endsWith('/files') ? { file_token: 'f' } : { task_id: 't' };
     response.end(JSON.stringify({ code: 0, data }));
   });
-  await new Promise((resolve) => service.listen(0, '127.0.0.1', resolve));
+  await listen(service);
   Object.assign(process.env, {
     TRIPO_API_BASE: 'http://127.0.0.1:' + service.address().port,
     PREVIEW_DAILY_BUDGET: '0'
