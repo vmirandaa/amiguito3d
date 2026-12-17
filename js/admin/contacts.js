@@ -32,10 +32,21 @@ function setView(messages) {
       : ['Mensajes', fresh ? el('b', { title: fresh === 1 ? '1 nuevo' : fresh + ' nuevos' }, String(fresh)) : ''])
   );
   messagesButton.setAttribute('aria-pressed', String(messages));
-  const url = messages ? '#mensajes' : window.location.pathname + window.location.search;
-  if ((window.location.hash === '#mensajes') !== messages) window.history.replaceState(null, '', url);
 }
-messagesButton.addEventListener('click', () => setView(!showingMessages));
+// Abrir los mensajes agrega un paso al historial: el gesto o el botón "atrás" del celular vuelve a las reservas
+// en vez de salir del panel. Si se llegó por el enlace o recargando, "Volver a reservas" solo quita el #mensajes.
+messagesButton.addEventListener('click', () => {
+  if (!showingMessages) {
+    window.history.pushState({ mensajes: true }, '', '#mensajes');
+    setView(true);
+  } else if (window.history.state?.mensajes) {
+    window.history.back();
+  } else {
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    setView(false);
+  }
+});
+window.addEventListener('popstate', () => setView(window.location.hash === '#mensajes'));
 setView(showingMessages);
 
 export async function loadContacts() {

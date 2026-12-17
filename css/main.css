@@ -3605,6 +3605,11 @@ legend {
     height: 300px;
   }
 }
+.admin-page .header .wordmark .logo {
+  height: 2.75rem;
+  transition: none;
+}
+
 .admin-main {
   padding-block: var(--space-xl) var(--space-3xl);
 }
@@ -3726,7 +3731,7 @@ legend {
 .admin-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-block: var(--rule-hair) solid var(--color-rule);
+  border-top: var(--rule-hair) solid var(--color-rule);
 }
 
 .admin-stat {
@@ -3735,13 +3740,14 @@ legend {
   gap: var(--space-2xs);
   padding: var(--space-lg);
   border-left: var(--rule-hair) solid var(--color-rule);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
 }
 .admin-stat:nth-child(3n+1) {
   border-left: 0;
   padding-left: 0;
 }
-.admin-stat:nth-child(n+4) {
-  border-top: var(--rule-hair) solid var(--color-rule);
+.admin-stat:last-child:not(:nth-child(3n)) {
+  border-right: var(--rule-hair) solid var(--color-rule);
 }
 .admin-stat span {
   font-size: var(--text-sm);
@@ -4259,17 +4265,14 @@ legend {
     padding: var(--space-sm);
     border-left: 0;
   }
-  .admin-stat:nth-child(n) {
-    border-top: 0;
+  .admin-stat:last-child:not(:nth-child(3n)) {
+    border-right: 0;
   }
   .admin-stat:nth-child(odd) {
     padding-left: 0;
   }
   .admin-stat:nth-child(even) {
     padding-left: var(--space-sm);
-  }
-  .admin-stat:nth-child(n+3) {
-    border-top: var(--rule-hair) solid var(--color-rule);
   }
   .admin-stat strong {
     font-size: var(--text-2xl);

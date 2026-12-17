@@ -228,8 +228,11 @@ test('panel en el navegador', { timeout: 60_000, skip: !browser && 'no hay Edge 
   await page.locator('#contact-search').fill('dora');
   assert.equal(await page.locator('#admin-contacts .contact-card').count(), 1);
   await page.locator('#contact-search').fill('');
-  await page.locator('#admin-messages', { hasText: 'Volver a reservas' }).click();
+  // "Atrás" del navegador vuelve a las reservas, sin salir del panel.
+  await page.goBack();
+  await page.locator('#admin-orders').waitFor();
   assert.equal(await page.locator('#admin-contacts').isHidden(), true);
+  assert.match(page.url(), /admin\.html$/);
 
   // El CSV se descarga con el nombre de la marca.
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#admin-csv').click()]);

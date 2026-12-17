@@ -4,6 +4,8 @@
 
 @use '../mixins' as *;
 
+// En el panel el logo queda siempre en su tamaño chico, sin crecer arriba ni animarse (al cambiar de vista se veía mal).
+.admin-page .header .wordmark .logo { height: 2.75rem; transition: none; }
 .admin-main { padding-block: var(--space-xl) var(--space-3xl); }
 .admin-login, .admin-board, .admin-view { display: flex; flex-direction: column; gap: var(--space-lg); &[hidden] { display: none; } }
 .admin-login { max-width: 34rem; align-items: flex-start; padding-block: var(--space-2xl); }
@@ -71,7 +73,7 @@
 .admin-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-block: var(--rule-hair) solid var(--color-rule);
+  border-top: var(--rule-hair) solid var(--color-rule);
 }
 .admin-stat {
   display: flex;
@@ -79,9 +81,12 @@
   gap: var(--space-2xs);
   padding: var(--space-lg);
   border-left: var(--rule-hair) solid var(--color-rule);
-  // Tres por fila: la primera de cada fila va sin línea a la izquierda, y las filas siguientes llevan línea arriba.
+  // Cada cifra lleva su línea abajo: si la última fila queda incompleta, la de arriba no se queda sin línea.
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  // Tres por fila: la primera de cada fila va sin línea a la izquierda.
   &:nth-child(3n + 1) { border-left: 0; padding-left: 0; }
-  &:nth-child(n + 4) { border-top: var(--rule-hair) solid var(--color-rule); }
+  // La última, si la fila queda incompleta, cierra su lado derecho.
+  &:last-child:not(:nth-child(3n)) { border-right: var(--rule-hair) solid var(--color-rule); }
   span { font-size: var(--text-sm); color: var(--color-ink-2); }
   strong { font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-section); line-height: 1; font-variant-numeric: tabular-nums; }
   small { font-size: var(--text-sm); color: var(--color-muted); }
@@ -342,10 +347,9 @@
   .admin-stat {
     padding: var(--space-sm);
     border-left: 0;
-    &:nth-child(n) { border-top: 0; }
+    &:last-child:not(:nth-child(3n)) { border-right: 0; }
     &:nth-child(odd) { padding-left: 0; }
     &:nth-child(even) { padding-left: var(--space-sm); }
-    &:nth-child(n + 3) { border-top: var(--rule-hair) solid var(--color-rule); }
     strong { font-size: var(--text-2xl); }
   }
   // El título no se parte ("Reser-vas"): los botones bajan a otra fila si no caben.
