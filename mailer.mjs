@@ -117,7 +117,7 @@ export function buildOrderEmails(order, config) {
   const customerTitle = 'Hola ' + order.name + (paid ? ', recibimos tu pago' : ', recibimos tu reserva');
   const customerClosing =
     (paid
-      ? 'Tu amiguito entra a impresión. Te avisaremos cuando salga del taller.'
+      ? 'Te avisaremos cuando empecemos a fabricar tu amiguito.'
       : order.bank
         ? 'Para confirmarla, transfiere ' +
           formatPrice(order.price) +
@@ -151,7 +151,7 @@ const STATUS_TEXT = {
   pagada: {
     subject: 'Confirmamos el pago de tu reserva',
     title: 'Recibimos tu pago',
-    text: 'Tu amiguito entra a impresión. Te avisaremos cuando salga del taller.'
+    text: 'Te avisaremos cuando empecemos a fabricar tu amiguito.'
   },
   fabricacion: {
     subject: 'Tu amiguito está en fabricación',

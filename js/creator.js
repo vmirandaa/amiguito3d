@@ -368,11 +368,11 @@ async function show3d(code, email, awaitingPayment) {
     return;
   }
   setModelState('Armando su amiguito en 3D…', false);
-  // El aviso va también junto a la reserva: en celular la figura queda arriba, fuera de la vista.
-  const note = document.createElement('span');
+  // El aviso va bajo la figura, donde aparecerá el 3D.
+  const note = document.createElement('p');
   note.className = 'model-note';
-  note.textContent = 'Estamos armando su amiguito en 3D: aparecerá en «Su amiguito» en un par de minutos.';
-  document.querySelector('#order-status').append(note);
+  note.textContent = 'Tu amiguito en 3D aparecerá aquí en un par de minutos.';
+  modelStage.after(note);
   const ask = (path) =>
     fetch(path, {
       method: 'POST',
@@ -398,12 +398,7 @@ async function show3d(code, email, awaitingPayment) {
       viewerHint.hidden = false;
       setModelState('Su amiguito en 3D', true);
       figureTitle.textContent = 'Tu amiguito 3D';
-      const see = document.createElement('button');
-      see.type = 'button';
-      see.className = 'button button-dark';
-      see.textContent = 'Ver su amiguito en 3D';
-      see.addEventListener('click', () => modelStage.scrollIntoView({ behavior: 'smooth', block: 'center' }));
-      note.replaceChildren('¡Su amiguito en 3D está listo! ', see);
+      note.textContent = '¡Tu amiguito en 3D está listo!';
       return;
     } catch {
       break;
@@ -442,10 +437,20 @@ form.addEventListener('change', saveDraftSoon);
 orderForm.addEventListener('input', saveDraftSoon);
 orderForm.addEventListener('change', saveDraftSoon);
 
+// El aviso se quita apenas la persona sigue avanzando (toca un botón o escribe): ya eligió continuar.
+let draftContinued = false;
 function showDraftNotice(text) {
+  if (draftContinued) return;
   draftText.textContent = text;
   draftNotice.hidden = false;
 }
+function continueDraft(event) {
+  if (!event.isTrusted || draftNotice.hidden || draftNotice.contains(event.target)) return;
+  if (event.type === 'click' && !event.target.closest('button, input, select, textarea, label, a, summary')) return;
+  draftContinued = true;
+  draftNotice.hidden = true;
+}
+for (const type of ['click', 'input']) document.querySelector('main').addEventListener(type, continueDraft);
 document.querySelector('#draft-reset').addEventListener('click', async () => {
   if (!window.confirm('Se borrarán las fotos y lo que escribiste. ¿Empezar de cero?')) return;
   await clearDraft();

@@ -2,7 +2,8 @@
 // Las partes están en js/admin/: board.js (resumen, filtros, búsqueda y CSV), cards.js (tarjetas, envío y notas),
 // photos.js, model.js, contacts.js y shared.js (lo común).
 import { request, requestJson } from './api.js';
-import { boardMessage, setMessage, session, endSessionOn401 } from './admin/shared.js';
+import { boardMessage, session, endSessionOn401 } from './admin/shared.js';
+import { setMessage } from './dom.js';
 import { showOrders } from './admin/board.js';
 import { clearCards, unsavedDrafts } from './admin/cards.js';
 import { loadContacts } from './admin/contacts.js';
@@ -51,12 +52,12 @@ session.expired = () => {
   keepDrafts();
   clearBoard();
   // El mensaje del tablero se oculta con él: el aviso va al ingreso, que es lo que queda a la vista.
-  setMessage(loginMessage, 'Tu sesión venció. Ingresa de nuevo.', true);
+  setMessage(loginMessage, 'Tu sesión venció. Ingresa de nuevo.', 'error');
 };
 
 async function loadOrders() {
   // Los mensajes se cargan aparte: si fallan, las reservas se ven igual.
-  loadContacts().catch((error) => setMessage(boardMessage, error.message, true));
+  loadContacts().catch((error) => setMessage(boardMessage, error.message, 'error'));
   setMessage(boardMessage, 'Cargando reservas…');
   const result = await requestJson('/api/admin/orders', {}, 'No se pudieron cargar las reservas.').catch(
     endSessionOn401
@@ -75,7 +76,7 @@ async function enter() {
     showBoard(false);
     // Sin sesión es lo normal al llegar: se pide ingresar, sin marcarlo como error.
     if (error.status === 401) setMessage(loginMessage, 'Ingresa con tu usuario y tu clave.');
-    else setMessage(loginMessage, error.message, true);
+    else setMessage(loginMessage, error.message, 'error');
   }
 }
 async function logout() {
@@ -90,7 +91,7 @@ async function logout() {
 loginForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (!loginUser.value.trim() || !loginPassword.value) {
-    setMessage(loginMessage, 'Escribe tu usuario y tu clave.', true);
+    setMessage(loginMessage, 'Escribe tu usuario y tu clave.', 'error');
     return;
   }
   setMessage(loginMessage, 'Ingresando…');
@@ -108,11 +109,11 @@ loginForm.addEventListener('submit', async (event) => {
     window.location.replace('admin.html');
   } catch (error) {
     loginPassword.value = '';
-    setMessage(loginMessage, error.message, true);
+    setMessage(loginMessage, error.message, 'error');
   }
 });
 logoutButton.addEventListener('click', logout);
 refreshButton.addEventListener('click', () =>
-  loadOrders().catch((error) => setMessage(boardMessage, error.message, true))
+  loadOrders().catch((error) => setMessage(boardMessage, error.message, 'error'))
 );
 enter();

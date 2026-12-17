@@ -3,7 +3,7 @@
 // todo en este navegador (localStorage). No se genera nada con Tripo (la vista previa y el 3D son siempre los de muestra), no se cobra
 // y no se envían correos. Solo se carga en GitHub Pages (ver api.js); el sitio con servidor no lo usa.
 import { buildOrder, readOrderExtras, overdueReason, cleanText, cleanNote, EMAIL_FORMAT } from '../lib/order-rules.mjs';
-import { ORDER_STATES, MAX_PREVIEWS, transferPaid } from './rules.js';
+import { ORDER_STATES, MAX_PREVIEWS, transferPaid, canMoveTo } from './rules.js';
 
 const KEY = 'amiguito-demo-datos';
 const SAMPLE_MODEL = 'assets/models/sample-figure.glb';
@@ -405,6 +405,8 @@ async function handle(method, path, options) {
       let result;
       if (kind === 'status') {
         if (!ORDER_STATES.includes(body?.status)) return json(400, { error: 'Estado no válido.' });
+        if (!canMoveTo(state.status, body.status))
+          return json(409, { error: 'Una reserva no puede volver a un estado anterior.' });
         result = { code, status: body.status, changed: setState(data, code, body.status) };
       } else if (kind === 'shipping') {
         state.shipping = { carrier: cleanText(body?.carrier, 60), number: cleanText(body?.number, 60) };

@@ -1655,7 +1655,7 @@ legend {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: radial-gradient(55% 70% at 50% 120%, var(--color-dusk-glow), transparent 70%), radial-gradient(80% 90% at 50% 130%, var(--color-dusk-blue), transparent 75%);
+  background: radial-gradient(55% 70% at 50% calc(120% + var(--shift, 0%)), var(--color-dusk-glow), transparent 70%), radial-gradient(80% 90% at 50% calc(130% + var(--shift, 0%)), var(--color-dusk-blue), transparent 75%);
   opacity: 0.45;
 }
 
@@ -1808,7 +1808,7 @@ legend {
     pointer-events: none;
   }
   .closing-light {
-    translate: 0 calc((1 - var(--p, 1)) * 30%);
+    --shift: calc((1 - var(--p, 1)) * 30%);
   }
 }
 @media (prefers-reduced-motion: no-preference) and (min-width: 700.0625px) and (min-width: 60.0625rem) {
@@ -2464,8 +2464,7 @@ legend {
   position: absolute;
   inset: 0;
   z-index: 2;
-  background: url("../assets/images/logo-temporal.webp") 0 0/clamp(110px, 28%, 200px) auto repeat;
-  opacity: 0.16;
+  background: url("../assets/images/marca-agua.png") 0 0/47.2% auto repeat;
   pointer-events: none;
 }
 .model-stage {
@@ -2699,16 +2698,13 @@ legend {
 }
 
 .model-note {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-sm);
-  margin-top: var(--space-md);
   padding: var(--space-sm) var(--space-md);
-  border-left: 3px solid var(--color-accent);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
   background: var(--color-surface);
   color: var(--color-ink);
   font-weight: 600;
+  text-align: center;
 }
 
 .option-price {
@@ -3300,6 +3296,9 @@ legend {
 .account-message.error {
   color: var(--color-error);
 }
+.account-message.success {
+  color: var(--color-success);
+}
 
 .tracking[hidden] {
   display: none;
@@ -3530,8 +3529,7 @@ legend {
   position: absolute;
   inset: 0;
   z-index: 2;
-  background: url("../assets/images/logo-temporal.webp") 0 0/clamp(110px, 28%, 200px) auto repeat;
-  opacity: 0.16;
+  background: url("../assets/images/marca-agua.png") 0 0/47.2% auto repeat;
   pointer-events: none;
 }
 .tracking-viewer {
@@ -3645,14 +3643,32 @@ legend {
 }
 
 .admin-message {
-  font-size: var(--text-sm);
-  color: var(--color-ink-2);
+  position: sticky;
+  top: calc(var(--nav-height) + var(--space-xs));
+  z-index: 3;
+  padding: var(--space-sm) var(--space-md);
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: var(--rule-hair) solid var(--color-edge);
+  border-radius: var(--radius-card);
 }
 .admin-message:empty {
   display: none;
 }
 .admin-message.error {
   color: var(--color-error);
+  background: var(--color-error-soft);
+  border-color: currentColor;
+}
+.admin-message.fading {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .admin-message {
+    transition: opacity 0.4s ease;
+  }
 }
 
 .admin-count {

@@ -10,9 +10,9 @@ import {
   transferPaid,
   canMoveTo
 } from '../rules.js';
-import { el } from '../dom.js';
+import { el, setMessage } from '../dom.js';
 import { DEMO, requestJson } from '../api.js';
-import { boardMessage, setMessage, field, shortDate, postOrder } from './shared.js';
+import { boardMessage, field, shortDate, postOrder } from './shared.js';
 import { photoThumb } from './photos.js';
 // La imagen que el cliente eligió (en la demo, la de muestra).
 const previewSrc = (order) => (DEMO ? 'assets/images/vista-previa-muestra.png' : '/api/admin/preview/' + order.code);
@@ -216,7 +216,7 @@ function buildCard(order, states, onStatusChange) {
       setMessage(boardMessage, 'Pedimos de nuevo el 3D de ' + order.code + '. El botón cambia solo cuando esté listo.');
     } catch (error) {
       view.disabled = false;
-      setMessage(boardMessage, error.message, true);
+      setMessage(boardMessage, error.message, 'error');
     }
   });
   // El botón según el estado del 3D. "3D en camino" queda desactivado y el panel revisa solo hasta que llega.
@@ -241,7 +241,7 @@ function buildCard(order, states, onStatusChange) {
     try {
       await downloadModel(order.code);
     } catch (error) {
-      setMessage(boardMessage, error.message, true);
+      setMessage(boardMessage, error.message, 'error');
     } finally {
       download.disabled = false;
     }
@@ -324,7 +324,9 @@ function buildCard(order, states, onStatusChange) {
     const label = (STATE_LABELS[select.value] || select.value).toLowerCase();
     if (
       STATUS_MAIL.includes(select.value) &&
-      !window.confirm('Se avisará por correo al cliente que su reserva quedó ' + label + '. ¿Seguir?')
+      !window.confirm(
+        'Se avisará por correo al cliente que su reserva quedó ' + label + '. No se puede deshacer. ¿Seguir?'
+      )
     ) {
       select.value = order.status;
       return;
@@ -354,7 +356,7 @@ function buildCard(order, states, onStatusChange) {
         'Reserva ' + order.code + ' marcada como ' + (STATE_LABELS[result.status] || result.status).toLowerCase() + '.'
       );
     } catch (error) {
-      setMessage(boardMessage, error.message, true);
+      setMessage(boardMessage, error.message, 'error');
     }
     select.disabled = false;
     showStatus(entry);
@@ -378,7 +380,7 @@ async function saveDetail(order, kind, payload, button, onSaved) {
   try {
     onSaved(await postOrder(order, kind, payload, 'No se pudo guardar.'));
   } catch (error) {
-    setMessage(boardMessage, error.message, true);
+    setMessage(boardMessage, error.message, 'error');
   } finally {
     button.disabled = false;
   }

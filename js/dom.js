@@ -2,10 +2,19 @@
 export const PHONE_QUERY = '(max-width: 700px)';
 
 // Mensaje de estado bajo un formulario (panel, Mi pedido, contacto): la caja trae su clase en el HTML; aquí solo
-// cambian el texto y la marca de error.
-export function setMessage(box, text, isError) {
+// cambian el texto y el tono: 'error' (rojo), 'success' (verde) o nada.
+// Con data-fade en la caja (el panel), un aviso que no es error se desvanece a los 5 s y la caja se vacía.
+export function setMessage(box, text, tone) {
+  clearTimeout(box.fadeTimer);
+  box.classList.remove('fading');
   box.textContent = text || '';
-  box.classList.toggle('error', Boolean(isError));
+  box.classList.toggle('error', tone === 'error');
+  box.classList.toggle('success', tone === 'success');
+  if (!('fade' in box.dataset) || !text || tone === 'error') return;
+  box.fadeTimer = setTimeout(() => {
+    box.classList.add('fading');
+    box.fadeTimer = setTimeout(() => setMessage(box, ''), 400);
+  }, 5000);
 }
 
 // Ayudante para armar elementos de la página sin repetir createElement, className y textContent.

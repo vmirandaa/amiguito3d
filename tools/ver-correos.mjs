@@ -30,6 +30,7 @@ const emails = [
   ['Nueva reserva (al taller)', shop],
   ['Reserva recibida (al cliente)', customer],
   ['Pago confirmado (al cliente)', buildStatusEmail(order, 'pagada', config)],
+  ['En fabricación (al cliente)', buildStatusEmail(order, 'fabricacion', config)],
   ['Figura enviada (al cliente)', buildStatusEmail(order, 'enviada', config)],
   ['Reserva cancelada (al cliente)', buildStatusEmail(order, 'cancelada', config)],
   [

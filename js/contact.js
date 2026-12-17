@@ -72,9 +72,9 @@ form.addEventListener('submit', async (event) => {
       return post(body);
     });
     form.reset();
-    setMessage(statusBox, 'Recibimos tu mensaje. Te responderemos a ' + body.email + '.');
+    setMessage(statusBox, 'Recibimos tu mensaje. Te responderemos a ' + body.email + '.', 'success');
   } catch (error) {
-    setMessage(statusBox, (error.message || 'No pudimos enviar tu mensaje.') + FALLBACK, true);
+    setMessage(statusBox, (error.message || 'No pudimos enviar tu mensaje.') + FALLBACK, 'error');
   } finally {
     submit.disabled = false;
     refreshPass();

@@ -16,7 +16,8 @@ export function formatPrice(value) {
 }
 export const SPECIES_LABELS = { perro: 'Perro', gato: 'Gato', otro: 'Otro animal' };
 
-// Estados de una reserva, en orden, con su nombre para mostrar.
+// Estados de una reserva, en orden, con su nombre para mostrar. El orden importa: canMoveTo (abajo) solo deja
+// avanzar en esta lista, así que reordenarla cambia qué cambios de estado se permiten.
 export const STATE_LABELS = {
   nueva: 'Nueva',
   pagada: 'Pagada',

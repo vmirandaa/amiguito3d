@@ -10,7 +10,24 @@
 .admin-login h1, .admin-heading h1 { font-size: var(--text-display-s); }
 .admin-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-md); }
 .admin-heading-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-xs); }
-.admin-message { font-size: var(--text-sm); color: var(--color-ink-2); &:empty { display: none; } &.error { color: var(--color-error); } }
+// Recuadro visible y fijo bajo la barra al bajar por la lista: el cambio de estado de una tarjeta lejana se ve igual.
+.admin-message {
+  position: sticky;
+  top: calc(var(--nav-height) + var(--space-xs));
+  z-index: 3;
+  padding: var(--space-sm) var(--space-md);
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: var(--rule-hair) solid var(--color-edge);
+  border-radius: var(--radius-card);
+  &:empty { display: none; }
+  &.error { color: var(--color-error); background: var(--color-error-soft); border-color: currentColor; }
+  // Se desvanece antes de vaciarse (js/dom.js, data-fade); sin animación si se pide reducir movimiento.
+  &.fading { opacity: 0; }
+  @media (prefers-reduced-motion: no-preference) { transition: opacity 0.4s ease; }
+}
 .admin-count { font-size: var(--text-sm); color: var(--color-muted); &:empty { display: none; } }
 
 // Resumen del mes: cifras con su etiqueta, separadas por líneas finas

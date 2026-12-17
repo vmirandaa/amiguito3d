@@ -34,3 +34,10 @@ for (const [page, out, size] of [
   ]);
   console.log('Lista: ' + out);
 }
+
+// Marca de agua del 3D: la misma baldosa que se graba en la vista previa 2D, para una imagen de 1000 px de ancho.
+// Si cambia su ancho, ajustar el tamaño en @mixin watermark-layer (scss/_mixins.scss): ancho / 10 = %.
+const { tileFor } = await import('../../lib/watermark.mjs');
+const tile = await tileFor(1000);
+fs.writeFileSync(path.join(root, 'assets/images/marca-agua.png'), tile);
+console.log('Lista: assets/images/marca-agua.png');

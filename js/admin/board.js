@@ -1,8 +1,8 @@
 // Resumen del mes, filtro por estado, buscador y exportación a CSV, sobre las tarjetas de cards.js.
 import { formatPrice, SPECIES_LABELS, STATE_LABELS } from '../rules.js';
-import { el } from '../dom.js';
+import { el, setMessage } from '../dom.js';
 import { toCsv, csvDate } from '../csv.js';
-import { boardMessage, setMessage } from './shared.js';
+import { boardMessage } from './shared.js';
 import { renderCards, showCards, restoreDrafts } from './cards.js';
 
 const statsBox = document.querySelector('#admin-stats');

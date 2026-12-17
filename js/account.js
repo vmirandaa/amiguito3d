@@ -166,7 +166,7 @@ trackForm.addEventListener('submit', async (event) => {
     setMessage(trackMessage, '');
     renderTracking(result);
   } catch (error) {
-    setMessage(trackMessage, error.message, true);
+    setMessage(trackMessage, error.message, 'error');
   }
 });
 document.querySelector('#tracking-another').addEventListener('click', () => {
@@ -242,7 +242,7 @@ trackViewButton.addEventListener('click', async () => {
     trackViewButton.disabled = false;
     trackViewButton.textContent = 'Ver su amiguito en 3D';
     // El formulario está oculto mientras se ve el resultado: el error va junto al botón, donde se ve y se anuncia.
-    setMessage(figureMessage, error.message, true);
+    setMessage(figureMessage, error.message, 'error');
   }
 });
 

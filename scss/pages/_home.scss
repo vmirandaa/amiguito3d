@@ -285,7 +285,9 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: radial-gradient(55% 70% at 50% 120%, var(--color-dusk-glow), transparent 70%), radial-gradient(80% 90% at 50% 130%, var(--color-dusk-blue), transparent 75%);
+  // --shift baja el brillo con el scroll (más abajo). Se mueve el degradado y no la capa: al desplazar la capa una
+  // fracción de píxel, el navegador dibujaba una línea fina en su borde de arriba (se notaba en modo oscuro).
+  background: radial-gradient(55% 70% at 50% calc(120% + var(--shift, 0%)), var(--color-dusk-glow), transparent 70%), radial-gradient(80% 90% at 50% calc(130% + var(--shift, 0%)), var(--color-dusk-blue), transparent 75%);
   opacity: 0.45;
 }
 .closing-inner { display: grid; justify-items: center; gap: var(--space-xl); text-align: center; }
@@ -372,7 +374,7 @@
   }
 
   // Cierre: la luz sube mientras se llega.
-  .closing-light { translate: 0 calc((1 - var(--p, 1)) * 30%); }
+  .closing-light { --shift: calc((1 - var(--p, 1)) * 30%); }
 
   // Cómo funciona, en pantallas anchas: la sección queda fija y las tres escenas pasan de lado.
   @media (min-width: 60.0625rem) {

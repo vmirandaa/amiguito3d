@@ -60,8 +60,8 @@ $nav-roomy: 75rem;
   color: var(--color-band-ink);
 }
 
-// Marca de agua encima de la figura (la vista previa y el 3D): el logo repetido, tenue, que no estorba al girarla.
-// La vista previa 2D ya llega con la marca grabada desde el servidor; esta capa cubre el 3D, que no se puede grabar.
+// Marca de agua encima del 3D, que no se puede grabar: la misma baldosa que el servidor graba en la vista previa 2D
+// (lib/watermark.mjs; la imagen la genera tools/marca/render.mjs), al mismo tamaño relativo: 472 px por 1000 de ancho.
 @mixin watermark-layer {
   position: relative;
   &::after {
@@ -69,8 +69,7 @@ $nav-roomy: 75rem;
     position: absolute;
     inset: 0;
     z-index: 2;
-    background: url("../assets/images/logo-temporal.webp") 0 0 / clamp(110px, 28%, 200px) auto repeat;
-    opacity: 0.16;
+    background: url("../assets/images/marca-agua.png") 0 0 / 47.2% auto repeat;
     pointer-events: none;
   }
 }
