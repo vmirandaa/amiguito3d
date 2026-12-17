@@ -207,9 +207,13 @@ test('panel en el navegador', { timeout: 60_000, skip: !browser && 'no hay Edge 
   assert.equal(await note(ANA).inputValue(), 'Llamar el lunes');
 
   // Mensajes de contacto: el de fecha dañada aparece sin fecha (no 1970).
+  await page.locator('#admin-messages').click();
+  assert.equal(await page.locator('#admin-orders').isHidden(), true);
   const contacts = await page.locator('#admin-contacts').textContent();
   assert.match(contacts, /Dora Díaz/);
   assert.doesNotMatch(contacts, /19(69|70)/); // la fecha cero, según la zona horaria
+  await page.locator('#admin-messages', { hasText: 'Volver a reservas' }).click();
+  assert.equal(await page.locator('#admin-contacts').isHidden(), true);
 
   // El CSV se descarga con el nombre de la marca.
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#admin-csv').click()]);

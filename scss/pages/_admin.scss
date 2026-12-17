@@ -8,6 +8,35 @@
 .admin-login, .admin-board { display: flex; flex-direction: column; gap: var(--space-lg); &[hidden] { display: none; } }
 .admin-login { max-width: 34rem; align-items: flex-start; padding-block: var(--space-2xl); }
 .admin-login h1, .admin-heading h1 { font-size: var(--text-display-s); }
+// "Mensajes" en el encabezado, siempre a la vista (también en el celular, fuera del menú): la cuenta en naranja.
+.admin-inbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 44px;
+  margin-left: auto;
+  padding-inline: var(--space-md);
+  border: var(--rule-hair) solid var(--color-edge);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  b {
+    min-width: 1.6em;
+    padding: 0.1em 0.45em;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  &:hover { border-color: var(--color-ink-2); }
+  &:active { transform: translateY(1px); }
+  &:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+  &[aria-pressed="true"] { border-color: var(--color-ink); }
+}
 .admin-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-md); }
 .admin-heading-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-xs); }
 // Recuadro visible y fijo bajo la barra al bajar por la lista: el cambio de estado de una tarjeta lejana se ve igual.
@@ -58,6 +87,7 @@
   align-items: center;
   gap: var(--space-xs);
   color: var(--color-ink-2);
+  white-space: nowrap;
   font-size: var(--text-sm);
   font-weight: 600;
   select {

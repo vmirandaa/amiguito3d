@@ -3628,6 +3628,44 @@ legend {
   font-size: var(--text-display-s);
 }
 
+.admin-inbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 44px;
+  margin-left: auto;
+  padding-inline: var(--space-md);
+  border: var(--rule-hair) solid var(--color-edge);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.admin-inbox b {
+  min-width: 1.6em;
+  padding: 0.1em 0.45em;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.admin-inbox:hover {
+  border-color: var(--color-ink-2);
+}
+.admin-inbox:active {
+  transform: translateY(1px);
+}
+.admin-inbox:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.admin-inbox[aria-pressed=true] {
+  border-color: var(--color-ink);
+}
+
 .admin-heading {
   display: flex;
   justify-content: space-between;
@@ -3727,6 +3765,7 @@ legend {
   align-items: center;
   gap: var(--space-xs);
   color: var(--color-ink-2);
+  white-space: nowrap;
   font-size: var(--text-sm);
   font-weight: 600;
 }

@@ -21,6 +21,7 @@ function showBoard(visible) {
   board.hidden = !visible;
   loginBox.hidden = visible;
   logoutButton.hidden = !visible;
+  document.querySelector('#admin-messages').hidden = !visible;
 }
 // Lo escrito sin guardar (notas, envío) sobrevive al reingreso, que recarga admin.html.
 // Queda solo en esta pestaña (sessionStorage) y loadOrders lo devuelve a su reserva.

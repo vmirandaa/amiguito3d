@@ -4,11 +4,33 @@ import { el } from '../dom.js';
 import { field, endSessionOn401 } from './shared.js';
 
 const contactsBox = document.querySelector('#admin-contacts');
+const ordersView = document.querySelector('#orders-view');
+const messagesButton = document.querySelector('#admin-messages');
+const csvButton = document.querySelector('#admin-csv');
+const title = document.querySelector('#board-title');
+let showingMessages = false;
+let total = 0;
+
+// "Mensajes", en el encabezado, cambia el panel entre las reservas y los mensajes de contacto.
+function setView(messages) {
+  showingMessages = messages;
+  ordersView.hidden = messages;
+  contactsBox.hidden = !messages;
+  csvButton.hidden = messages;
+  title.textContent = messages ? 'Mensajes' : 'Reservas';
+  messagesButton.replaceChildren(
+    ...(messages ? ['Volver a reservas'] : ['Mensajes', total ? el('b', String(total)) : ''])
+  );
+  messagesButton.setAttribute('aria-pressed', String(messages));
+}
+messagesButton.addEventListener('click', () => setView(!showingMessages));
 
 export async function loadContacts() {
   const { contacts } = await requestJson('/api/admin/contact', {}, 'No se pudieron cargar los mensajes.').catch(
     endSessionOn401
   );
+  total = contacts.length;
+  setView(showingMessages);
   contactsBox.replaceChildren(
     ...(contacts.length
       ? contacts.map((contact) => {
