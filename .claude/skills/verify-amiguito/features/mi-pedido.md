@@ -1,6 +1,6 @@
 # Mi pedido
 
-A customer types their order code and email on `ingresar.html` and sees the order's stage (recibida, pagada, en fabricación, pagada, enviada, or a cancelled notice), its details and, on request, the figure in 3D. A wrong pair shows a not-found message.
+A customer types their order code and email on `seguimiento.html` and sees the order's stage (recibida, pagada, en fabricación, pagada, enviada, or a cancelled notice), its details and, on request, the figure in 3D. A wrong pair shows a not-found message.
 
 ## Sub-features
 
@@ -16,7 +16,7 @@ A customer types their order code and email on `ingresar.html` and sees the orde
 
 ## How to get to it (user POV)
 
-- Open `/ingresar.html` (nav link `Mi pedido` on every page). The `Soy cliente` tab is selected by default.
+- Open `/seguimiento.html` (nav link `Mi pedido` on every page). The `Soy cliente` tab is selected by default.
 
 ## Driving it with the built-in browser
 
@@ -24,7 +24,7 @@ Preconditions:
 
 - Doctor is all `ok`; seed order `F-0000C0DE` / `prueba@example.test` is untouched.
 
-- **Open.** `navigate` to `http://127.0.0.1:4180/ingresar.html`. `find` "textbox" returns `F-0A1B2C3D` and `nombre@correo.cl`.
+- **Open.** `navigate` to `http://127.0.0.1:4180/seguimiento.html`. `find` "textbox" returns `F-0A1B2C3D` and `nombre@correo.cl`.
 - **Look up.** Click `F-0A1B2C3D`, type `F-0000C0DE`; click `nombre@correo.cl`, type `prueba@example.test`; press `Return`. After ~1 s, `#tracking-result` is not hidden, `#tracking-title` is `F-0000C0DE`, `#tracking-details` contains `10 cm, en blanco`, `Toby, Perro`, `$22.990 más envío`, and `#tracking-figure` is visible.
 - **Second view.** `curl` `/api/tracking` with the same pair returns HTTP 200 with `"status":"nueva"` and `"hasModel":true`.
 - **Figure.** Click `Ver su figura en 3D`. `#tracking-viewer` becomes visible and `read_network_requests` shows `POST /api/tracking/model` 200.

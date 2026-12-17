@@ -14,7 +14,7 @@ No pongas la clave dentro de los archivos HTML o JavaScript del navegador ni la 
 
 ## Estructura del proyecto
 
-- `index.html`, `crear.html`, `ingresar.html` (Mi pedido), `admin.html`, `404.html`, `terminos.html` y `privacidad.html`: las páginas. Sus nombres quedan en español porque son las direcciones que ven los clientes.
+- `index.html`, `crear.html`, `seguimiento.html` (Mi pedido), `admin.html`, `404.html`, `terminos.html` y `privacidad.html`: las páginas. Sus nombres quedan en español porque son las direcciones que ven los clientes.
 - `css/main.css`: la hoja de estilos que usan las páginas. Se genera desde `scss/`.
 - `scss/`: los estilos. `_tokens.scss` (colores, tipos y espacios), `_base.scss`, `_components.scss` (barra, botones, pie), `_forms.scss` y una parte por página en `scss/pages/`; `main.scss` los une y `_mixins.scss` trae atajos.
 - `design.md`: el sistema de diseño fijo (colores, tipos, controles y reglas). Léelo antes de cambiar el diseño.
@@ -130,7 +130,7 @@ Para revisarlas, define `ADMIN_USER` y `ADMIN_PASSWORD` en `.env`, reinicia el s
 
 ## Mi pedido
 
-En `ingresar.html` el cliente escribe el código de su reserva y el correo con que la hizo, y ve en qué etapa está (recibida, pagada, en fabricación o enviada), los datos de su figura, los datos para transferir si aún no paga y, si la pide, la figura en 3D. Tras 20 intentos fallidos en 15 minutos desde una misma conexión, la búsqueda se bloquea un rato.
+En `seguimiento.html` el cliente escribe el código de su reserva y el correo con que la hizo, y ve en qué etapa está (recibida, pagada, en fabricación o enviada), los datos de su figura, los datos para transferir si aún no paga y, si la pide, la figura en 3D. Tras 20 intentos fallidos en 15 minutos desde una misma conexión, la búsqueda se bloquea un rato.
 
 ## Avisos por correo
 

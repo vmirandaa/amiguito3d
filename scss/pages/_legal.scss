@@ -52,7 +52,7 @@
   // Al saltar desde el índice, el título no queda bajo la barra fija.
   scroll-margin-top: calc(var(--nav-height) + var(--space-md));
   &:first-child { padding-top: 0; }
-  > p { color: var(--color-ink-2); max-width: 64ch; }
+  > p { color: var(--color-ink-2); max-width: 54ch; } // ~78 letras por línea con Geist (64ch daban ~93)
   a { color: var(--color-ink); }
 }
 // Número de cada sección (solo en Términos y Privacidad: es un documento con índice)

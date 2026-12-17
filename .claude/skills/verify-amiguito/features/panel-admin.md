@@ -1,6 +1,6 @@
 # Panel de reservas
 
-The shop owner signs in on `admin.html` itself (the login form shows when there is no session; the old `ingresar.html#admin` redirects there), which lists every order with stats, state filters and search, lets them change an order's state, view the customer's photos, and view or download the 3D model.
+The shop owner signs in on `admin.html` itself (the login form shows when there is no session), which lists every order with stats, state filters and search, lets them change an order's state, view the customer's photos, and view or download the 3D model.
 
 ## Sub-features
 

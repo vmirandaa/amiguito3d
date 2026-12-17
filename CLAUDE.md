@@ -15,7 +15,7 @@ AMIGUITO 3D: sitio para encargar figuras 3D de mascotas a partir de fotos. Node 
 
 ## Arquitectura
 
-- **Páginas estáticas** en la raíz (`index.html`, `crear.html`, `ingresar.html` = Mi pedido, `admin.html`, …). Los nombres en español son las URLs públicas. Cada una carga `js/main.js` más su módulo propio (`creator.js`, `account.js`, `admin.js`, `contact.js`); `theme-boot.js` es un script clásico que fija el modo antes de pintar. Al ser módulos, se abren desde el servidor, no con doble clic.
+- **Páginas estáticas** en la raíz (`index.html`, `crear.html`, `seguimiento.html` = Mi pedido, `admin.html`, …). Los nombres en español son las URLs públicas. Cada una carga `js/main.js` más su módulo propio (`creator.js`, `account.js`, `admin.js`, `contact.js`); `theme-boot.js` es un script clásico que fija el modo antes de pintar. Al ser módulos, se abren desde el servidor, no con doble clic.
 - **Creador** (`js/creator.js` + `js/creator/`): `creator.js` coordina; `shared.js` tiene el estado común; `draft.js` guarda el borrador (fotos incluidas) en IndexedDB.
 - **Panel** (`js/admin.js` + `js/admin/`): `admin.js` maneja ingreso, carga y sesión; `cards.js` dibuja cada tarjeta una sola vez (filtrar, buscar o cambiar estado solo la muestra, oculta o ajusta, así lo escrito sin guardar no se pierde); `board.js` tiene resumen, filtros, búsqueda y CSV.
 - **Código compartido cliente/servidor**: `js/rules.js` (límites de fotos, código de reserva, estados, cálculo de precio) lo importan también `lib/*.mjs`. `data/catalog.json` es la única fuente de tallas, precios y extras; el servidor recalcula siempre el precio con él. Cambiar una regla = cambiarla ahí, no duplicarla.

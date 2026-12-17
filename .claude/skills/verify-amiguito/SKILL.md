@@ -5,7 +5,7 @@ description: Launch an isolated copy of the AMIGUITO 3D website (pet 3D figures;
 
 # Verify AMIGUITO 3D
 
-AMIGUITO 3D is a web app: static pages (`index.html`, `crear.html`, `ingresar.html`, `admin.html`, `404.html`) served by `node server.mjs`, plus a JSON API under `/api/`. The user touches it only through a browser. There is no CLI and no Playwright; drive it with the built-in browser tools (`mcp__Claude_Browser__*`) and check the API with `curl`.
+AMIGUITO 3D is a web app: static pages (`index.html`, `crear.html`, `seguimiento.html`, `admin.html`, `404.html`) served by `node server.mjs`, plus a JSON API under `/api/`. The user touches it only through a browser. There is no CLI and no Playwright; drive it with the built-in browser tools (`mcp__Claude_Browser__*`) and check the API with `curl`.
 
 The user's own dev server is `npm start` on port **4173** (`.claude/launch.json` → `amiguito`). Never drive or stop that one. This skill starts its own instance on port **4180** with its own data folder, so both can run side by side; for a second parallel run pass another port (4181, …).
 
@@ -50,8 +50,8 @@ Open pages with `mcp__Claude_Browser__navigate` at `http://127.0.0.1:4180/<page>
 
 Stable handles (ids and accessible names in the HTML):
 
-- Mi pedido (`ingresar.html`): textboxes `F-0A1B2C3D` (`#tracking-code`) and `nombre@correo.cl` (`#tracking-email`), button `Ver mi pedido`; result `#tracking-result`, `#tracking-title`, `#tracking-steps`, `#tracking-details`, `#tracking-message`, button `Ver su figura en 3D`.
-- Admin login (`admin.html`, shown when there is no session; `ingresar.html#admin` redirects there): textboxes `Usuario` / `Clave`, button `Ingresar al panel`, messages in `#login-message`.
+- Mi pedido (`seguimiento.html`): textboxes `F-0A1B2C3D` (`#tracking-code`) and `nombre@correo.cl` (`#tracking-email`), button `Ver mi pedido`; result `#tracking-result`, `#tracking-title`, `#tracking-steps`, `#tracking-details`, `#tracking-message`, button `Ver su figura en 3D`.
+- Admin login (`admin.html`, shown when there is no session): textboxes `Usuario` / `Clave`, button `Ingresar al panel`, messages in `#login-message`.
 - Panel (`admin.html`): `#admin-board`, `#admin-orders` (cards `.order-card[data-status]`), combobox `Estado de la reserva F-0000C0DE`, search `Buscar reservas`, button `Actualizar`, `#board-message`.
 - Creator (`crear.html`): `#generation-form`, `#generate-model`, `#generation-state`, `#order-form`, `#order-submit`, `#order-status`.
 

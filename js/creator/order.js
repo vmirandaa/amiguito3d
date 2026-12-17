@@ -580,7 +580,7 @@ function showReserved(code, text, bank) {
   // Los dos siguientes pasos como botones, para que se vean: seguir este pedido o empezar otro.
   const trackLink = el(
     'a',
-    { className: 'button button-dark', href: 'ingresar.html?codigo=' + encodeURIComponent(code) },
+    { className: 'button button-dark', href: 'seguimiento.html?codigo=' + encodeURIComponent(code) },
     'Sigue tu pedido aquí'
   );
   const another = el('a', { className: 'button button-light', href: 'crear.html' }, 'Hacer otro pedido');

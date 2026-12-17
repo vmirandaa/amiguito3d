@@ -30,7 +30,7 @@ function layout(title, rows, closing) {
   const cells = rows
     .map(
       ([label, value]) =>
-        '<tr><td style="padding:6px 16px 6px 0;color:#55606e;font-size:13px;vertical-align:top">' +
+        '<tr><td style="padding:6px 16px 6px 0;color:#695a54;font-size:13px;vertical-align:top">' +
         escapeHtml(label) +
         '</td><td style="padding:6px 0;font-size:14px">' +
         escapeHtml(value) +
@@ -38,10 +38,11 @@ function layout(title, rows, closing) {
     )
     .join('');
   return (
-    // El azul de la marca (paleta azul del sitio, en hexadecimal: los correos no entienden sus variables).
-    '<div style="font-family:Arial,Helvetica,sans-serif;color:#192334;max-width:520px;border-top:4px solid #2b519c;padding-top:14px">' +
-    '<p style="margin:0 0 12px;font-size:13px;font-weight:bold;letter-spacing:0.08em;color:#2b519c">AMIGUITO 3D</p>' +
-    '<h2 style="font-size:20px;margin:0 0 14px;color:#2b519c">' +
+    // Colores del modo claro de la paleta naranja (_paleta-naranja.scss), en hexadecimal: los correos no entienden sus
+    // variables. La línea es el naranja del logo; el nombre y el título, el naranja para letras (5.9:1 sobre blanco).
+    '<div style="font-family:Arial,Helvetica,sans-serif;color:#2a1b16;max-width:520px;border-top:4px solid #fb660f;padding-top:14px">' +
+    '<p style="margin:0 0 12px;font-size:13px;font-weight:bold;letter-spacing:0.08em;color:#b43a00">AMIGUITO 3D</p>' +
+    '<h2 style="font-size:20px;margin:0 0 14px;color:#b43a00">' +
     escapeHtml(title) +
     '</h2>' +
     '<table style="border-collapse:collapse">' +

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const read = (page) => fs.readFileSync(new URL('../' + page, import.meta.url), 'utf8');
-const PAGES = ['index.html', 'crear.html', 'ingresar.html', 'terminos.html', 'privacidad.html', '404.html'];
+const PAGES = ['index.html', 'crear.html', 'seguimiento.html', 'terminos.html', 'privacidad.html', '404.html'];
 
 // Los enlaces de un <nav> como [destino, texto]. "index.html#x" se lee como "#x": la portada enlaza a sus secciones
 // sin el nombre del archivo y las demás páginas con él.
@@ -31,7 +31,7 @@ const MENU = [
   ['#precios', 'Tallas'],
   ['#galeria', 'Galería'],
   ['#contacto', 'Preguntas'],
-  ['ingresar.html', 'Mi pedido']
+  ['seguimiento.html', 'Mi pedido']
 ];
 test('el menú de arriba es el mismo en todas las páginas', () => {
   for (const page of PAGES) {
@@ -48,7 +48,7 @@ test('el menú de arriba es el mismo en todas las páginas', () => {
 const FOOTER = [
   ['index.html', 'Inicio'],
   ['crear.html', 'Crear mi amiguito'],
-  ['ingresar.html', 'Mi pedido'],
+  ['seguimiento.html', 'Mi pedido'],
   ['terminos.html', 'Términos'],
   ['privacidad.html', 'Privacidad'],
   ['mailto:contacto.amiguito3d@gmail.com', 'contacto.amiguito3D@gmail.com'],

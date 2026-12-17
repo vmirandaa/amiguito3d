@@ -246,8 +246,7 @@ trackViewButton.addEventListener('click', async () => {
   }
 });
 
-// Entrada: ?codigo=F-... rellena el código. El antiguo ingresar.html#admin lleva al ingreso del panel.
-if (window.location.hash === '#admin') window.location.replace('admin.html');
+// Entrada: ?codigo=F-... rellena el código.
 const startCode = new URLSearchParams(window.location.search).get('codigo');
 if (startCode && ORDER_CODE.test(startCode.toUpperCase())) trackCode.value = startCode.toUpperCase();
 // Reservada en este navegador: el código y el correo ya quedan escritos. Desde el enlace de la reserva
