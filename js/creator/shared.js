@@ -40,10 +40,10 @@ export function missingSteps() {
   const missing = [];
   if (state.preparingPhotos) missing.push({ step: 1, text: 'esperar a que se preparen las fotos' });
   else if (!selectedFiles.length) missing.push({ step: 1, text: 'subir al menos una foto' });
-  // El nombre para la base va en la imagen: sin él no se puede generar.
-  const baseName = document.querySelector('.look-options .base-name');
-  if (baseName && !baseName.hidden && !baseName.querySelector('input').value.trim())
-    missing.push({ step: 2, text: 'escribir el nombre para la base' });
+  // Con base con nombre, el de la mascota va grabado en la imagen: sin él no se puede generar.
+  const withName = document.querySelector('.look-options input[name="base"]:checked')?.closest('label');
+  if (withName?.dataset.conNombre && !document.querySelector('#pet-name').value.trim())
+    missing.push({ step: 2, text: 'escribir su nombre para la base' });
   if (!consentInput.checked) missing.push({ step: 2, text: 'aceptar el envío de las fotos' });
   return missing;
 }

@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-AMIGUITO 3D: sitio para encargar figuras 3D de mascotas a partir de fotos. Node ≥ 22.1, ES modules, sin framework ni bundler; la única dependencia de producción es `nodemailer`. Todo el texto visible, los comentarios y la documentación van en español. El `README.md` es la referencia detallada (variables de `.env`, correo, respaldos, seguridad); `design.md` es el sistema de diseño y se lee antes de tocar estilos. `PENDIENTES.md` lista lo acordado y no hecho.
+AMIGUITO 3D: sitio para encargar figuras 3D de mascotas a partir de fotos. Node ≥ 22.1, ES modules, sin framework ni bundler; las dependencias de producción son `nodemailer` (correo) y `sharp` (marca de agua de las vistas previas, `lib/watermark.mjs`). En los textos para el cliente se dice "amiguito" y no "figura"; el panel, los correos al taller y los textos legales siguen con "figura". Todo el texto visible, los comentarios y la documentación van en español. El `README.md` es la referencia detallada (variables de `.env`, correo, respaldos, seguridad); `design.md` es el sistema de diseño y se lee antes de tocar estilos. `PENDIENTES.md` lista lo acordado y no hecho.
 
 ## Comandos
 

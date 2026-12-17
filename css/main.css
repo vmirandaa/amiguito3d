@@ -1142,9 +1142,22 @@ legend {
   padding-bottom: var(--space-xl);
 }
 
+@media (min-width: 60.0625rem) {
+  .hero-copy {
+    align-self: center;
+    padding-bottom: 0;
+  }
+}
+.hero-copy {
+  container-type: inline-size;
+}
+
 .hero h1 {
-  font-size: var(--text-display);
-  max-width: 11ch;
+  font-size: min(var(--text-display), 11cqi);
+}
+.hero h1 span {
+  display: block;
+  white-space: nowrap;
 }
 
 .hero-actions {
@@ -2442,6 +2455,20 @@ legend {
 
 .model-stage {
   position: relative;
+}
+.model-stage:has(model-viewer:not([hidden])) {
+  position: relative;
+}
+.model-stage:has(model-viewer:not([hidden]))::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: url("../assets/images/logo-temporal.webp") 0 0/clamp(110px, 28%, 200px) auto repeat;
+  opacity: 0.16;
+  pointer-events: none;
+}
+.model-stage {
   height: min(64vh, 620px);
   height: min(64dvh, 620px);
   min-height: 380px;
@@ -2449,6 +2476,9 @@ legend {
   background: radial-gradient(55% 45% at 50% 100%, color-mix(in oklab, var(--color-dusk-glow) 42%, transparent), transparent 72%), radial-gradient(95% 70% at 50% 118%, color-mix(in oklab, var(--color-dusk-blue) 85%, transparent), transparent 78%), color-mix(in oklab, var(--color-band-paper) 88%, var(--color-dusk-blue));
   color: var(--color-band-ink);
   overflow: hidden;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 .model-stage model-viewer {
   width: 100%;
@@ -2468,6 +2498,10 @@ legend {
   height: 100%;
   object-fit: cover;
   display: block;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+  pointer-events: none;
 }
 .model-stage:has(.preview-image:not([hidden])) {
   height: auto;
@@ -3465,6 +3499,10 @@ legend {
   aspect-ratio: 1;
   object-fit: cover;
   border-radius: var(--radius-card);
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+  pointer-events: none;
 }
 
 .tracking-model-note {
@@ -3485,6 +3523,21 @@ legend {
   background: radial-gradient(55% 45% at 50% 100%, color-mix(in oklab, var(--color-dusk-glow) 42%, transparent), transparent 72%), radial-gradient(95% 70% at 50% 118%, color-mix(in oklab, var(--color-dusk-blue) 85%, transparent), transparent 78%), color-mix(in oklab, var(--color-band-paper) 88%, var(--color-dusk-blue));
   color: var(--color-band-ink);
   overflow: hidden;
+  position: relative;
+}
+.tracking-viewer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: url("../assets/images/logo-temporal.webp") 0 0/clamp(110px, 28%, 200px) auto repeat;
+  opacity: 0.16;
+  pointer-events: none;
+}
+.tracking-viewer {
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 .tracking-viewer[hidden] {
   display: none;

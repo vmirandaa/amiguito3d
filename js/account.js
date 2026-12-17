@@ -13,16 +13,18 @@ const trackResult = document.querySelector('#tracking-result');
 const trackSteps = document.querySelector('#tracking-steps');
 const trackDetails = document.querySelector('#tracking-details');
 const trackFigure = document.querySelector('#tracking-figure');
+// Sin el menú de "guardar imagen" sobre la figura (la marca de agua va encima; una captura igual la lleva).
+trackFigure.addEventListener('contextmenu', (event) => event.preventDefault());
 const trackViewerBox = document.querySelector('#tracking-viewer');
 const trackViewButton = document.querySelector('#tracking-view-figure');
 const figureMessage = document.querySelector('#tracking-figure-message');
 const trackPreview = document.querySelector('#tracking-preview');
 const trackModelNote = document.querySelector('#tracking-model-note');
 const STEPS = [
-  { status: 'nueva', title: 'Reserva recibida', text: 'Revisamos tu figura y te escribimos.' },
-  { status: 'pagada', title: 'Pago confirmado', text: 'Tu figura entra a impresión.' },
-  { status: 'fabricacion', title: 'En fabricación', text: 'Estamos imprimiendo tu figura.' },
-  { status: 'enviada', title: 'En camino', text: 'Tu figura ya salió del taller.' }
+  { status: 'nueva', title: 'Reserva recibida', text: 'Revisamos tu amiguito y te escribimos.' },
+  { status: 'pagada', title: 'Pago confirmado', text: 'Tu amiguito entra a impresión.' },
+  { status: 'fabricacion', title: 'En fabricación', text: 'Estamos imprimiendo tu amiguito.' },
+  { status: 'enviada', title: 'En camino', text: 'Tu amiguito ya salió del taller.' }
 ];
 let tracked = null;
 // Enlace temporal del modelo que se está viendo: se libera al buscar otra reserva.
@@ -90,7 +92,7 @@ function renderTracking(order) {
   const updated = order.statusUpdatedAt ? formatDate(order.statusUpdatedAt, true) : '';
   document.querySelector('#tracking-updated').textContent = updated ? 'Última actualización: ' + updated + '.' : '';
   trackDetails.replaceChildren(
-    detail('Figura', figureText(order) + (order.extrasText ? ', ' + order.extrasText : '')),
+    detail('Amiguito', figureText(order) + (order.extrasText ? ', ' + order.extrasText : '')),
     detail('Mascota', [order.petName || 'Sin nombre', SPECIES_LABELS[order.species]].filter(Boolean).join(', ')),
     detail('Precio', formatPrice(order.price) + ' más envío')
   );
@@ -132,15 +134,15 @@ function renderTracking(order) {
   // El 3D se genera al reservar y tarda unos minutos; mientras, se ve la imagen que eligió.
   trackModelNote.textContent =
     order.modelState === 'generando'
-      ? 'Estamos armando su figura en 3D. Vuelve a buscar tu reserva en unos minutos para verla.'
+      ? 'Estamos armando su amiguito en 3D. Vuelve a buscar tu reserva en unos minutos para verlo.'
       : order.modelState === 'error'
-        ? 'El taller está revisando su figura en 3D y te avisará si hace falta algo.'
+        ? 'El taller está revisando su amiguito en 3D y te avisará si hace falta algo.'
         : order.modelState === 'pago'
-          ? 'Cuando confirmemos tu transferencia, armamos su figura en 3D. Vuelve a buscar tu reserva después para verla.'
+          ? 'Cuando confirmemos tu transferencia, armamos su amiguito en 3D. Vuelve a buscar tu reserva después para verlo.'
           : '';
   trackViewButton.hidden = !order.hasModel;
   trackViewButton.disabled = false;
-  trackViewButton.textContent = 'Ver su figura en 3D';
+  trackViewButton.textContent = 'Ver su amiguito en 3D';
   setAccountMessage(figureMessage, '');
   trackForm.hidden = true;
   trackResult.hidden = false;
@@ -210,14 +212,14 @@ trackViewButton.addEventListener('click', async () => {
   // Si mientras descarga se busca otra reserva, esta descarga ya no es de la que se ve y se descarta.
   const asked = tracked;
   trackViewButton.disabled = true;
-  trackViewButton.textContent = 'Cargando la figura…';
+  trackViewButton.textContent = 'Cargando el amiguito…';
   setAccountMessage(figureMessage, ''); // el error de un intento anterior ya no aplica
   try {
     const [response] = await Promise.all([
       request(
         '/api/tracking/model',
         { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(asked) },
-        'No pudimos cargar la figura.'
+        'No pudimos cargar el amiguito.'
       ),
       loadViewer()
     ]);
@@ -231,7 +233,7 @@ trackViewButton.addEventListener('click', async () => {
     viewer.setAttribute('shadow-intensity', '1');
     viewer.setAttribute('environment-image', 'neutral');
     viewer.setAttribute('exposure', '0.9');
-    viewer.setAttribute('alt', 'Vista 3D de tu figura, en blanco como se imprime');
+    viewer.setAttribute('alt', 'Vista 3D de tu amiguito, en blanco como se imprime');
     viewer.addEventListener('load', () => paintMaterials(viewerMaterials(viewer), true, SAMPLE_WHITE), { once: true });
     viewer.src = modelUrl;
     trackViewerBox.replaceChildren(viewer);
@@ -243,7 +245,7 @@ trackViewButton.addEventListener('click', async () => {
   } catch (error) {
     if (tracked !== asked) return;
     trackViewButton.disabled = false;
-    trackViewButton.textContent = 'Ver su figura en 3D';
+    trackViewButton.textContent = 'Ver su amiguito en 3D';
     // El formulario está oculto mientras se ve el resultado: el error va junto al botón, donde se ve y se anuncia.
     setAccountMessage(figureMessage, error.message, true);
   }

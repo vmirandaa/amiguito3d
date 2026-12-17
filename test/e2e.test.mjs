@@ -138,7 +138,7 @@ test('flujo completo: vista previa, reserva, seguimiento y panel', { timeout: 60
     assert.equal(status.attempts, 1);
     const image = await fetch(base + '/api/image/' + id);
     assert.equal(image.status, 200);
-    assert.equal(image.headers.get('content-type'), 'image/png');
+    assert.equal(image.headers.get('content-type'), 'image/webp');
     // Otra con la misma foto: cuenta como la segunda de 3.
     const waitDone = async () => {
       for (let i = 0; i < 100; i += 1) {
@@ -222,7 +222,7 @@ test('flujo completo: vista previa, reserva, seguimiento y panel', { timeout: 60
       'glTF'
     );
     const preview = await json('/api/tracking/preview', { code, email: 'cliente@example.test' });
-    assert.equal(preview.headers.get('content-type'), 'image/png');
+    assert.equal(preview.headers.get('content-type'), 'image/webp');
 
     // Panel: ingreso, la reserva aparece, cambio de estado y se refleja en el seguimiento.
     assert.equal((await json('/api/admin/login', { ...ADMIN, password: 'mala' })).status, 401);

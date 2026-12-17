@@ -14,7 +14,7 @@ import {
   transferRows
 } from '../rules.js';
 import { loadSite, payMode } from '../site.js';
-import { state, notifyChange } from './shared.js';
+import { state, notifyChange, onChange } from './shared.js';
 import { clearDraft, resumeSaving, flushDraft } from './draft.js';
 import { COMUNAS } from '../comunas.js';
 
@@ -49,7 +49,19 @@ let orderBusy = false;
 let orderSent = false;
 let catalogSizes = [];
 let catalogExtras = { formatos: [], estilos: [], bases: [], cantidadMaxima: 10 };
+// El nombre que va en la base es el de la mascota ("¿Cómo se llama?", en la primera parte): se pide una sola vez.
+const petNameInput = document.querySelector('#pet-name');
 let baseNameInput = null;
+let baseNameBox = null;
+// Muestra la caja del nombre (y la deja lista para escribir) o la oculta si la base ya no lleva nombre.
+function showBaseName(show) {
+  if (!baseNameBox) return;
+  if (show) {
+    baseNameBox.hidden = false;
+    baseNameInput.value = petNameInput.value;
+    baseNameInput.focus();
+  } else if (!selectedExtras().base.conNombre) baseNameBox.hidden = true;
+}
 let quantityInput = null;
 
 orderForm.addEventListener('input', (event) => clearFieldError(event.target));
@@ -109,10 +121,10 @@ function showSummary() {
   const size = catalogSizes.find((item) => item.id === selectedSize());
   const extras = selectedExtras();
   const rows = [
-    ['Figura', lookSummary(state.lookOptions) || 'Realista · Figura · Sin base'],
+    ['Amiguito', lookSummary(state.lookOptions) || 'Realista · Amiguito · Sin base'],
     ['Tamaño', size ? size.medida + ' (' + size.nombre + ')' : ''],
-    ['Acabado', selectedFinish() === 'pintada' ? 'Pintada por el taller' : 'En blanco, lista para pintar'],
-    ['Cantidad', extras.quantity > 1 ? extras.quantity + ' figuras iguales' : '1 figura'],
+    ['Acabado', selectedFinish() === 'pintada' ? 'Pintado por el taller' : 'En blanco, listo para pintar'],
+    ['Cantidad', extras.quantity > 1 ? extras.quantity + ' figuras' : '1 figura'],
     ['Total', (orderTotal.querySelector('strong')?.textContent || '') + ' más envío']
   ];
   orderSummaryList.replaceChildren(...rows.flatMap(([label, value]) => [el('dt', label), el('dd', value)]));
@@ -171,7 +183,7 @@ export function previewReady(id, options) {
     stepFigure.hidden = false;
     orderForm.querySelector('[data-pay-text="intro"]').hidden = false;
   }
-  orderSubmit.textContent = 'Reservar mi figura';
+  orderSubmit.textContent = 'Reservar mi amiguito';
   resumeSaving();
 }
 
@@ -191,7 +203,7 @@ function selectedExtras() {
     formato,
     estilo,
     base,
-    baseName: base.conNombre && baseNameInput ? baseNameInput.value.trim() : '',
+    baseName: base.conNombre ? petNameInput.value.trim().slice(0, BASE_NAME_MAX) : '',
     quantity
   };
 }
@@ -227,8 +239,8 @@ function buildChoiceGroup(legend, name, options) {
     'fieldset',
     { className: 'size-options extras-group' },
     el('legend', legend),
-    ...options.map((option, index) =>
-      choice(
+    ...options.map((option, index) => {
+      const label = choice(
         name,
         option.id,
         index === 0,
@@ -237,10 +249,14 @@ function buildChoiceGroup(legend, name, options) {
         () => {
           updateOrderTotal();
           notifyChange();
+          // Base con nombre y la mascota sin nombre: aparece aquí mismo una caja para escribirlo.
+          if (name === 'base') showBaseName(option.conNombre && !petNameInput.value.trim());
         },
         Number(option.precio) > 0 ? priceLabel(option.precio) : ''
-      )
-    )
+      );
+      if (option.conNombre) label.dataset.conNombre = '1';
+      return label;
+    })
   );
 }
 function buildExtras(extras) {
@@ -254,28 +270,36 @@ function buildExtras(extras) {
   ].filter(Boolean);
   lookBox.append(...groups);
 
-  // Nombre para la base: aparece solo con una base que lo lleva.
+  petNameInput.addEventListener('input', () => {
+    baseNameInput.value = petNameInput.value;
+    updateOrderTotal();
+    notifyChange();
+  });
+  // Caja para el nombre junto a la base, solo si falta: es el mismo nombre de "¿Cómo se llama?" (se copian entre sí).
   baseNameInput = el('input', {
     id: 'base-name',
-    name: 'baseName',
     type: 'text',
     maxLength: BASE_NAME_MAX,
     autocomplete: 'off',
     placeholder: 'Ej.: Luna'
   });
   baseNameInput.addEventListener('input', () => {
+    petNameInput.value = baseNameInput.value;
     updateOrderTotal();
     notifyChange();
   });
-  lookBox.append(
-    el(
-      'div',
-      { className: 'field-block base-name', hidden: true },
-      el('label', { htmlFor: 'base-name' }, 'Nombre para la base'),
-      baseNameInput,
-      el('small', 'Hasta ' + BASE_NAME_MAX + ' letras. Lo grabamos tal como lo escribas.')
-    )
+  baseNameBox = el(
+    'div',
+    { className: 'field-block base-name', hidden: true },
+    el('label', { htmlFor: 'base-name' }, '¿Cómo se llama?'),
+    baseNameInput,
+    el('small', 'Va grabado en la base, tal como lo escribas.')
   );
+  lookBox.append(baseNameBox);
+  // Al recargar, el navegador puede dejar marcada la base con nombre sin avisar: la caja se revisa en cada cambio.
+  onChange(() => {
+    if (selectedExtras().base.conNombre && !petNameInput.value.trim()) baseNameBox.hidden = false;
+  });
 
   // Cantidad, con botones para sumar y restar.
   const max = maxQuantity(extras);
@@ -304,7 +328,7 @@ function buildExtras(extras) {
       { className: 'quantity-field' },
       el('label', { htmlFor: 'order-quantity' }, 'Cantidad'),
       el('div', { className: 'quantity-stepper' }, minus, quantityInput, plus),
-      el('small', 'Hasta ' + max + ' figuras iguales por reserva.')
+      el('small', 'Hasta ' + max + ' amiguitos iguales por reserva.')
     )
   );
 }
@@ -323,8 +347,11 @@ function updateOrderTotal() {
   const painted = paintable && selectedFinish() === 'pintada';
   finishNote.hidden = !painted;
   const extras = selectedExtras();
-  const nameBlock = lookBox.querySelector('.base-name');
-  if (nameBlock) nameBlock.hidden = !extras.base.conNombre;
+  // La caja del nombre: a la vista si la base lleva nombre y falta (también al recuperar un borrador); fuera si no lleva.
+  if (baseNameBox) {
+    if (!extras.base.conNombre) baseNameBox.hidden = true;
+    else if (!petNameInput.value.trim()) baseNameBox.hidden = false;
+  }
   orderTotal.hidden = !size;
   if (size) {
     const unit = unitPrice(size, painted, [extras.formato, extras.estilo, extras.base]);
@@ -444,7 +471,7 @@ orderForm.addEventListener('submit', async (event) => {
     return;
   }
   if (!data.region) {
-    showFieldError(orderRegion, 'Elige la región a la que enviamos tu figura.');
+    showFieldError(orderRegion, 'Elige la región a la que enviamos tu amiguito.');
     return;
   }
   if (!data.commune) {
@@ -502,7 +529,7 @@ orderForm.addEventListener('submit', async (event) => {
           formatPrice(result.price) +
           ' a esta cuenta y escribe el código en el comentario de la transferencia. También te lo enviamos a ' +
           data.email +
-          '. Cuando la confirmemos, armamos su figura en 3D y la verás en Mi pedido.',
+          '. Cuando la confirmemos, armamos su amiguito en 3D y lo verás en Mi pedido.',
         result.transfer
       );
       reservedHandler(result.code, data.email, { awaitingPayment: true });
@@ -605,7 +632,7 @@ export function readPaymentResult() {
     notice: [
       result === 'error'
         ? 'No pudimos revisar tu pago. Si se hizo un cobro, escríbenos y lo resolvemos; si no, puedes intentarlo de nuevo.'
-        : 'El pago no se completó y no se hizo ningún cobro. Tu figura sigue aquí: puedes intentarlo de nuevo.',
+        : 'El pago no se completó y no se hizo ningún cobro. Tu amiguito sigue aquí: puedes intentarlo de nuevo.',
       'error'
     ]
   };

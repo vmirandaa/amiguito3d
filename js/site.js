@@ -19,7 +19,7 @@ export function loadSite() {
 export function payMode({ flow, transfer } = {}) {
   return flow && transfer ? 'ambos' : transfer ? 'transferencia' : flow ? 'flow' : 'manual';
 }
-const SHIPPING = ' La enviamos por courier a todo Chile: el envío se paga al recibirla, según tu comuna.';
+const SHIPPING = ' La enviamos por courier a todo Chile. Envío por pagar.';
 // Textos que cambian con la forma de pago. En "manual" no se tocan: valen los de las páginas.
 export const PAY_TEXTS = {
   intro: {
@@ -46,13 +46,13 @@ export const PAY_TEXTS = {
       'Al reservar eliges cómo pagar la figura: por transferencia (te damos los datos y la reserva queda confirmada al recibir el pago) o en línea con Flow (si el pago no se completa, no se cobra nada).'
   },
   envio: {
-    transferencia: 'El envío no está incluido: se paga al recibir la figura (por pagar), según tu comuna.',
-    flow: 'El envío no está incluido: se paga al recibir la figura (por pagar), según tu comuna.',
-    ambos: 'El envío no está incluido: se paga al recibir la figura (por pagar), según tu comuna.'
+    transferencia: 'Envío por pagar.',
+    flow: 'Envío por pagar.',
+    ambos: 'Envío por pagar.'
   },
   espera: {
     transferencia:
-      'Reservar no te cobra al tiro: te damos los datos para transferir y la fabricamos al recibir el pago.',
+      'Reservar no te cobra al tiro: te damos los datos para transferir y lo fabricamos al recibir el pago.',
     flow: 'Al reservar pagas en línea con Flow. Si no completas el pago, no se cobra nada.',
     ambos: 'Al reservar eliges cómo pagar: por transferencia o en línea con Flow.'
   }

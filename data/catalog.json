@@ -7,7 +7,7 @@
   ],
   "extras": {
     "formatos": [
-      { "id": "figura", "nombre": "Figura", "detalle": "La figura sola", "precio": 0 },
+      { "id": "figura", "nombre": "Amiguito", "detalle": "El amiguito solo", "precio": 0 },
       { "id": "alcancia", "nombre": "Alcancía", "detalle": "Con ranura para monedas", "precio": 7990 },
       { "id": "anfora", "nombre": "Ánfora", "detalle": "Con un espacio para guardar sus cenizas", "precio": 14990 },
       { "id": "cuadro", "nombre": "Cuadro 3D", "detalle": "En relieve, dentro de un marco", "precio": 11990 }
@@ -17,11 +17,11 @@
       { "id": "animado", "nombre": "Animado", "detalle": "Estilo caricatura, más tierno", "precio": 4990 }
     ],
     "bases": [
-      { "id": "sin-base", "nombre": "Sin base", "detalle": "La figura sola", "precio": 0 },
+      { "id": "sin-base", "nombre": "Sin base", "detalle": "El amiguito solo", "precio": 0 },
       { "id": "base", "nombre": "Base sin nombre", "detalle": "Una base lisa", "precio": 3990 },
       { "id": "base-nombre", "nombre": "Base con nombre", "detalle": "Con su nombre grabado", "precio": 5990, "conNombre": true }
     ],
     "cantidadMaxima": 10
   },
-  "envio": "El envío no está incluido: se paga al recibir la figura, según tu comuna."
+  "envio": "Envío por pagar."
 }

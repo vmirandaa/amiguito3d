@@ -46,6 +46,8 @@ const previewChoices = document.querySelector('#preview-choices');
 if (window.matchMedia(PHONE_QUERY).matches) document.querySelector('#photo-checklist').open = false;
 const modelState = document.querySelector('#model-state');
 const modelStage = document.querySelector('#model-stage');
+// Sin el menú de "guardar imagen" sobre la figura (la marca de agua va encima; una captura igual la lleva).
+modelStage.addEventListener('contextmenu', (event) => event.preventDefault());
 const viewerHint = document.querySelector('#viewer-hint');
 const figureTitle = document.querySelector('#figure-title');
 const petNotesInput = document.querySelector('#pet-notes');
@@ -171,8 +173,8 @@ function showAttempts(attempts) {
   previewLeft.textContent = left
     ? 'Te ' +
       (left === 1 ? 'queda 1 vista previa más' : 'quedan ' + left + ' vistas previas más') +
-      ' para esta figura.'
-    : 'Usaste las ' + MAX_PREVIEWS + ' vistas previas de esta figura. Para otra, sube otras fotos.';
+      ' para este amiguito.'
+    : 'Usaste las ' + MAX_PREVIEWS + ' vistas previas de este amiguito. Para otro, sube otras fotos.';
   previewLeft.classList.toggle('none-left', !left);
 }
 // Genera una vista previa nueva (sin id), pide otra para la misma figura (again) o retoma una que ya existe en el
@@ -221,11 +223,11 @@ async function runGeneration({ id = null, done = false, again = false, quiet = f
     showChoices(id, completed.images || [], completed.chosen ?? 0);
     modelStage.classList.add('ready');
     previewImage.hidden = false;
-    previewImage.alt = 'Vista previa de la figura: ' + lookSummary(completed.options);
+    previewImage.alt = 'Vista previa del amiguito: ' + lookSummary(completed.options);
     previewActions.hidden = false;
-    figureTitle.textContent = petName ? 'La figura de ' + petName : 'Su figura';
-    // Sin nombre, "Su figura" repetía la pestaña de arriba: se oculta a la vista (los lectores de pantalla lo leen).
-    figureTitle.classList.toggle('visually-hidden', !petName);
+    // "Tu amiguito 2D" mientras se ve la vista previa; pasa a "Tu amiguito 3D" cuando llega el modelo.
+    figureTitle.textContent = 'Tu amiguito 2D';
+    figureTitle.classList.remove('visually-hidden');
     setModelState(lookSummary(completed.options) || 'Vista previa lista', true);
     if (showWaiting) stopWaiting(true);
     showState('Listo. Revisa cómo quedaría y, si te gusta, elige el tamaño.', 'success');
@@ -239,7 +241,7 @@ async function runGeneration({ id = null, done = false, again = false, quiet = f
     // Si falló la conexión y no la vista previa, queda en el borrador: al recargar se retoma sin pagar otra.
     const recoverable = pendingTaskId && !error.final && error.status !== 404 && error.status !== 429;
     if (!recoverable && !state.hasGeneratedModel) pendingTaskId = null;
-    setModelState(state.hasGeneratedModel ? 'Vista previa anterior' : 'Sin figura todavía', state.hasGeneratedModel);
+    setModelState(state.hasGeneratedModel ? 'Vista previa anterior' : 'Sin amiguito todavía', state.hasGeneratedModel);
     if (showWaiting) stopWaiting(false);
     generateButton.textContent = quiet ? 'Ver cómo quedaría' : 'Intentar de nuevo';
     if (!quiet) {
@@ -298,7 +300,7 @@ function generate() {
     showState(
       'Ya usaste las ' +
         MAX_PREVIEWS +
-        ' vistas previas de esta figura. Puedes volver a la que ya tienes, o subir otras fotos para crear una figura nueva (si llegaste al límite del día, podrás seguir mañana).'
+        ' vistas previas de este amiguito. Puedes volver a la que ya tienes, o subir otras fotos para crear un amiguito nuevo (si llegaste al límite del día, podrás seguir mañana).'
     );
     backToPreview.hidden = false;
     return;
@@ -365,11 +367,11 @@ async function show3d(code, email, awaitingPayment) {
     });
     return;
   }
-  setModelState('Armando su figura en 3D…', false);
+  setModelState('Armando su amiguito en 3D…', false);
   // El aviso va también junto a la reserva: en celular la figura queda arriba, fuera de la vista.
   const note = document.createElement('span');
   note.className = 'model-note';
-  note.textContent = 'Estamos armando su figura en 3D: aparecerá en «Su figura» en un par de minutos.';
+  note.textContent = 'Estamos armando su amiguito en 3D: aparecerá en «Su amiguito» en un par de minutos.';
   document.querySelector('#order-status').append(note);
   const ask = (path) =>
     fetch(path, {
@@ -394,13 +396,14 @@ async function show3d(code, email, awaitingPayment) {
       previewImage.hidden = true;
       viewerHint.textContent = VIEWER_HINT;
       viewerHint.hidden = false;
-      setModelState('Su figura en 3D', true);
+      setModelState('Su amiguito en 3D', true);
+      figureTitle.textContent = 'Tu amiguito 3D';
       const see = document.createElement('button');
       see.type = 'button';
       see.className = 'button button-dark';
-      see.textContent = 'Ver su figura en 3D';
+      see.textContent = 'Ver su amiguito en 3D';
       see.addEventListener('click', () => modelStage.scrollIntoView({ behavior: 'smooth', block: 'center' }));
-      note.replaceChildren('¡Su figura en 3D está lista! ', see);
+      note.replaceChildren('¡Su amiguito en 3D está listo! ', see);
       return;
     } catch {
       break;

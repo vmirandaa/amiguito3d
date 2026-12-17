@@ -86,7 +86,7 @@ test('el aviso de estado sale solo para pagada, enviada y cancelada, al cliente 
 test('el aviso de envío incluye la empresa y el número de seguimiento cuando existen', () => {
   const shipping = { carrier: 'Starken', number: 'ST-123<b>' };
   const shipped = buildStatusEmail({ ...order, shipping }, 'enviada', config);
-  assert.equal(shipped.subject, 'Tu figura va en camino F-ABCDEF12 · AMIGUITO 3D');
+  assert.equal(shipped.subject, 'Tu amiguito va en camino F-ABCDEF12 · AMIGUITO 3D');
   assert.match(shipped.text, /Empresa de envío: Starken/);
   assert.match(shipped.text, /Número de seguimiento: ST-123<b>/);
   assert.match(shipped.html, /ST-123&lt;b&gt;/);

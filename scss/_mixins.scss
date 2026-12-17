@@ -59,3 +59,31 @@ $nav-roomy: 75rem;
     color-mix(in oklab, var(--color-band-paper) 88%, var(--color-dusk-blue));
   color: var(--color-band-ink);
 }
+
+// Marca de agua encima de la figura (la vista previa y el 3D): el logo repetido, tenue, que no estorba al girarla.
+// La vista previa 2D ya llega con la marca grabada desde el servidor; esta capa cubre el 3D, que no se puede grabar.
+@mixin watermark-layer {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: url("../assets/images/logo-temporal.webp") 0 0 / clamp(110px, 28%, 200px) auto repeat;
+    opacity: 0.16;
+    pointer-events: none;
+  }
+}
+// Imágenes de la figura: sin arrastrarlas ni el menú de "guardar imagen" al mantener el dedo en el iPhone.
+@mixin no-save {
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+// En la imagen misma: no recibe toques. Al mantener el dedo encima se toca la caja de atrás, así el iPhone no ofrece
+// arrastrarla a otra app (las reglas de arriba no pasan de la caja a la imagen).
+@mixin no-save-image {
+  @include no-save;
+  pointer-events: none;
+}
+

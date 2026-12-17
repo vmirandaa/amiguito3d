@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0f0907">
-  <meta name="description" content="Convierte las fotos de tu perro o gato en una figura 3D. Mira gratis cómo quedaría, elige el tamaño y recíbela impresa.">
-  <title>AMIGUITO 3D, la figura 3D de tu mascota desde su foto</title>
+  <meta name="description" content="Convierte las fotos de tu perro o gato en un amiguito 3D. Mira gratis cómo quedaría, elige el tamaño y recíbelo impreso.">
+  <title>AMIGUITO 3D, tu mascota en 3D desde su foto</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/images/apple-touch-icon.png">
   <!-- Vista al compartir el enlace (WhatsApp, Instagram, Facebook). Si cambias de dominio, actualiza estas direcciones. -->
@@ -13,12 +13,12 @@
   <meta property="og:locale" content="es_CL">
   <meta property="og:site_name" content="AMIGUITO 3D">
   <meta property="og:title" content="AMIGUITO 3D · Amigos que quedarán para siempre">
-  <meta property="og:description" content="Sube fotos de tu perro o gato, mira gratis cómo quedaría su figura y pídela en el tamaño que prefieras.">
+  <meta property="og:description" content="Sube fotos de tu perro o gato, mira gratis cómo quedaría su amiguito y pídelo en el tamaño que prefieras.">
   <meta property="og:url" content="https://vmirandaa.github.io/amiguito3d/">
   <meta property="og:image" content="https://vmirandaa.github.io/amiguito3d/assets/images/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="AMIGUITO 3D: una figura 3D blanca de un corgi bajo una luz azul">
+  <meta property="og:image:alt" content="AMIGUITO 3D: un amiguito 3D blanco de un corgi bajo una luz azul">
   <meta name="twitter:card" content="summary_large_image">
   <!-- Las letras se piden de entrada, junto con el CSS: si no, se veía un momento otra letra al cargar. -->
   <link rel="preload" href="assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -40,7 +40,7 @@
         <a href="#contacto">Preguntas</a>
         <a href="ingresar.html">Mi pedido</a>
         <button class="theme-toggle" id="theme-toggle" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/></svg><span id="theme-label">Modo oscuro</span></button>
-        <a href="crear.html" class="nav-cta">Crear mi figura</a>
+        <a href="crear.html" class="nav-cta">Crear mi amiguito</a>
       </nav>
     </div>
     <span class="nav-progress" aria-hidden="true"></span>
@@ -53,16 +53,16 @@
         <div class="hero-light" aria-hidden="true"></div>
         <div class="container hero-inner">
           <div class="hero-copy">
-            <h1 id="hero-title">El mejor homenaje para tu amiguito</h1>
-            <div class="hero-actions"><a class="button button-dark" href="crear.html">Crear mi figura</a><a class="button button-light" href="#galeria">Ver la galería</a></div>
+            <h1 id="hero-title"><span>El mejor homenaje</span> <span>para tu amiguito</span></h1>
+            <div class="hero-actions"><a class="button button-dark" href="crear.html">Crear mi amiguito</a><a class="button button-light" href="#galeria">Ver la galería</a></div>
             <p class="hero-note">Primero ves cómo quedaría, después decides.</p>
           </div>
           <figure class="hero-stage">
-            <div class="hero-model" id="hero-model"><img class="hero-poster" src="assets/images/sample-figure.webp" width="900" height="1200" alt="La figura de muestra en blanco, hecha desde la foto de un corgi" fetchpriority="high"></div>
-            <figcaption id="hero-caption">Figura de muestra hecha con IA, en blanco como llega.</figcaption>
+            <div class="hero-model" id="hero-model"><img class="hero-poster" src="assets/images/sample-figure.webp" width="900" height="1200" alt="El amiguito de muestra en blanco, hecho desde la foto de un corgi" fetchpriority="high"></div>
+            <figcaption id="hero-caption">Amiguito de muestra hecho con IA, en blanco como llega.</figcaption>
           </figure>
         </div>
-        <p class="hero-after" aria-hidden="true">Cada figura parte de una foto real.</p>
+        <p class="hero-after" aria-hidden="true">Cada amiguito parte de una foto real.</p>
       </div>
     </section>
 
@@ -71,20 +71,20 @@
       <div class="steps-sticky">
         <div class="container section-head">
           
-          <h2 id="como-title">Así se hace tu figura</h2>
+          <h2 id="como-title">Así se hace tu amiguito</h2>
         </div>
         <ol class="step-track">
           <li class="step-card">
             <div class="step-media"><img src="assets/images/corgi-photo.webp" width="1280" height="1917" alt="Foto de un corgi de pie en el pasto" loading="lazy"></div>
-            <div class="step-text"><div><h3>Sube sus fotos</h3><p>Dos o tres fotos desde distintos ángulos: de frente, de costado y una donde se vea la cola.</p></div></div>
+            <div class="step-text"><div><h3>Sube sus fotos</h3><p>Una foto de cuerpo completo, o varias desde distintos ángulos. Escribe su nombre y elige cómo lo quieres: estilo, formato y base.</p></div></div>
           </li>
           <li class="step-card">
-            <div class="step-media step-media--stage"><img src="assets/images/figure-silhouette.webp" width="191" height="480" alt="La figura del corgi en 3D, todavía sin pintar" loading="lazy"></div>
-            <div class="step-text"><div><h3>Mira cómo quedaría</h3><p>En menos de un minuto ves su figura con el estilo y el formato que elegiste. Gratis: si no te convence, pides otra. Al confirmar tu pago, la armamos en 3D.</p></div></div>
+            <div class="step-media step-media--stage"><img src="assets/images/figure-silhouette.webp" width="191" height="480" alt="El amiguito del corgi en 3D, todavía sin pintar" loading="lazy"></div>
+            <div class="step-text"><div><h3>Mira cómo quedaría</h3><p>En menos de un minuto ves a tu amiguito con el estilo y el formato que elegiste. Gratis: si no te convence, pides otra. Al confirmar tu pago, lo armamos en 3D.</p></div></div>
           </li>
           <li class="step-card">
             <div class="step-media"><img src="assets/images/anfora-huella-chimenea.webp" width="899" height="1200" alt="Un ánfora con una huella, sobre la repisa de una chimenea" loading="lazy"></div>
-            <div class="step-text"><div><h3>Elige el tamaño y pídela</h3><p><span data-pay-text="paso">Escoge la talla y te escribimos para confirmar el pago y el envío.</span> Llega en blanco, o pintada si la pides así.</p></div></div>
+            <div class="step-text"><div><h3>Elige el tamaño y pídelo</h3><p><span data-pay-text="paso">Escoge la talla y te escribimos para confirmar el pago y el envío.</span> Llega en blanco, o pintada si la pides así.</p></div></div>
           </li>
         </ol>
       </div>
@@ -95,8 +95,8 @@
       <div class="container">
         <div class="section-head section-head--split reveal" data-scroll>
           
-          <h2 id="tallas-title">Cuatro tallas</h2>
-          <p>La medida es el lado más largo de la figura. Todas incluyen el modelado desde su foto y la vista previa.</p>
+          <h2 id="tallas-title">Tallas</h2>
+          <p>La medida es el lado más largo del amiguito. Todas incluyen el modelado desde su foto y la vista previa.</p>
         </div>
         <ul class="size-row" id="size-row" aria-live="polite" aria-busy="true"><li class="size-skeleton"><span class="visually-hidden">Cargando tamaños…</span><span class="skeleton skeleton--figure" aria-hidden="true"></span><span class="skeleton skeleton--title size-cm" aria-hidden="true"></span><span class="skeleton skeleton--line size-price" aria-hidden="true"></span><span class="skeleton skeleton--short size-note" aria-hidden="true"></span></li><li class="size-skeleton" aria-hidden="true"><span class="skeleton skeleton--figure"></span><span class="skeleton skeleton--title size-cm"></span><span class="skeleton skeleton--line size-price"></span><span class="skeleton skeleton--short size-note"></span><span class="size-badge"></span></li><li class="size-skeleton" aria-hidden="true"><span class="skeleton skeleton--figure"></span><span class="skeleton skeleton--title size-cm"></span><span class="skeleton skeleton--line size-price"></span><span class="skeleton skeleton--short size-note"></span></li><li class="size-skeleton" aria-hidden="true"><span class="skeleton skeleton--figure"></span><span class="skeleton skeleton--title size-cm"></span><span class="skeleton skeleton--line size-price"></span><span class="skeleton skeleton--short size-note"></span></li></ul>
         <div class="price-foot">
@@ -104,7 +104,7 @@
             <p class="formats" id="size-formats"></p>
             <p class="fine-print" id="shipping-note"></p>
           </div>
-          <div class="price-cta"><a class="button button-dark" href="crear.html">Ver mi figura antes de pagar</a></div>
+          <div class="price-cta"><a class="button button-dark" href="crear.html">Ver mi amiguito antes de pagar</a></div>
         </div>
       </div>
     </section>
@@ -116,63 +116,63 @@
       <div class="container gallery-sticky">
         <div class="section-head section-head--split">
           <h2 id="galeria-title">Galería</h2>
-          <p>De la foto a la figura.</p>
+          <p>De la foto al amiguito.</p>
         </div>
         <div class="compare">
-          <ul class="compare-slides" id="compare-slides" tabindex="0" aria-label="Ejemplos de figuras">
+          <ul class="compare-slides" id="compare-slides" tabindex="0" aria-label="Ejemplos de amiguitos">
           <li class="compare-slide" aria-roledescription="ejemplo" aria-label="1 de 8">
             <div class="compare-frame">
               <figure><img src="assets/images/galeria-corgi-foto.webp" width="800" height="800" alt="Foto de un corgi parado en dos patas" loading="lazy"><figcaption>Foto original</figcaption></figure>
-              <figure><img src="assets/images/galeria-corgi-figura.webp" width="800" height="800" alt="Figura en blanco del mismo corgi, estilo realista" loading="lazy"><figcaption>Figura 3D</figcaption></figure>
+              <figure><img src="assets/images/galeria-corgi-figura.webp" width="800" height="800" alt="Amiguito en blanco del mismo corgi, estilo realista" loading="lazy"><figcaption>Amiguito 3D</figcaption></figure>
             </div>
             <p class="pair-cap"><span class="pair-name">Luna</span><span>Corgi, estilo realista</span></p>
           </li>
           <li class="compare-slide" aria-roledescription="ejemplo" aria-label="2 de 8">
             <div class="compare-frame">
               <figure><img src="assets/images/galeria-gato-foto.webp" width="800" height="800" alt="Foto de un gato atigrado durmiendo enrollado en un sillón" loading="lazy"><figcaption>Foto original</figcaption></figure>
-              <figure><img src="assets/images/galeria-gato-figura.webp" width="800" height="800" alt="Figura en blanco del mismo gato durmiendo, estilo realista" loading="lazy"><figcaption>Figura 3D</figcaption></figure>
+              <figure><img src="assets/images/galeria-gato-figura.webp" width="800" height="800" alt="Amiguito en blanco del mismo gato durmiendo, estilo realista" loading="lazy"><figcaption>Amiguito 3D</figcaption></figure>
             </div>
             <p class="pair-cap"><span class="pair-name">Mishi</span><span>Gato, estilo realista</span></p>
           </li>
           <li class="compare-slide" aria-roledescription="ejemplo" aria-label="3 de 8">
             <div class="compare-frame">
               <figure><img src="assets/images/galeria-corgi-foto.webp" width="800" height="800" alt="Foto de un corgi parado en dos patas" loading="lazy"><figcaption>Foto original</figcaption></figure>
-              <figure><img src="assets/images/galeria-corgi-animado.webp" width="800" height="800" alt="Figura en blanco del mismo corgi, estilo animado" loading="lazy"><figcaption>Figura 3D</figcaption></figure>
+              <figure><img src="assets/images/galeria-corgi-animado.webp" width="800" height="800" alt="Amiguito en blanco del mismo corgi, estilo animado" loading="lazy"><figcaption>Amiguito 3D</figcaption></figure>
             </div>
             <p class="pair-cap"><span class="pair-name">Luna</span><span>Corgi, estilo animado</span></p>
           </li>
           <li class="compare-slide" aria-roledescription="ejemplo" aria-label="4 de 8">
             <div class="compare-frame">
               <figure><img src="assets/images/galeria-gato-foto.webp" width="800" height="800" alt="Foto de un gato atigrado durmiendo enrollado en un sillón" loading="lazy"><figcaption>Foto original</figcaption></figure>
-              <figure><img src="assets/images/galeria-gato-animado.webp" width="800" height="800" alt="Figura en blanco del mismo gato sentado, estilo animado, sobre una base" loading="lazy"><figcaption>Figura 3D</figcaption></figure>
+              <figure><img src="assets/images/galeria-gato-animado.webp" width="800" height="800" alt="Amiguito en blanco del mismo gato sentado, estilo animado, sobre una base" loading="lazy"><figcaption>Amiguito 3D</figcaption></figure>
             </div>
             <p class="pair-cap"><span class="pair-name">Mishi</span><span>Gato, estilo animado con base</span></p>
           </li>
           <li class="compare-slide" aria-roledescription="ejemplo" aria-label="5 de 8">
             <div class="compare-frame">
               <figure><img src="assets/images/galeria-corgi-foto.webp" width="800" height="800" alt="Foto de un corgi parado en dos patas" loading="lazy"><figcaption>Foto original</figcaption></figure>
-              <figure><img src="assets/images/galeria-corgi-nombre.webp" width="800" height="800" alt="Figura en blanco del mismo corgi sobre una base con el nombre LUNA" loading="lazy"><figcaption>Figura 3D</figcaption></figure>
+              <figure><img src="assets/images/galeria-corgi-nombre.webp" width="800" height="800" alt="Amiguito en blanco del mismo corgi sobre una base con el nombre LUNA" loading="lazy"><figcaption>Amiguito 3D</figcaption></figure>
             </div>
             <p class="pair-cap"><span class="pair-name">Luna</span><span>Corgi, base con su nombre</span></p>
           </li>
           <li class="compare-slide" aria-roledescription="ejemplo" aria-label="6 de 8">
             <div class="compare-frame">
               <figure><img src="assets/images/galeria-gato-foto.webp" width="800" height="800" alt="Foto de un gato atigrado durmiendo enrollado en un sillón" loading="lazy"><figcaption>Foto original</figcaption></figure>
-              <figure><img src="assets/images/galeria-gato-alcancia.webp" width="800" height="800" alt="Alcancía en blanco con la forma del mismo gato durmiendo" loading="lazy"><figcaption>Figura 3D</figcaption></figure>
+              <figure><img src="assets/images/galeria-gato-alcancia.webp" width="800" height="800" alt="Alcancía en blanco con la forma del mismo gato durmiendo" loading="lazy"><figcaption>Amiguito 3D</figcaption></figure>
             </div>
             <p class="pair-cap"><span class="pair-name">Mishi</span><span>Gato, alcancía</span></p>
           </li>
           <li class="compare-slide" aria-roledescription="ejemplo" aria-label="7 de 8">
             <div class="compare-frame">
               <figure><img src="assets/images/galeria-corgi-foto.webp" width="800" height="800" alt="Foto de un corgi parado en dos patas" loading="lazy"><figcaption>Foto original</figcaption></figure>
-              <figure><img src="assets/images/galeria-corgi-alcancia.webp" width="800" height="800" alt="Alcancía en blanco con la forma del mismo corgi, sobre una base" loading="lazy"><figcaption>Figura 3D</figcaption></figure>
+              <figure><img src="assets/images/galeria-corgi-alcancia.webp" width="800" height="800" alt="Alcancía en blanco con la forma del mismo corgi, sobre una base" loading="lazy"><figcaption>Amiguito 3D</figcaption></figure>
             </div>
             <p class="pair-cap"><span class="pair-name">Luna</span><span>Corgi, alcancía con base</span></p>
           </li>
           <li class="compare-slide" aria-roledescription="ejemplo" aria-label="8 de 8">
             <div class="compare-frame">
               <figure><img src="assets/images/galeria-corgi-foto.webp" width="800" height="800" alt="Foto de un corgi parado en dos patas" loading="lazy"><figcaption>Foto original</figcaption></figure>
-              <figure><img src="assets/images/galeria-corgi-anfora.webp" width="800" height="800" alt="Ánfora en blanco con el mismo corgi sentado sobre la tapa" loading="lazy"><figcaption>Figura 3D</figcaption></figure>
+              <figure><img src="assets/images/galeria-corgi-anfora.webp" width="800" height="800" alt="Ánfora en blanco con el mismo corgi sentado sobre la tapa" loading="lazy"><figcaption>Amiguito 3D</figcaption></figure>
             </div>
             <p class="pair-cap"><span class="pair-name">Luna</span><span>Corgi, ánfora con nombre</span></p>
           </li>
@@ -232,7 +232,7 @@
       <div class="closing-light" aria-hidden="true"></div>
       <div class="container closing-inner">
         <h2 id="cierre-title">Empieza con una foto</h2>
-        <a class="button button-dark" href="crear.html">Crear mi figura</a>
+        <a class="button button-dark" href="crear.html">Crear mi amiguito</a>
       </div>
     </section>
   </main>
@@ -240,7 +240,7 @@
   <!-- Botón fijo en celular: aparece al bajar por la portada y se esconde cuando hay otro botón igual a la vista -->
   <div class="sticky-cta" id="sticky-cta" aria-hidden="true">
     <small>Vista previa gratis</small>
-    <a class="button button-dark" href="crear.html" tabindex="-1">Crear mi figura</a>
+    <a class="button button-dark" href="crear.html" tabindex="-1">Crear mi amiguito</a>
   </div>
   <footer class="footer">
     <div class="container footer-inner">
@@ -249,7 +249,7 @@
         <p class="footer-line">Amigos que quedarán para siempre</p>
       </div>
       <nav class="footer-links" aria-label="Pie de página">
-        <a href="crear.html">Crear mi figura</a>
+        <a href="crear.html">Crear mi amiguito</a>
         <a href="ingresar.html">Mi pedido</a>
         <a href="terminos.html">Términos</a>
         <a href="privacidad.html">Privacidad</a>
@@ -258,7 +258,7 @@
         <a href="#inicio">Volver arriba</a>
       </nav>
       <div class="footer-legal">
-        <small>© 2026 AMIGUITO 3D, figuras 3D de mascotas hechas a pedido</small>
+        <small>© 2026 AMIGUITO 3D, amiguitos 3D de tus mascotas hechos a pedido</small>
         <small data-credits>Foto del corgi: Huoadg5888 en <a href="https://commons.wikimedia.org/wiki/File:Fawn_and_white_Welsh_Corgi_puppy_standing_on_rear_legs_and_sticking_out_the_tongue.jpg">Wikimedia Commons</a> (CC0). Foto del gato: Sonkiki en <a href="https://commons.wikimedia.org/wiki/File:Cat-sleeping-curled-up.jpg">Wikimedia Commons</a> (CC0)</small>
       </div>
     </div>

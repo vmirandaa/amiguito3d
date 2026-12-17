@@ -5,8 +5,8 @@ let viewerLoading = null;
 // vuelve a pedirlo.
 // Cómo se mueve la figura: con el dedo en celular y tablet (sin rueda), con el mouse en el computador.
 export const VIEWER_HINT = window.matchMedia('(pointer: coarse)').matches
-  ? 'Desliza un dedo para girarla. Con dos dedos, acércala.'
-  : 'Arrastra para girarla. Con la rueda, acércala.';
+  ? 'Desliza un dedo para girarlo. Con dos dedos, acércalo.'
+  : 'Arrastra para girarlo. Con la rueda, acércalo.';
 export function loadViewer() {
   if (customElements.get('model-viewer')) return Promise.resolve();
   viewerLoading ||= new Promise((resolve, reject) => {

@@ -13,18 +13,18 @@ const waitTip = document.querySelector('#wait-tip');
 const WAIT_STEPS = {
   send: 'Enviando las fotos…',
   queue: 'Revisando sus fotos…',
-  shape: 'Dibujando su figura…',
+  shape: 'Dibujando su amiguito…',
   detail: 'Afinando los detalles…',
   viewer: 'Mostrando la vista previa…'
 };
 const WAIT_TIPS = [
-  'La medida de cada talla es el lado más largo de la figura. En la portada las ves a escala, una junto a otra.',
-  'La figura llega en blanco, lista para pintar o para dejarla así. Si prefieres, al reservar puedes pedirla pintada por el taller.',
+  'La medida de cada talla es el lado más largo del amiguito. En la portada las ves a escala, una junto a otra.',
+  'El amiguito llega en blanco, listo para pintar o para dejarlo así. Si prefieres, al reservar puedes pedirlo pintado por el taller.',
   'Reservar no te cobra nada todavía: te escribimos para confirmar el pago y el envío.',
   'Con el código de tu reserva y tu correo puedes ver en qué etapa va en «Mi pedido».',
-  'Si la imagen no te convence, puedes pedir otra (hasta 3 por figura) o cambiar el estilo y el formato.',
-  'Cuando reservas, armamos su figura en 3D a partir de la imagen que elegiste. La verás en Mi pedido.',
-  'Los detalles muy finos, como bigotes o pelos sueltos, se simplifican para que la figura se pueda imprimir.'
+  'Si la imagen no te convence, puedes pedir otra (hasta 3 por amiguito) o cambiar el estilo y el formato.',
+  'Cuando reservas, armamos su amiguito en 3D a partir de la imagen que elegiste. Lo verás en Mi pedido.',
+  'Los detalles muy finos, como bigotes o pelos sueltos, se simplifican para que el amiguito se pueda imprimir.'
 ];
 // El consejo del pago dice lo que el servidor ofrece.
 const PAY_TIP = 2;
@@ -87,10 +87,10 @@ export function stopWaiting(ok) {
     progressFill.style.setProperty('--progress', 1);
     progressText.textContent = 'La vista previa está lista.';
     // Si el cliente se fue a otra pestaña, el título le avisa que ya puede volver.
-    if (document.hidden) document.title = '✓ Su figura está lista · AMIGUITO 3D';
+    if (document.hidden) document.title = '✓ Su amiguito está listo · AMIGUITO 3D';
   } else {
     progressText.textContent = 'No se pudo completar.';
-    if (document.hidden) document.title = 'No se pudo crear la figura · AMIGUITO 3D';
+    if (document.hidden) document.title = 'No se pudo crear el amiguito · AMIGUITO 3D';
   }
 }
 document.addEventListener('visibilitychange', () => {

@@ -136,7 +136,7 @@ async function addPhoto(file, label) {
     showState(
       'La foto ' +
         joinList(problems) +
-        ': la figura puede salir con menos detalle. Puedes seguir igual o probar con otra.'
+        ': el amiguito puede salir con menos detalle. Puedes seguir igual o probar con otra.'
     );
   else showState(filesReadyMessage(), 'success');
 }
@@ -265,10 +265,10 @@ function renderAngleSlots() {
     count === 0
       ? 'Toca cada recuadro para subir la foto de ese ángulo. Con la de frente basta para empezar.'
       : count === 4
-        ? 'Tienes los cuatro ángulos: es la mejor base para la figura.'
+        ? 'Tienes los cuatro ángulos: es la mejor base para el amiguito.'
         : selectedFiles.some((item) => item.label === 'Back')
-          ? 'Cada ángulo que sumes ayuda a que la figura salga más parecida.'
-          : 'Cada ángulo que sumes ayuda a que la figura salga más parecida, sobre todo la espalda si se ve la cola.';
+          ? 'Cada ángulo que sumes ayuda a que el amiguito salga más parecido.'
+          : 'Cada ángulo que sumes ayuda a que el amiguito salga más parecido, sobre todo la espalda si se ve la cola.';
 }
 // Al pasar a ángulos, la foto suelta queda en el recuadro del frente.
 // Al volver a "Foto suelta" queda solo una: la del frente, o la primera si no hay de frente.

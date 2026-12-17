@@ -92,14 +92,14 @@ test('creador en el navegador', { timeout: 90_000, skip: !browser && 'no hay Edg
   assert.ok(await page.locator('#generate-model').isDisabled(), 'sin foto no debería poder generar');
   await page.setInputFiles('#reference-images', PHOTO);
   // En dos partes, también en computador: las fotos con su nombre, y cómo la quiere.
-  await page.fill('#pet-name', 'Toby');
   await page.click('.wizard-next');
   await page.check('input[name="style"][value="animado"]', { force: true });
+  // La base con nombre usa el nombre de la mascota: sin él, aparece aquí mismo una caja para escribirlo.
   await page.check('input[name="base"][value="base-nombre"]', { force: true });
-  await page.check('#consent', { force: true });
-  // La base con nombre necesita el nombre antes de generar: va en la imagen.
-  assert.match(await page.textContent('#generate-hint'), /nombre para la base/);
+  await page.waitForFunction(() => document.activeElement?.id === 'base-name');
   await page.fill('#base-name', 'Toby');
+  assert.equal(await page.inputValue('#pet-name'), 'Toby', 'es el mismo nombre de la primera parte');
+  await page.check('#consent', { force: true });
   await page.waitForFunction(() => !document.querySelector('#generate-model').disabled);
   await page.click('#generate-model');
   await modelReady();
@@ -125,7 +125,7 @@ test('creador en el navegador', { timeout: 90_000, skip: !browser && 'no hay Edg
   const shownTotal = await page.textContent('#order-total');
   await page.waitForFunction(() => !document.querySelector('#order-continue').disabled);
   await page.click('#order-continue');
-  assert.match(await page.textContent('#order-summary'), /12 cm \(Talla L\).*Pintada por el taller/);
+  assert.match(await page.textContent('#order-summary'), /12 cm \(Talla L\).*Pintado por el taller/);
   await page.click('#order-submit');
   assert.equal(await page.getAttribute('#order-name', 'aria-invalid'), 'true');
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'order-name');
@@ -167,7 +167,7 @@ test('creador en el navegador', { timeout: 90_000, skip: !browser && 'no hay Edg
   assert.match(shownTotal.replace(/\D/g, ''), new RegExp(String(order.price)));
 
   // El 3D se genera desde la imagen elegida y aparece en la misma página (se consulta cada 10 s).
-  await page.waitForFunction(() => document.querySelector('#model-state').textContent === 'Su figura en 3D', null, {
+  await page.waitForFunction(() => document.querySelector('#model-state').textContent === 'Su amiguito en 3D', null, {
     timeout: 40_000
   });
 

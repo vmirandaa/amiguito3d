@@ -33,7 +33,11 @@
   padding-block: var(--space-2xl);
 }
 .hero-copy { display: grid; gap: var(--space-lg); align-self: end; padding-bottom: var(--space-xl); }
-.hero h1 { font-size: var(--text-display); max-width: 11ch; }
+// En pantallas anchas el texto va a media altura de la figura, no pegado abajo.
+@media (min-width: 60.0625rem) { .hero-copy { align-self: center; padding-bottom: 0; } }
+.hero-copy { container-type: inline-size; }
+// Siempre en dos líneas: cada mitad no se parte y el tamaño se ajusta al ancho de la columna (cqi), en celular y computador.
+.hero h1 { font-size: min(var(--text-display), 11cqi); span { display: block; white-space: nowrap; } }
 .hero-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 // Pegada a los botones: el gap de .hero-copy la separaría demasiado.
 .hero-note { margin-top: calc(var(--space-sm) - var(--space-lg)); font-size: var(--text-sm); color: var(--color-muted); }

@@ -22,8 +22,10 @@ function links(html, navClass, page) {
 }
 const piece = (html, pattern) => html.match(pattern)?.[0];
 
-// El menú de arriba completo. Cada página quita el enlace a sí misma; el botón final lleva a crear tu figura,
-// salvo en el creador, donde vuelve al inicio.
+// El menú de arriba completo. Cada página quita el enlace a sí misma; el botón final lleva a crear tu amiguito,
+// salvo en el creador, donde vuelve al inicio. Términos y Privacidad son formales: dicen "figura" y no "amiguito".
+const LEGAL = ['terminos.html', 'privacidad.html'];
+const formal = (page, text) => (LEGAL.includes(page) ? text.replace('mi amiguito', 'mi figura') : text);
 const MENU = [
   ['#como-funciona', 'Cómo funciona'],
   ['#precios', 'Tallas'],
@@ -35,7 +37,7 @@ test('el menú de arriba es el mismo en todas las páginas', () => {
   for (const page of PAGES) {
     const expected = [
       ...MENU.filter(([href]) => href !== page),
-      page === 'crear.html' ? ['index.html', 'Volver al inicio'] : ['crear.html', 'Crear mi figura']
+      page === 'crear.html' ? ['index.html', 'Volver al inicio'] : ['crear.html', formal(page, 'Crear mi amiguito')]
     ];
     assert.deepEqual(links(read(page), 'nav', page), expected, page);
   }
@@ -45,7 +47,7 @@ test('el menú de arriba es el mismo en todas las páginas', () => {
 // La 404 tiene uno corto propio.
 const FOOTER = [
   ['index.html', 'Inicio'],
-  ['crear.html', 'Crear mi figura'],
+  ['crear.html', 'Crear mi amiguito'],
   ['ingresar.html', 'Mi pedido'],
   ['terminos.html', 'Términos'],
   ['privacidad.html', 'Privacidad'],
@@ -66,7 +68,7 @@ test('el pie es el mismo en todas las páginas', () => {
       page === '404.html'
         ? FOOTER_404
         : FOOTER.filter(([href]) => href !== page).map(([href, text]) =>
-            page === 'index.html' && href === '#top' ? ['#inicio', text] : [href, text]
+            page === 'index.html' && href === '#top' ? ['#inicio', text] : [href, formal(page, text)]
           );
     assert.deepEqual(links(read(page), 'footer-links', page), expected, page);
   }
@@ -81,7 +83,12 @@ test('los botones del menú, la frase del pie y el aviso legal son iguales en to
   };
   for (const [name, pattern] of Object.entries(parts)) {
     // El panel (admin.html) no tiene pie, pero sí los botones del menú.
-    const pages = name.startsWith('botón') ? [...PAGES, 'admin.html'] : PAGES;
+    // El aviso legal de Términos y Privacidad dice "figuras" (son formales): se compara entre las demás.
+    const pages = name.startsWith('botón')
+      ? [...PAGES, 'admin.html']
+      : name === 'aviso legal'
+        ? PAGES.filter((page) => !LEGAL.includes(page))
+        : PAGES;
     const first = piece(read(pages[0]), pattern);
     assert.ok(first, pages[0] + ': falta ' + name);
     for (const page of pages.slice(1))

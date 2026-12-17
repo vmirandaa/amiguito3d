@@ -318,6 +318,8 @@
 }
 .model-stage {
   position: relative;
+  // Con el 3D a la vista, la marca de agua va encima (la vista previa 2D ya la trae grabada desde el servidor).
+  &:has(model-viewer:not([hidden])) { @include watermark-layer; }
   height: min(64vh, 620px);
   // En iPhone, vh mide la pantalla sin las barras de Safari y el visor quedaba más alto que lo visible; dvh sigue
   // el alto real. La línea de arriba queda para navegadores sin dvh.
@@ -326,10 +328,11 @@
   border-radius: var(--radius-card);
   @include stage-light;
   overflow: hidden;
+  @include no-save;
   model-viewer { width: 100%; height: 100%; display: none; --poster-color: transparent; }
   model-viewer:focus-visible, model-viewer:focus-within { outline: 2px solid var(--color-focus); outline-offset: -4px; }
   &.ready model-viewer:not([hidden]) { display: block; }
-  .preview-image { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .preview-image { width: 100%; height: 100%; object-fit: cover; display: block; @include no-save-image; }
   // Con la imagen, el recuadro toma su forma cuadrada: sin franjas del fondo arriba o abajo.
   &:has(.preview-image:not([hidden])) { height: auto; min-height: 0; aspect-ratio: 1; }
   &.ready .model-placeholder { display: none; }

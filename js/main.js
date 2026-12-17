@@ -146,7 +146,7 @@ function startHeroModel() {
   loadViewer().catch(() => {});
   const viewer = document.createElement('model-viewer');
   viewer.setAttribute('src', 'assets/models/sample-figure.glb');
-  viewer.setAttribute('alt', 'Figura 3D de muestra, en blanco como se imprime');
+  viewer.setAttribute('alt', 'Amiguito 3D de muestra, en blanco como se imprime');
   viewer.setAttribute('loading', 'eager');
   viewer.setAttribute('camera-controls', '');
   viewer.setAttribute('disable-zoom', '');
@@ -170,7 +170,7 @@ function startHeroModel() {
       document.querySelector('.hero-stage').classList.add('has-figure');
       const caption = document.querySelector('#hero-caption');
       if (caption)
-        caption.textContent = 'Figura de muestra hecha con IA, en blanco como llega. Arrástrala para girarla.';
+        caption.textContent = 'Amiguito de muestra hecho con IA, en blanco como llega. Arrástralo para girarlo.';
     },
     { once: true }
   );

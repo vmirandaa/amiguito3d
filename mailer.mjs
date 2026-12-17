@@ -101,18 +101,23 @@ export function buildOrderEmails(order, config) {
   const customerRows = [
     ['Código de reserva', order.code],
     [
-      'Figura',
-      (order.petName ? 'La figura de ' + order.petName : 'Tu figura') + ', ' + order.measure + ', ' + finish + extras
+      'Amiguito',
+      (order.petName ? 'El amiguito de ' + order.petName : 'Tu amiguito') +
+        ', ' +
+        order.measure +
+        ', ' +
+        finish +
+        extras
     ],
-    ...(quantity > 1 ? [['Cantidad', quantity + ' figuras iguales']] : []),
-    [paid ? 'Pagado' : 'Precio', formatPrice(order.price) + ' (el envío se paga al recibirla)'],
+    ...(quantity > 1 ? [['Cantidad', quantity + ' amiguitos iguales']] : []),
+    [paid ? 'Pagado' : 'Precio', formatPrice(order.price) + ' (envío por pagar)'],
     ...(addressLine(order) ? [['Envío a', addressLine(order)]] : []),
     ...(order.bank ? transferRows(order.bank) : [])
   ];
   const customerTitle = 'Hola ' + order.name + (paid ? ', recibimos tu pago' : ', recibimos tu reserva');
   const customerClosing =
     (paid
-      ? 'Tu figura entra a impresión. Te avisaremos cuando salga del taller.'
+      ? 'Tu amiguito entra a impresión. Te avisaremos cuando salga del taller.'
       : order.bank
         ? 'Para confirmarla, transfiere ' +
           formatPrice(order.price) +
@@ -120,7 +125,7 @@ export function buildOrderEmails(order, config) {
           order.code +
           ' en el comentario de la transferencia. Te avisaremos apenas la recibamos.'
         : 'Pronto te escribiremos para confirmar el pago y el envío.') +
-    ' Puedes ver en qué etapa va tu figura en la sección "Mi pedido" del sitio, con este código y tu correo. Si tienes alguna duda, responde este correo.';
+    ' Puedes ver en qué etapa va tu amiguito en la sección "Mi pedido" del sitio, con este código y tu correo. Si tienes alguna duda, responde este correo.';
 
   return [
     {
@@ -146,12 +151,12 @@ const STATUS_TEXT = {
   pagada: {
     subject: 'Confirmamos el pago de tu reserva',
     title: 'Recibimos tu pago',
-    text: 'Tu figura entra a impresión. Te avisaremos cuando salga del taller.'
+    text: 'Tu amiguito entra a impresión. Te avisaremos cuando salga del taller.'
   },
   enviada: {
-    subject: 'Tu figura va en camino',
-    title: 'Tu figura va en camino',
-    text: 'Tu figura ya salió del taller.'
+    subject: 'Tu amiguito va en camino',
+    title: 'Tu amiguito va en camino',
+    text: 'Tu amiguito ya salió del taller.'
   },
   cancelada: {
     subject: 'Tu reserva fue cancelada',
@@ -167,7 +172,7 @@ export function buildStatusEmail(order, status, config) {
   if (!copy) return null;
   const rows = [
     ['Código de reserva', order.code],
-    ['Figura', (order.petName ? 'La figura de ' + order.petName : 'Tu figura') + ', ' + order.measure]
+    ['Amiguito', (order.petName ? 'El amiguito de ' + order.petName : 'Tu amiguito') + ', ' + order.measure]
   ];
   if (status === 'enviada' && order.shipping?.carrier) rows.push(['Empresa de envío', order.shipping.carrier]);
   if (status === 'enviada' && order.shipping?.number) rows.push(['Número de seguimiento', order.shipping.number]);

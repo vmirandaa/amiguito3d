@@ -4,21 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0f0907">
-  <meta name="description" content="Sube fotos de tu mascota, mira gratis cómo quedaría su figura y pídela en el tamaño que prefieras.">
-  <title>Crear mi figura | AMIGUITO 3D</title>
+  <meta name="description" content="Sube fotos de tu mascota, mira gratis cómo quedaría su amiguito y pídelo en el tamaño que prefieras.">
+  <title>Crear mi amiguito | AMIGUITO 3D</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/images/apple-touch-icon.png">
   <!-- Vista al compartir el enlace (WhatsApp, Instagram, Facebook). Si cambias de dominio, actualiza estas direcciones. -->
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_CL">
   <meta property="og:site_name" content="AMIGUITO 3D">
-  <meta property="og:title" content="Crea la figura 3D de tu mascota">
-  <meta property="og:description" content="Sube fotos de tu mascota y mira cómo quedaría su figura antes de pagar.">
+  <meta property="og:title" content="Crea el amiguito 3D de tu mascota">
+  <meta property="og:description" content="Sube fotos de tu mascota y mira cómo quedaría su amiguito antes de pagar.">
   <meta property="og:url" content="https://vmirandaa.github.io/amiguito3d/crear.html">
   <meta property="og:image" content="https://vmirandaa.github.io/amiguito3d/assets/images/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="AMIGUITO 3D: una figura 3D blanca de un corgi bajo una luz azul">
+  <meta property="og:image:alt" content="AMIGUITO 3D: un amiguito 3D blanco de un corgi bajo una luz azul">
   <meta name="twitter:card" content="summary_large_image">
   <!-- Las letras se piden de entrada, junto con el CSS: si no, se veía un momento otra letra al cargar. -->
   <link rel="preload" href="assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -46,8 +46,8 @@
   <main>
     <section class="studio-hero">
       <div class="container">
-        <a class="back-link" href="index.html">Volver a AMIGUITO 3D</a>
-        <h1>Sus fotos, convertidas en su figura</h1>
+        <a class="back-link" href="index.html">Volver al inicio</a>
+        <h1>Sus fotos, convertidas en su amiguito</h1>
         <!-- Abierto en computador; en celular js/creator.js lo pliega para que la subida quede a la vista. -->
         <details class="photo-checklist" id="photo-checklist" open>
           <summary class="photo-checklist-title">Antes de subirlas, revisa que:</summary>
@@ -63,9 +63,9 @@
       </div>
     </section>
     <div class="container">
-      <nav class="studio-tabs" role="tablist" aria-label="Pasos para crear la figura">
+      <nav class="studio-tabs" role="tablist" aria-label="Pasos para crear el amiguito">
         <button class="studio-tab active" id="tab-prepare" type="button" role="tab" aria-selected="true" aria-controls="panel-prepare" tabindex="0"><span><strong>Sus fotos</strong><small>Fotos y cómo la quieres</small></span></button>
-        <button class="studio-tab" id="tab-view" type="button" role="tab" aria-selected="false" aria-controls="panel-view" tabindex="-1"><span><strong>Su figura</strong><small>Revísala y elige el tamaño</small></span></button>
+        <button class="studio-tab" id="tab-view" type="button" role="tab" aria-selected="false" aria-controls="panel-view" tabindex="-1"><span><strong>Su amiguito</strong><small>Revísalo y elige el tamaño</small></span></button>
       </nav>
       <!-- Fuera de las pestañas: se ve aunque el borrador abra directo en "Su figura". -->
       <div class="more-angles nudge draft-notice" id="draft-notice" hidden>
@@ -73,7 +73,7 @@
         <button class="button button-light" id="draft-reset" type="button">Empezar de cero</button>
       </div>
     </div>
-    <section class="studio-workspace" aria-label="Creador de figuras">
+    <section class="studio-workspace" aria-label="Creador de amiguitos">
       <div class="container">
         <div class="studio-tab-panel prepare-panel" id="panel-prepare" role="tabpanel" aria-labelledby="tab-prepare">
           <form class="studio-form" id="generation-form">
@@ -111,7 +111,7 @@
             </div>
             <aside class="studio-rail">
               <div class="studio-action">
-                <label class="consent-row"><input id="consent" type="checkbox" required><span>Acepto que las fotos se envíen a un servicio externo de inteligencia artificial para crear la vista previa y, si reservo, la figura en 3D (<a href="privacidad.html" target="_blank" rel="noopener">cómo cuidamos tus fotos</a>).</span></label>
+                <label class="consent-row"><input id="consent" type="checkbox" required><span>Acepto que las fotos se envíen a un servicio externo de inteligencia artificial para crear la vista previa y, si reservo, el amiguito en 3D (<a href="privacidad.html" target="_blank" rel="noopener">cómo cuidamos tus fotos</a>).</span></label>
                 <button class="button button-dark generate-model" id="generate-model" type="submit" disabled>Ver cómo quedaría</button>
                 <p class="generate-hint" id="generate-hint"></p>
                 <div class="generation-state" id="generation-state" role="status" aria-live="polite"></div>
@@ -122,28 +122,28 @@
                   <ol class="wait-steps" id="wait-steps">
                     <li data-step="send"><i aria-hidden="true"></i>Enviando las fotos</li>
                     <li data-step="queue"><i aria-hidden="true"></i>Revisando sus fotos</li>
-                    <li data-step="shape"><i aria-hidden="true"></i>Dibujando su figura</li>
+                    <li data-step="shape"><i aria-hidden="true"></i>Dibujando su amiguito</li>
                     <li data-step="detail"><i aria-hidden="true"></i>Afinando los detalles</li>
                     <li data-step="viewer"><i aria-hidden="true"></i>Mostrando la vista previa</li>
                   </ol>
                   <p class="wait-expect">Suele tardar menos de un minuto. No cierres esta pestaña: si cambias de aplicación, al volver seguirá avanzando.</p>
                   <div class="wait-tip"><span>Mientras esperas</span><p id="wait-tip"></p></div>
                 </div>
-                <p class="privacy-message">La vista previa es gratis y puedes pedir hasta 3. Solo conservamos tus fotos si reservas la figura.</p>
+                <p class="privacy-message">La vista previa es gratis y puedes pedir hasta 3. Solo conservamos tus fotos si reservas el amiguito.</p>
               </div>
             </aside>
           </form>
         </div>
         <div class="studio-tab-panel view-panel" id="panel-view" role="tabpanel" aria-labelledby="tab-view" hidden>
           <div class="view-layout">
-            <section class="result-panel" aria-label="Vista previa de la figura">
-              <div class="result-heading"><h2 class="visually-hidden" id="figure-title">Su figura</h2><span class="model-state" id="model-state" role="status">Sin figura todavía</span></div>
+            <section class="result-panel" aria-label="Vista previa del amiguito">
+              <div class="result-heading"><h2 class="visually-hidden" id="figure-title">Su amiguito</h2><span class="model-state" id="model-state" role="status">Sin amiguito todavía</span></div>
               <div class="model-stage" id="model-stage">
-                <div class="model-placeholder" id="model-placeholder"><strong>Su figura aparecerá aquí</strong><p>Sube sus fotos en el paso 1 para generar la vista previa.</p></div>
-                <img class="preview-image" id="preview-image" alt="" hidden>
+                <div class="model-placeholder" id="model-placeholder"><strong>Su amiguito aparecerá aquí</strong><p>Sube sus fotos en el paso 1 para generar la vista previa.</p></div>
+                <img class="preview-image" id="preview-image" alt="" draggable="false" hidden>
                 <!-- El 3D aparece aquí después de reservar, cuando el taller lo termina de generar. -->
-                <model-viewer id="model-viewer" loading="eager" camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="2200" shadow-intensity="1.1" exposure="1" environment-image="neutral" interaction-prompt="none" alt="Su figura en 3D" hidden></model-viewer>
-                <div class="viewer-hint" id="viewer-hint" hidden>Arrastra para girarla. Con la rueda, acércala.</div>
+                <model-viewer id="model-viewer" loading="eager" camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="2200" shadow-intensity="1.1" exposure="1" environment-image="neutral" interaction-prompt="none" alt="Su amiguito en 3D" hidden></model-viewer>
+                <div class="viewer-hint" id="viewer-hint" hidden>Arrastra para girarlo. Con la rueda, acércalo.</div>
               </div>
               <!-- Las vistas previas que ya salieron, para elegir cuál se reserva (aparece desde la segunda). -->
               <div class="preview-choices" id="preview-choices" role="group" aria-label="Elige tu vista previa" hidden></div>
@@ -156,16 +156,16 @@
             </section>
             <aside class="edit-sidebar">
               <form class="order-panel" id="order-form" novalidate>
-                <h2>Pide tu figura</h2>
+                <h2>Pide tu amiguito</h2>
                 <p data-pay-text="intro">Elige el tamaño y déjanos tus datos. Te escribimos para confirmar el pago y el envío.</p>
                 <!-- Dos partes: primero la figura (tamaño, acabado, cantidad y total), después los datos y la dirección. -->
                 <div class="order-step" id="order-step-figure">
                 <fieldset class="size-options" id="size-options" aria-busy="true"><legend>Tamaño</legend><span class="size-option size-skeleton" aria-hidden="true"><span class="skeleton skeleton--title"></span><span class="skeleton skeleton--line"></span></span><span class="size-option size-skeleton" aria-hidden="true"><span class="skeleton skeleton--title"></span><span class="skeleton skeleton--line"></span></span><span class="size-option size-skeleton" aria-hidden="true"><span class="skeleton skeleton--title"></span><span class="skeleton skeleton--line"></span></span><span class="size-option size-skeleton" aria-hidden="true"><span class="skeleton skeleton--title"></span><span class="skeleton skeleton--line"></span></span></fieldset>
                 <fieldset class="size-options finish-options" id="finish-options">
                   <legend>Acabado</legend>
-                  <label class="size-option"><input type="radio" name="finish" value="blanco" checked><strong>En blanco</strong><small>Incluido, lista para pintar</small></label>
-                  <label class="size-option" id="paint-option"><input type="radio" name="finish" value="pintada"><strong>Pintada</strong><small id="paint-price">por el taller</small></label>
-                  <p class="finish-note" id="finish-note" hidden>La pintamos a mano, tomando como guía los colores de sus fotos. Puede tardar algunos días más; te confirmamos el plazo al escribirte.</p>
+                  <label class="size-option"><input type="radio" name="finish" value="blanco" checked><strong>En blanco</strong><small>Incluido, listo para pintar</small></label>
+                  <label class="size-option" id="paint-option"><input type="radio" name="finish" value="pintada"><strong>Pintado</strong><small id="paint-price">por el taller</small></label>
+                  <p class="finish-note" id="finish-note" hidden>Lo pintamos a mano, tomando como guía los colores de sus fotos. Puede tardar algunos días más; te confirmamos el plazo al escribirte.</p>
                 </fieldset>
                 <div class="extras-options" id="extras-options"></div>
                 <p class="order-total" id="order-total" aria-live="polite" hidden></p>
@@ -204,7 +204,7 @@
                     <label for="order-address">Calle, número y depto.</label>
                     <input id="order-address" name="address" type="text" maxlength="160" autocomplete="street-address" required placeholder="Ej.: Av. Siempre Viva 742, depto. 12">
                   </div>
-                  <small>Enviamos por courier a todo Chile. El envío se paga al recibirla.</small>
+                  <small>Enviamos por courier a todo Chile. Envío por pagar.</small>
                 </fieldset>
                 <label class="consent-row"><input id="order-gift" name="gift" type="checkbox" aria-controls="gift-fields" aria-expanded="false"><span>Es un regalo</span></label>
                 <div class="gift-fields" id="gift-fields" hidden>
@@ -223,7 +223,7 @@
                   <label class="size-option"><input type="radio" name="payment" value="transfer"><strong>Transferencia</strong><small>Te damos los datos al reservar</small></label>
                   <label class="size-option"><input type="radio" name="payment" value="flow"><strong>En línea con Flow</strong><small>Tarjeta u otros medios</small></label>
                 </fieldset>
-                <button class="button button-dark order-submit" id="order-submit" type="submit" disabled>Reservar mi figura</button>
+                <button class="button button-dark order-submit" id="order-submit" type="submit" disabled>Reservar mi amiguito</button>
                 <p class="privacy-message">Al reservar aceptas los <a href="terminos.html" target="_blank" rel="noopener">términos</a> y la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</p>
                 </div>
                 <p class="order-status" id="order-status" role="status" aria-live="polite">Primero genera la vista previa de tu mascota.</p>
@@ -254,7 +254,7 @@
         <a href="https://www.instagram.com/amiguito3d/">Instagram @amiguito3d</a>
         <a href="#top">Volver arriba</a>
       </nav>
-      <div class="footer-legal"><small>© 2026 AMIGUITO 3D, figuras 3D de mascotas hechas a pedido</small></div>
+      <div class="footer-legal"><small>© 2026 AMIGUITO 3D, amiguitos 3D de tus mascotas hechos a pedido</small></div>
     </div>
   </footer>
   <script type="module" src="js/main.js"></script>

@@ -287,9 +287,9 @@ async function handle(method, path, options) {
   if (method === 'POST' && match) {
     const task = data.tasks[match[1]];
     if (!task) return json(404, { error: 'Esta vista previa ya no está disponible. Empieza de nuevo.' });
-    if (task.orderCode) return json(409, { error: 'Esta figura ya está reservada.' });
+    if (task.orderCode) return json(409, { error: 'Este amiguito ya está reservado.' });
     if (task.attempts >= MAX_PREVIEWS)
-      return json(429, { error: 'Ya generaste ' + MAX_PREVIEWS + ' vistas previas de esta figura.' });
+      return json(429, { error: 'Ya generaste ' + MAX_PREVIEWS + ' vistas previas de este amiguito.' });
     const options = lookOptions((name) => body?.[name]);
     if (options.error) return json(400, { error: options.error });
     Object.assign(task, { options, attempts: task.attempts + 1, startedAt: Date.now() });
