@@ -45,6 +45,19 @@ test('el navegador revalida los archivos: 304 si no cambiaron, completo si cambi
   assert.equal(await status('/js/rules.js', 'fecha mala'), 200);
 });
 
+test('la página no encontrada trae la base escrita: en una subcarpeta, el logo y la foto se piden en la raíz', async () => {
+  const response = new PassThrough();
+  const chunks = [];
+  response.writeHead = (code) => (response.statusCode = code);
+  response.on('data', (chunk) => chunks.push(chunk));
+  await new Promise((resolve) => {
+    response.on('finish', resolve);
+    serveStatic('/carpeta/no-existe', response, true);
+  });
+  assert.equal(response.statusCode, 404);
+  assert.match(Buffer.concat(chunks).toString(), /<head>\s*<base href="\/">/);
+});
+
 test('nunca entrega las reservas, la configuración ni el código del servidor', async () => {
   const orders = '/data/' + path.basename(ordersDir) + '/pedidos.jsonl';
   assert.equal(await status(orders), 404);

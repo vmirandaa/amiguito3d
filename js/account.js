@@ -22,7 +22,7 @@ const trackPreview = document.querySelector('#tracking-preview');
 const trackModelNote = document.querySelector('#tracking-model-note');
 const STEPS = [
   { status: 'nueva', title: 'Reserva recibida', text: 'Revisamos tu amiguito y te escribimos.' },
-  { status: 'pagada', title: 'Pago confirmado', text: 'Tu amiguito entra a impresión.' },
+  { status: 'pagada', title: 'Pago confirmado', text: 'Pronto empezamos a fabricar tu amiguito.' },
   { status: 'fabricacion', title: 'En fabricación', text: 'Estamos imprimiendo tu amiguito.' },
   { status: 'enviada', title: 'En camino', text: 'Tu amiguito ya salió del taller.' }
 ];
@@ -47,7 +47,7 @@ function renderTracking(order) {
   // Por transferencia, la primera etapa dice cómo pagar.
   const steps = STEPS.map((step) =>
     step.status === 'nueva' && order.payment === 'transfer'
-      ? { ...step, text: 'Transfiere el total con tu código en el comentario; la confirmamos al recibirla.' }
+      ? { ...step, text: 'Transfiere con tu código en el comentario.' }
       : step
   );
   const shownStatus = order.status;

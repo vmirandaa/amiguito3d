@@ -2,12 +2,13 @@
 // de _home.scss), el título en serif grande a la izquierda y la foto real a la derecha.
 @use '../mixins' as *;
 
-.error-main { position: relative; isolation: isolate; overflow: hidden; padding-block: var(--space-2xl) var(--space-3xl); }
+.error-main { position: relative; isolation: isolate; overflow: hidden; padding-block: var(--space-2xl); }
+// Texto y foto centrados en la pantalla que queda bajo la barra.
 .error-inner {
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
   gap: var(--space-2xl) var(--space-3xl);
-  align-items: end;
+  align-items: center;
   min-height: calc(100dvh - var(--nav-height) - 2 * var(--space-2xl));
 }
 .error-art {
@@ -23,7 +24,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);
-  padding-bottom: var(--space-xl);
   h1 { font-size: var(--text-display); max-width: 11ch; }
   .lead { max-width: 40ch; }
 }
@@ -32,5 +32,4 @@
 @include tablet {
   .error-inner { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .error-art { order: 0; max-width: 18rem; }
-  .error-copy { padding-bottom: 0; }
 }
