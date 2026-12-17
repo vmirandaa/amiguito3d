@@ -137,14 +137,14 @@
   margin-inline: auto;
   gap: var(--space-lg);
   overflow-x: auto;
+  // Al llegar al borde, deslizar de lado no se pasa a la página (en el computador, el gesto de dos dedos iba "atrás").
+  overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
   list-style: none;
   &::-webkit-scrollbar { display: none; }
 }
 .compare-slide { flex: 0 0 100%; scroll-snap-align: start; display: grid; gap: var(--space-md); }
-// El último se alinea al final: en pantallas anchas no alcanza a llegar al borde izquierdo y el imán lo devolvía.
-.compare-slide:last-child { scroll-snap-align: end; }
 .compare-frame {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -1360,6 +1360,7 @@ legend {
   margin-inline: auto;
   gap: var(--space-lg);
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
   list-style: none;
@@ -1373,10 +1374,6 @@ legend {
   scroll-snap-align: start;
   display: grid;
   gap: var(--space-md);
-}
-
-.compare-slide:last-child {
-  scroll-snap-align: end;
 }
 
 .compare-frame {
