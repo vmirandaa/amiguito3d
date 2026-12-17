@@ -53,6 +53,14 @@
   border-radius: var(--radius-card);
   &:empty { display: none; }
   &.error { color: var(--color-error); background: var(--color-error-soft); border-color: currentColor; }
+}
+// El aviso de lo que acaba de pasar en el panel ("Reserva … marcada como …") va en el naranja suave de la paleta,
+// con borde naranja: destaca sobre la página y sigue al modo (durazno en el claro, café cálido en el oscuro).
+// Los errores siguen en rojo.
+.admin-board > .admin-message:not(.error) {
+  color: var(--color-ink);
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
   // Se desvanece antes de vaciarse (js/dom.js, data-fade); sin animación si se pide reducir movimiento.
   &.fading { opacity: 0; }
   @media (prefers-reduced-motion: no-preference) { transition: opacity 0.4s ease; }

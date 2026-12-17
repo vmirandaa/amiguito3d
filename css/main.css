@@ -3700,11 +3700,17 @@ legend {
   background: var(--color-error-soft);
   border-color: currentColor;
 }
-.admin-message.fading {
+
+.admin-board > .admin-message:not(.error) {
+  color: var(--color-ink);
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+}
+.admin-board > .admin-message:not(.error).fading {
   opacity: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .admin-message {
+  .admin-board > .admin-message:not(.error) {
     transition: opacity 0.4s ease;
   }
 }
