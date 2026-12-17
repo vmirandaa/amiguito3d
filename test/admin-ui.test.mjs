@@ -212,6 +212,19 @@ test('panel en el navegador', { timeout: 60_000, skip: !browser && 'no hay Edge 
   const contacts = await page.locator('#admin-contacts').textContent();
   assert.match(contacts, /Dora Díaz/);
   assert.doesNotMatch(contacts, /19(69|70)/); // la fecha cero, según la zona horaria
+  // Marcarlo como respondido cambia su etiqueta (que se guarde lo prueba contact.test.mjs).
+  const dora = page.locator('#admin-contacts .contact-card').filter({ hasText: 'Dora Díaz' });
+  assert.match(await dora.locator('.contact-tag').textContent(), /Nuevo/);
+  await dora.getByRole('button', { name: 'Marcar como respondido' }).click();
+  await dora.getByRole('button', { name: 'Marcar como nuevo' }).waitFor();
+  assert.match(await dora.locator('.contact-tag').textContent(), /Respondido/);
+  // "Mostrar: Nuevos" lo oculta; la búsqueda encuentra por el texto del mensaje.
+  await page.locator('#contact-filter').selectOption('nuevos');
+  assert.equal(await dora.count(), 0);
+  await page.locator('#contact-filter').selectOption('todos');
+  await page.locator('#contact-search').fill('dora');
+  assert.equal(await page.locator('#admin-contacts .contact-card').count(), 1);
+  await page.locator('#contact-search').fill('');
   await page.locator('#admin-messages', { hasText: 'Volver a reservas' }).click();
   assert.equal(await page.locator('#admin-contacts').isHidden(), true);
 

@@ -56,7 +56,7 @@
           </div>
         </div>
         <p class="admin-message" id="board-message" role="status" aria-live="polite" data-fade></p>
-        <div id="orders-view">
+        <div class="admin-view" id="orders-view">
         <div class="admin-stats" id="admin-stats"></div>
         <div class="admin-tools">
           <label class="admin-pick">Mostrar
@@ -74,7 +74,23 @@
         <p class="admin-count" id="admin-count"></p>
         <div class="admin-orders" id="admin-orders"></div>
         </div>
-        <div class="admin-orders" id="admin-contacts" hidden></div>
+        <div class="admin-view" id="messages-view" hidden>
+        <div class="admin-tools">
+          <label class="admin-pick">Mostrar
+            <select id="contact-filter"></select>
+          </label>
+          <label class="admin-pick">Ordenar por
+            <select id="contact-sort">
+              <option value="recientes">Más recientes</option>
+              <option value="antiguos">Más antiguos</option>
+              <option value="nombre">Nombre (A–Z)</option>
+            </select>
+          </label>
+          <label class="admin-search"><span class="visually-hidden">Buscar mensajes</span><input id="contact-search" type="search" autocomplete="off" placeholder="Buscar por nombre, correo o mensaje"></label>
+        </div>
+        <p class="admin-count" id="contact-count"></p>
+        <div class="admin-contacts" id="admin-contacts"></div>
+        </div>
       </section>
     </div>
   </main>

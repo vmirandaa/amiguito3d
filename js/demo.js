@@ -395,7 +395,18 @@ async function handle(method, path, options) {
         states: ORDER_STATES,
         previews: { month: Object.keys(data.tasks).length, creditsEach: 5 }
       });
-    if (route === 'GET /api/admin/contact') return json(200, { contacts: [...data.contacts].reverse() });
+    if (route === 'GET /api/admin/contact')
+      return json(200, {
+        contacts: data.contacts.map((contact, index) => ({ ...contact, id: String(index) })).reverse()
+      });
+    match = path.match(/^\/api\/admin\/contact\/(\d+)$/);
+    if (method === 'POST' && match) {
+      const contact = data.contacts[Number(match[1])];
+      if (!contact) return json(404, { error: 'No existe ese mensaje.' });
+      contact.replied = Boolean(body?.replied);
+      save(data);
+      return json(200, { replied: contact.replied });
+    }
     if (method === 'GET' && /^\/api\/admin\/model\//.test(path)) return model();
     match = path.match(/^\/api\/admin\/orders\/(F-[0-9A-F]{8})\/(status|shipping|notes)$/);
     if (method === 'POST' && match) {

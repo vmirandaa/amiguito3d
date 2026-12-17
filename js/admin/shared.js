@@ -7,6 +7,13 @@ export const boardMessage = document.querySelector('#board-message');
 export function field(label, ...content) {
   return el('div', {}, el('dt', label), el('dd', {}, ...content));
 }
+// Texto sin tildes y en minúsculas, para buscar sin importar cómo se escribió.
+export function plainText(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
 export function shortDate(value) {
   const date = new Date(value || NaN); // new Date(null) daría 1970
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('es-CL', { dateStyle: 'medium' });

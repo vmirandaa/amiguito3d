@@ -5,7 +5,7 @@
 @use '../mixins' as *;
 
 .admin-main { padding-block: var(--space-xl) var(--space-3xl); }
-.admin-login, .admin-board { display: flex; flex-direction: column; gap: var(--space-lg); &[hidden] { display: none; } }
+.admin-login, .admin-board, .admin-view { display: flex; flex-direction: column; gap: var(--space-lg); &[hidden] { display: none; } }
 .admin-login { max-width: 34rem; align-items: flex-start; padding-block: var(--space-2xl); }
 .admin-login h1, .admin-heading h1 { font-size: var(--text-display-s); }
 // "Mensajes" en el encabezado, siempre a la vista (también en el celular, fuera del menú): la cuenta en naranja.
@@ -124,7 +124,33 @@
 .admin-orders { display: flex; flex-direction: column; border-top: var(--rule-hair) solid var(--color-edge); }
 .admin-empty { padding-block: var(--space-xl); color: var(--color-ink-2); }
 // Mensajes de contacto: se respetan los saltos de línea que escribió el cliente.
-.contact-text dd { white-space: pre-line; }
+// Mensajes de contacto: cada uno en su propia tarjeta, con quién escribe arriba y el texto destacado.
+.admin-contacts { display: grid; gap: var(--space-md); }
+.contact-card {
+  display: grid;
+  gap: var(--space-sm);
+  justify-items: start;
+  padding: var(--space-lg);
+  border: var(--rule-hair) solid var(--color-edge);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2xs) var(--space-sm); width: 100%; }
+  strong { font-size: var(--text-lg); }
+  header a { color: var(--color-ink-2); overflow-wrap: anywhere; }
+  time { order: -1; flex-basis: 100%; font-size: var(--text-sm); color: var(--color-muted); }
+  .contact-tag {
+    padding: 0.15em 0.6em;
+    border-radius: var(--radius-pill);
+    background: var(--color-rule);
+    color: var(--color-ink-2);
+    font-size: var(--text-xs);
+    font-weight: 700;
+  }
+  &.is-new { border-color: var(--color-accent); }
+  &.is-new .contact-tag { background: var(--color-accent); color: var(--color-accent-ink); }
+  .contact-actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+  .contact-text { margin: 0; max-width: 65ch; font-size: var(--text-md); line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+}
 .order-card {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 13rem);

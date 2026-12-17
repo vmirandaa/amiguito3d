@@ -2,7 +2,7 @@
 import { formatPrice, SPECIES_LABELS, STATE_LABELS } from '../rules.js';
 import { el, setMessage } from '../dom.js';
 import { toCsv, csvDate } from '../csv.js';
-import { boardMessage } from './shared.js';
+import { boardMessage, plainText } from './shared.js';
 import { renderCards, arrangeCards, showCards, restoreDrafts } from './cards.js';
 
 const statsBox = document.querySelector('#admin-stats');
@@ -28,12 +28,6 @@ export function showOrders(orders, states, previews, drafts) {
   refreshBoard();
 }
 
-function plainText(value) {
-  return String(value || '')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase();
-}
 function stat(label, value, note) {
   return el('div', { className: 'admin-stat' }, el('span', label), el('strong', value), el('small', note));
 }

@@ -1,64 +1,149 @@
-// Mensajes del formulario de contacto: solo para leer; se responden por correo.
+// Mensajes del formulario de contacto: se responden por correo y se marcan como respondidos (o vuelven a nuevos).
 import { requestJson } from '../api.js';
-import { el } from '../dom.js';
-import { field, endSessionOn401 } from './shared.js';
+import { el, setMessage } from '../dom.js';
+import { boardMessage, endSessionOn401, plainText } from './shared.js';
 
 const contactsBox = document.querySelector('#admin-contacts');
+const messagesView = document.querySelector('#messages-view');
+const filterSelect = document.querySelector('#contact-filter');
+const sortSelect = document.querySelector('#contact-sort');
+const searchInput = document.querySelector('#contact-search');
+const countLine = document.querySelector('#contact-count');
 const ordersView = document.querySelector('#orders-view');
 const messagesButton = document.querySelector('#admin-messages');
 const csvButton = document.querySelector('#admin-csv');
 const title = document.querySelector('#board-title');
 let showingMessages = false;
-let total = 0;
+let contacts = [];
 
 // "Mensajes", en el encabezado, cambia el panel entre las reservas y los mensajes de contacto.
+// La cuenta naranja son los mensajes nuevos (sin responder).
 function setView(messages) {
+  const fresh = contacts.filter((contact) => !contact.replied).length;
   showingMessages = messages;
   ordersView.hidden = messages;
-  contactsBox.hidden = !messages;
+  messagesView.hidden = !messages;
   csvButton.hidden = messages;
   title.textContent = messages ? 'Mensajes' : 'Reservas';
   messagesButton.replaceChildren(
-    ...(messages ? ['Volver a reservas'] : ['Mensajes', total ? el('b', String(total)) : ''])
+    ...(messages
+      ? ['Volver a reservas']
+      : ['Mensajes', fresh ? el('b', { title: fresh === 1 ? '1 nuevo' : fresh + ' nuevos' }, String(fresh)) : ''])
   );
   messagesButton.setAttribute('aria-pressed', String(messages));
 }
 messagesButton.addEventListener('click', () => setView(!showingMessages));
 
 export async function loadContacts() {
-  const { contacts } = await requestJson('/api/admin/contact', {}, 'No se pudieron cargar los mensajes.').catch(
+  ({ contacts } = await requestJson('/api/admin/contact', {}, 'No se pudieron cargar los mensajes.').catch(
     endSessionOn401
-  );
-  total = contacts.length;
+  ));
+  renderContacts();
+}
+
+// Filtro "Mostrar", orden y búsqueda, como en las reservas.
+const FILTERS = { todos: () => true, nuevos: (contact) => !contact.replied, respondidos: (contact) => contact.replied };
+const FILTER_LABELS = { todos: 'Todos', nuevos: 'Nuevos', respondidos: 'Respondidos' };
+const byDate = (contact) => new Date(contact.at).getTime() || 0;
+const SORTS = {
+  recientes: (a, b) => byDate(b) - byDate(a),
+  antiguos: (a, b) => byDate(a) - byDate(b),
+  nombre: (a, b) => (a.name || '').localeCompare(b.name || '', 'es', { sensitivity: 'base' })
+};
+filterSelect.addEventListener('change', renderContacts);
+sortSelect.addEventListener('change', renderContacts);
+searchInput.addEventListener('input', renderContacts);
+
+function renderContacts() {
   setView(showingMessages);
-  contactsBox.replaceChildren(
-    ...(contacts.length
-      ? contacts.map((contact) => {
-          const date = new Date(contact.at || NaN); // new Date(null) daría 1970
-          const reply = el(
-            'a',
-            {
-              href:
-                'mailto:' +
-                encodeURIComponent(contact.email) +
-                '?subject=' +
-                encodeURIComponent('Tu mensaje a AMIGUITO 3D')
-            },
-            contact.email
-          );
-          return el(
-            'dl',
-            { className: 'order-card' },
-            field(
-              'Fecha',
-              Number.isNaN(date.getTime())
-                ? ''
-                : date.toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' })
-            ),
-            field('De', contact.name, el('br'), reply),
-            Object.assign(field('Mensaje', contact.message), { className: 'order-notes contact-text' })
-          );
-        })
-      : [el('p', { className: 'admin-empty' }, 'Todavía no hay mensajes del formulario de contacto.')])
+  const current = filterSelect.value || 'todos';
+  filterSelect.replaceChildren(
+    ...Object.keys(FILTERS).map((key) =>
+      el('option', { value: key }, FILTER_LABELS[key] + ' (' + contacts.filter(FILTERS[key]).length + ')')
+    )
   );
+  filterSelect.value = current;
+  const query = plainText(searchInput.value.trim());
+  const visible = contacts
+    .filter(FILTERS[current])
+    .filter(
+      (contact) => !query || [contact.name, contact.email, contact.message].some((v) => plainText(v).includes(query))
+    )
+    .sort(SORTS[sortSelect.value] || SORTS.recientes);
+  countLine.textContent =
+    visible.length === contacts.length ? '' : 'Mostrando ' + visible.length + ' de ' + contacts.length + ' mensajes.';
+  contactsBox.replaceChildren(
+    ...(visible.length
+      ? visible.map(contactCard)
+      : [
+          el(
+            'p',
+            { className: 'admin-empty' },
+            contacts.length
+              ? 'No hay mensajes que coincidan con el filtro o la búsqueda.'
+              : 'Todavía no hay mensajes del formulario de contacto.'
+          )
+        ])
+  );
+}
+
+function contactCard(contact) {
+  const date = new Date(contact.at || NaN); // new Date(null) daría 1970
+  const mailto =
+    'mailto:' + encodeURIComponent(contact.email) + '?subject=' + encodeURIComponent('Tu mensaje a AMIGUITO 3D');
+  const toggle = el(
+    'button',
+    { className: 'button button-light', type: 'button' },
+    contact.replied ? 'Marcar como nuevo' : 'Marcar como respondido'
+  );
+  toggle.addEventListener('click', () => mark(contact, toggle));
+  return el(
+    'article',
+    { className: 'contact-card' + (contact.replied ? '' : ' is-new') },
+    el(
+      'header',
+      {},
+      el('span', { className: 'contact-tag' }, contact.replied ? 'Respondido' : 'Nuevo'),
+      el('strong', contact.name),
+      el('a', { href: mailto }, contact.email),
+      Number.isNaN(date.getTime())
+        ? ''
+        : el(
+            'time',
+            { dateTime: date.toISOString() },
+            date.toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' })
+          )
+    ),
+    el('p', { className: 'contact-text' }, contact.message),
+    el(
+      'div',
+      { className: 'contact-actions' },
+      el('a', { className: 'button button-dark', href: mailto }, 'Responder por correo'),
+      toggle
+    )
+  );
+}
+
+async function mark(contact, button) {
+  button.disabled = true;
+  try {
+    const { replied } = await requestJson(
+      '/api/admin/contact/' + contact.id,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ replied: !contact.replied })
+      },
+      'No se pudo marcar el mensaje.'
+    ).catch(endSessionOn401);
+    contact.replied = replied;
+    renderContacts();
+    setMessage(
+      boardMessage,
+      'Mensaje de ' + contact.name + (replied ? ' marcado como respondido.' : ' marcado como nuevo.')
+    );
+  } catch (error) {
+    button.disabled = false;
+    setMessage(boardMessage, error.message, 'error');
+  }
 }

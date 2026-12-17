@@ -11,7 +11,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiguito-contacto-'));
 process.env.ORDERS_DIR = path.join(dir, 'pedidos');
 process.env.PORT = '0';
 process.env.SMTP_HOST = ' ';
-const { handleContact, readContacts } = await import('../lib/contact.mjs');
+const { handleContact, readContacts, markContact } = await import('../lib/contact.mjs');
 const { issuePass } = await import('../lib/pass.mjs');
 const { alertShop, providerWorked } = await import('../lib/previews.mjs');
 const { ProviderError } = await import('../providers/shared.mjs');
@@ -38,8 +38,15 @@ const saved = async () => (await readContacts()).length;
 test('un mensaje válido se guarda con sus saltos de línea', async () => {
   const result = await send(valid);
   assert.equal(result.status, 201);
-  const [first] = await readContacts();
+  const [{ id, replied, ...first }] = await readContacts();
   assert.deepEqual({ ...first, at: undefined }, { ...valid, at: undefined });
+  assert.equal(replied, false);
+
+  // Se marca como respondido y vuelve a nuevo; la marca queda aparte, el mensaje no cambia.
+  await markContact(id, true);
+  assert.equal((await readContacts())[0].replied, true);
+  await markContact(id, false);
+  assert.equal((await readContacts())[0].replied, false);
   assert.ok(first.at);
 });
 
