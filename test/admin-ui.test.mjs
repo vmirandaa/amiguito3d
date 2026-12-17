@@ -124,7 +124,7 @@ test('panel en el navegador', { timeout: 60_000, skip: !browser && 'no hay Edge 
   const status = (code) => page.getByLabel('Estado de la reserva ' + code);
   const note = (code) => page.getByLabel('Nota interna de la reserva ' + code);
   const visibleCards = () => page.locator('#admin-orders .order-card:visible');
-  const filter = (name) => page.locator('#admin-filters button', { hasText: name });
+  const filter = (state) => page.locator('#admin-filter').selectOption(state);
   const savedOrders = async () =>
     (await page.evaluate(() => fetch('/api/admin/orders').then((response) => response.json()))).orders;
   const answerConfirm = (accept) => page.once('dialog', (dialog) => (accept ? dialog.accept() : dialog.dismiss()));
@@ -146,11 +146,11 @@ test('panel en el navegador', { timeout: 60_000, skip: !browser && 'no hay Edge 
   await page.waitForFunction(() =>
     document.querySelector('#board-message').textContent.includes('como en fabricación')
   );
-  await filter('En fabricación').click();
+  await filter('fabricacion');
   assert.equal(await visibleCards().count(), 1);
   assert.match(await page.locator('#admin-count').textContent(), /Mostrando 1 de 3 reservas/);
-  assert.equal(await page.evaluate(() => document.activeElement.textContent.startsWith('En fabricación')), true);
-  await filter('Todas').click();
+  assert.equal(await page.locator('#admin-filter option:checked').textContent(), 'En fabricación (1)');
+  await filter('todas');
   await page.locator('#admin-search').fill('berta');
   assert.equal(await visibleCards().count(), 1);
   await page.locator('#admin-search').fill('nadie-se-llama-asi');

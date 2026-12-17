@@ -56,7 +56,16 @@
         </div>
         <div class="admin-stats" id="admin-stats"></div>
         <div class="admin-tools">
-          <div class="admin-filters" id="admin-filters" role="group" aria-label="Filtrar por estado"></div>
+          <label class="admin-pick">Mostrar
+            <select id="admin-filter"></select>
+          </label>
+          <label class="admin-pick">Ordenar por
+            <select id="admin-sort">
+              <option value="recientes">Más recientes</option>
+              <option value="antiguas">Más antiguas</option>
+              <option value="cliente">Nombre del cliente (A–Z)</option>
+            </select>
+          </label>
           <label class="admin-search"><span class="visually-hidden">Buscar reservas</span><input id="admin-search" type="search" autocomplete="off" placeholder="Buscar por nombre, correo, código o mascota"></label>
         </div>
         <p class="admin-message" id="board-message" role="status" aria-live="polite" data-fade></p>

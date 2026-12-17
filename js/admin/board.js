@@ -3,13 +3,14 @@ import { formatPrice, SPECIES_LABELS, STATE_LABELS } from '../rules.js';
 import { el, setMessage } from '../dom.js';
 import { toCsv, csvDate } from '../csv.js';
 import { boardMessage } from './shared.js';
-import { renderCards, showCards, restoreDrafts } from './cards.js';
+import { renderCards, arrangeCards, showCards, restoreDrafts } from './cards.js';
 
 const statsBox = document.querySelector('#admin-stats');
-const filtersBox = document.querySelector('#admin-filters');
+const filterSelect = document.querySelector('#admin-filter');
 const searchInput = document.querySelector('#admin-search');
 const countLine = document.querySelector('#admin-count');
 const csvButton = document.querySelector('#admin-csv');
+const sortSelect = document.querySelector('#admin-sort');
 let allOrders = [];
 let allStates = [];
 let currentFilter = 'todas';
@@ -22,6 +23,7 @@ export function showOrders(orders, states, previews, drafts) {
   allStates = states;
   previewStats = previews;
   renderCards(orders, states, refreshBoard);
+  sortBoard();
   restoreDrafts(drafts);
   refreshBoard();
 }
@@ -83,28 +85,21 @@ function renderStats(orders) {
   ];
   statsBox.replaceChildren(...stats.filter(Boolean));
 }
+// Menú "Mostrar": todas o un estado, con cuántas reservas hay en cada uno (los estados sin reservas no salen).
 function renderFilters(orders, states) {
-  filtersBox.replaceChildren();
-  ['todas', ...states].forEach((state) => {
+  const options = ['todas', ...states].flatMap((state) => {
     const count = state === 'todas' ? orders.length : orders.filter((order) => order.status === state).length;
-    if (state !== 'todas' && !count && currentFilter !== state) return;
-    const all = state === 'todas';
-    const button = el(
-      'button',
-      { type: 'button', ...(!all && { 'data-status': state }), 'aria-pressed': String(currentFilter === state) },
-      !all && el('i'),
-      all ? 'Todas' : STATE_LABELS[state] || state,
-      el('b', String(count))
-    );
-    button.addEventListener('click', () => {
-      currentFilter = state;
-      refreshBoard();
-      // Los botones se vuelven a armar (cambian sus cuentas): el foco sigue en el filtro elegido.
-      filtersBox.querySelector('[aria-pressed="true"]')?.focus();
-    });
-    filtersBox.append(button);
+    if (state !== 'todas' && !count && currentFilter !== state) return [];
+    const label = state === 'todas' ? 'Todas' : STATE_LABELS[state] || state;
+    return [el('option', { value: state }, label + ' (' + count + ')')];
   });
+  filterSelect.replaceChildren(...options);
+  filterSelect.value = currentFilter;
 }
+filterSelect.addEventListener('change', () => {
+  currentFilter = filterSelect.value;
+  refreshBoard();
+});
 function matchesSearch(order, query) {
   if (!query) return true;
   return [order.code, order.name, order.email, order.petName, order.notes, order.petNotes].some((value) =>
@@ -112,6 +107,34 @@ function matchesSearch(order, query) {
   );
 }
 searchInput.addEventListener('input', () => refreshBoard());
+
+// Orden de la lista. Las atrasadas siempre van arriba; el orden elegido queda guardado en este navegador.
+// Solo se reordena al elegir otro orden o al cargar: cambiar el estado de una reserva no la mueve de lugar.
+const byDate = (order) => new Date(order.createdAt).getTime() || 0;
+const SORTS = {
+  recientes: (a, b) => byDate(b) - byDate(a),
+  antiguas: (a, b) => byDate(a) - byDate(b),
+  cliente: (a, b) => (a.name || '').localeCompare(b.name || '', 'es', { sensitivity: 'base' })
+};
+const SORT_KEY = 'amiguito-admin-orden';
+try {
+  const saved = window.localStorage.getItem(SORT_KEY);
+  if (saved in SORTS) sortSelect.value = saved;
+} catch {
+  /* sin almacenamiento: queda el orden por defecto */
+}
+function sortBoard() {
+  const compare = SORTS[sortSelect.value] || SORTS.recientes;
+  arrangeCards((a, b) => Boolean(b.overdue) - Boolean(a.overdue) || compare(a, b));
+}
+sortSelect.addEventListener('change', () => {
+  try {
+    window.localStorage.setItem(SORT_KEY, sortSelect.value);
+  } catch {
+    /* sin almacenamiento: el orden vale hasta recargar */
+  }
+  sortBoard();
+});
 
 // Las reservas que pasan el filtro por estado y la búsqueda: las de la lista y las que van al CSV.
 function visibleOrders() {

@@ -3718,57 +3718,41 @@ legend {
 .admin-tools {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
   align-items: center;
   gap: var(--space-md);
 }
 
-.admin-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-}
-
-.admin-filters button {
+.admin-pick {
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
-  min-height: 40px;
-  padding: 0 var(--space-md);
-  border: var(--rule-hair) solid var(--color-edge);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface);
   color: var(--color-ink-2);
   font-size: var(--text-sm);
   font-weight: 600;
 }
-.admin-filters button i {
-  display: none;
-}
-.admin-filters button b {
-  font-weight: 400;
-  color: var(--color-muted);
-  font-variant-numeric: tabular-nums;
-}
-.admin-filters button:hover {
-  border-color: var(--color-ink-2);
+.admin-pick select {
+  appearance: none;
+  min-height: 40px;
+  padding: 0 var(--space-2xl) 0 var(--space-md);
+  border: var(--rule-hair) solid var(--color-edge);
+  border-radius: var(--radius-pill);
+  background: linear-gradient(45deg, transparent 50%, var(--color-ink-2) 50%) calc(100% - 22px) 52%/6px 6px no-repeat, linear-gradient(135deg, var(--color-ink-2) 50%, transparent 50%) calc(100% - 16px) 52%/6px 6px no-repeat, var(--color-surface);
   color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
-.admin-filters button:active {
-  transform: translateY(1px);
+.admin-pick select:hover {
+  border-color: var(--color-ink-2);
 }
-.admin-filters button[aria-pressed=true] {
-  background: var(--color-ink);
-  border-color: var(--color-ink);
-  color: var(--color-paper);
-}
-.admin-filters button[aria-pressed=true] b {
-  color: var(--color-paper);
+.admin-pick select:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 0;
 }
 
 .admin-search {
   flex: 1 1 18rem;
   max-width: 26rem;
+  margin-left: auto;
 }
 
 .admin-search input {
@@ -4196,7 +4180,7 @@ legend {
   .admin-search {
     max-width: none;
   }
-  .admin-search input, .order-card select {
+  .admin-search input, .admin-pick select, .order-card select {
     font-size: 16px;
   }
   .model-dialog {

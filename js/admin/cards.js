@@ -53,9 +53,12 @@ async function checkModels() {
 export function renderCards(orders, states, onStatusChange) {
   cards.clear();
   watching.clear();
-  // Las atrasadas primero; el resto en el orden en que llegan.
-  const sorted = [...orders].sort((a, b) => Boolean(b.overdue) - Boolean(a.overdue));
-  ordersBox.replaceChildren(...sorted.map((order) => buildCard(order, states, onStatusChange)), emptyLine);
+  ordersBox.replaceChildren(...orders.map((order) => buildCard(order, states, onStatusChange)), emptyLine);
+}
+// Reordena las tarjetas ya dibujadas sin rehacerlas: lo escrito en sus campos se mantiene.
+export function arrangeCards(compare) {
+  const sorted = [...cards.values()].sort((a, b) => compare(a.order, b.order));
+  ordersBox.replaceChildren(...sorted.map((entry) => entry.card), emptyLine);
 }
 export function clearCards() {
   cards.clear();

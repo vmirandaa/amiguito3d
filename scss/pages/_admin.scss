@@ -51,27 +51,32 @@
 }
 
 // Filtros por estado y buscador
-.admin-tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-md); }
-.admin-filters { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
-.admin-filters button {
+.admin-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); }
+// "Mostrar" y "Ordenar por": selectores plegables con la misma forma de píldora que el buscador.
+.admin-pick {
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
-  min-height: 40px;
-  padding: 0 var(--space-md);
-  border: var(--rule-hair) solid var(--color-edge);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface);
   color: var(--color-ink-2);
   font-size: var(--text-sm);
   font-weight: 600;
-  i { display: none; }
-  b { font-weight: 400; color: var(--color-muted); font-variant-numeric: tabular-nums; }
-  &:hover { border-color: var(--color-ink-2); color: var(--color-ink); }
-  &:active { transform: translateY(1px); }
-  &[aria-pressed="true"] { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-paper); b { color: var(--color-paper); } }
+  select {
+    appearance: none;
+    min-height: 40px;
+    padding: 0 var(--space-2xl) 0 var(--space-md);
+    border: var(--rule-hair) solid var(--color-edge);
+    border-radius: var(--radius-pill);
+    background: linear-gradient(45deg, transparent 50%, var(--color-ink-2) 50%) calc(100% - 22px) 52% / 6px 6px no-repeat,
+      linear-gradient(135deg, var(--color-ink-2) 50%, transparent 50%) calc(100% - 16px) 52% / 6px 6px no-repeat,
+      var(--color-surface);
+    color: var(--color-ink);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    &:hover { border-color: var(--color-ink-2); }
+    &:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 0; }
+  }
 }
-.admin-search { flex: 1 1 18rem; max-width: 26rem; }
+.admin-search { flex: 1 1 18rem; max-width: 26rem; margin-left: auto; }
 .admin-search input {
   width: 100%;
   min-height: 40px;
@@ -284,6 +289,6 @@
   .order-card { grid-template-columns: minmax(0, 1fr); }
   .admin-search { max-width: none; }
   // 16 px en celular, como el resto de los campos (design.md): con menos, Safari en iPhone acerca la página al tocarlos.
-  .admin-search input, .order-card select { font-size: 16px; }
+  .admin-search input, .admin-pick select, .order-card select { font-size: 16px; }
   .model-dialog { padding: var(--space-md); }
 }
