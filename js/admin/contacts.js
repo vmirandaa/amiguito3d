@@ -13,7 +13,8 @@ const ordersView = document.querySelector('#orders-view');
 const messagesButton = document.querySelector('#admin-messages');
 const csvButton = document.querySelector('#admin-csv');
 const title = document.querySelector('#board-title');
-let showingMessages = false;
+// La vista queda en la dirección (#mensajes): al recargar (F5) se vuelve a la misma.
+let showingMessages = window.location.hash === '#mensajes';
 let contacts = [];
 
 // "Mensajes", en el encabezado, cambia el panel entre las reservas y los mensajes de contacto.
@@ -31,8 +32,11 @@ function setView(messages) {
       : ['Mensajes', fresh ? el('b', { title: fresh === 1 ? '1 nuevo' : fresh + ' nuevos' }, String(fresh)) : ''])
   );
   messagesButton.setAttribute('aria-pressed', String(messages));
+  const url = messages ? '#mensajes' : window.location.pathname + window.location.search;
+  if ((window.location.hash === '#mensajes') !== messages) window.history.replaceState(null, '', url);
 }
 messagesButton.addEventListener('click', () => setView(!showingMessages));
+setView(showingMessages);
 
 export async function loadContacts() {
   ({ contacts } = await requestJson('/api/admin/contact', {}, 'No se pudieron cargar los mensajes.').catch(

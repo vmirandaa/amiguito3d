@@ -208,6 +208,9 @@ test('panel en el navegador', { timeout: 60_000, skip: !browser && 'no hay Edge 
 
   // Mensajes de contacto: el de fecha dañada aparece sin fecha (no 1970).
   await page.locator('#admin-messages').click();
+  // Recargar (F5) deja el panel en los mensajes.
+  await page.reload();
+  await page.locator('#admin-contacts .contact-card').first().waitFor();
   assert.equal(await page.locator('#admin-orders').isHidden(), true);
   const contacts = await page.locator('#admin-contacts').textContent();
   assert.match(contacts, /Dora Díaz/);
