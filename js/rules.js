@@ -25,12 +25,14 @@ export const STATE_LABELS = {
   cancelada: 'Cancelada'
 };
 export const ORDER_STATES = Object.keys(STATE_LABELS);
+// Los estados solo avanzan (se pueden saltar), nunca vuelven a uno anterior; una reserva cancelada queda así.
+export const canMoveTo = (from, to) => ORDER_STATES.indexOf(to) >= ORDER_STATES.indexOf(from || 'nueva');
 // Por transferencia, el 3D (que se paga al servicio) se pide recién cuando el taller marca la reserva pagada.
 export const transferPaid = (order) =>
   order.payment !== 'transfer' || ['pagada', 'fabricacion', 'enviada'].includes(order.status);
-// Estados que se avisan al cliente por correo. Los demás (nueva, en fabricación) se ven en Mi pedido.
+// Estados que se avisan al cliente por correo. "Nueva" solo se ve en Mi pedido.
 // Las reservas antiguas en "contactada" (estado que ya no existe) se leen como nueva.
-export const STATUS_MAIL = ['pagada', 'enviada', 'cancelada'];
+export const STATUS_MAIL = ['pagada', 'fabricacion', 'enviada', 'cancelada'];
 
 // Ángulos de las fotos en "Por ángulos" (el nombre en inglés es el que entiende el servicio 3D).
 export const ANGLE_LABELS = { Front: 'Frente', Left: 'Costado izquierdo', Right: 'Costado derecho', Back: 'Espalda' };
@@ -62,6 +64,13 @@ export function maxQuantity(extras) {
 // Una talla se ofrece pintada si data/catalog.json le pone un recargo ("pintada").
 export function canPaint(size) {
   return Boolean(size && Number(size.pintada) > 0);
+}
+
+// Opción de un extra (formato, estilo o base) por su id; sin id, la primera del catálogo. Un id que no existe da
+// undefined: el servidor lo rechaza. La usan el creador y el servidor, así eligen igual la opción por defecto.
+export function pickOption(list, id) {
+  if (!Array.isArray(list) || !list.length) return undefined;
+  return id ? list.find((item) => item.id === id) : list[0];
 }
 
 // Suma de los recargos de los extras elegidos (formato, estilo, base). Un extra que falta no suma.

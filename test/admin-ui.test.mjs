@@ -149,6 +149,7 @@ test('panel en el navegador', { timeout: 60_000, skip: !browser && 'no hay Edge 
 
   // Una nota escrita sin guardar sobrevive a filtros, búsqueda y cambios de estado de otra reserva.
   await note(ANA).fill('Llamar el lunes');
+  answerConfirm(true);
   await status(BERTA).selectOption('fabricacion');
   await page.waitForFunction(() =>
     document.querySelector('#board-message').textContent.includes('como en fabricación')

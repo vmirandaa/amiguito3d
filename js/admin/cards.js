@@ -7,7 +7,8 @@ import {
   SPECIES_LABELS,
   STATE_LABELS,
   STATUS_MAIL,
-  transferPaid
+  transferPaid,
+  canMoveTo
 } from '../rules.js';
 import { el } from '../dom.js';
 import { DEMO, requestJson } from '../api.js';
@@ -106,6 +107,8 @@ function showStatus(entry) {
   entry.overdue.hidden = !entry.order.overdue;
   entry.card.classList.toggle('is-overdue', Boolean(entry.order.overdue));
   entry.select.value = entry.order.status;
+  // Los estados anteriores quedan desactivados: no se puede volver atrás (el servidor también lo rechaza).
+  for (const option of entry.select.options) option.disabled = !canMoveTo(entry.order.status, option.value);
   // También en pagada: así el envío queda guardado antes de marcarla enviada y va en el correo de "va en camino".
   entry.shippingBox.hidden = !SHIPPING_STATES.includes(entry.order.status);
   const payment = paymentText(entry.order);

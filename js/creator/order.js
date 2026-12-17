@@ -10,6 +10,7 @@ import {
   maxQuantity,
   canPaint,
   unitPrice,
+  pickOption,
   formatPrice,
   transferRows
 } from '../rules.js';
@@ -193,7 +194,7 @@ function checkedValue(name, fallback) {
   return checked ? checked.value : fallback;
 }
 function selectedExtras() {
-  const find = (list, id) => list.find((item) => item.id === id) || list[0] || { id: '', precio: 0 };
+  const find = (list, id) => pickOption(list, id) || { id: '', precio: 0 };
   const formato = find(catalogExtras.formatos, checkedValue('format', ''));
   const estilo = find(catalogExtras.estilos, checkedValue('style', ''));
   const base = find(catalogExtras.bases, checkedValue('base', ''));

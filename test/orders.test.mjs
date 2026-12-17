@@ -193,11 +193,21 @@ async function newOrder(id) {
 const statesFile = () => path.join(dir, 'pedidos', 'estados.json');
 const readStates = () => JSON.parse(fs.readFileSync(statesFile(), 'utf8'));
 
+test('dos cambios casi juntos no hacen volver a un estado anterior', async () => {
+  const code = await newOrder('carrera');
+  await saveOrderState(code, 'pagada');
+  // Los dos leen "pagada" al empezar; la regla se decide en la fila de guardado, no antes.
+  const [shipped, making] = await Promise.all([saveOrderState(code, 'enviada'), saveOrderState(code, 'fabricacion')]);
+  assert.equal(shipped.changed, true);
+  assert.deepEqual(making, { changed: false, previous: 'enviada', blocked: true });
+  assert.equal(readStates()[code].status, 'enviada');
+});
+
 test('cada cambio de estado queda en el historial; repetir el mismo no cambia nada', async () => {
   const code = await newOrder('historial');
-  assert.deepEqual(await saveOrderState(code, 'pagada'), { changed: true, previous: 'nueva' });
+  assert.deepEqual(await saveOrderState(code, 'pagada'), { changed: true, previous: 'nueva', blocked: false });
   const first = readStates()[code];
-  assert.deepEqual(await saveOrderState(code, 'pagada'), { changed: false, previous: 'pagada' });
+  assert.deepEqual(await saveOrderState(code, 'pagada'), { changed: false, previous: 'pagada', blocked: false });
   assert.deepEqual(readStates()[code], first);
   await saveOrderState(code, 'enviada');
   await saveOrderDetails(code, { shipping: { carrier: 'Starken', number: '123' }, notes: 'nota' });
@@ -227,7 +237,7 @@ test('una reserva antigua sin historial ni envío se lee igual', async () => {
   assert.equal(listed.internalNotes, '');
 });
 
-test('el aviso al cliente sale solo si el estado cambió a pagada, enviada o cancelada', () => {
+test('el aviso al cliente sale solo si el estado cambió a pagada, en fabricación, enviada o cancelada', () => {
   let calls = 0;
   const send = async () => {
     calls += 1;
@@ -236,10 +246,11 @@ test('el aviso al cliente sale solo si el estado cambió a pagada, enviada o can
   const someOrder = { code: 'F-00000001' };
   assert.equal(notifyStatusChange(someOrder, 'pagada', { changed: true }, send), true);
   assert.equal(notifyStatusChange(someOrder, 'pagada', { changed: false }, send), false);
-  assert.equal(notifyStatusChange(someOrder, 'fabricacion', { changed: true }, send), false);
+  assert.equal(notifyStatusChange(someOrder, 'nueva', { changed: true }, send), false);
+  assert.equal(notifyStatusChange(someOrder, 'fabricacion', { changed: true }, send), true);
   assert.equal(notifyStatusChange(someOrder, 'enviada', { changed: true }, send), true);
   assert.equal(notifyStatusChange(someOrder, 'cancelada', { changed: true }, send), true);
-  assert.equal(calls, 3);
+  assert.equal(calls, 4);
 });
 
 test('las fotos de reservas canceladas o enviadas se borran pasado el plazo; el modelo y los datos quedan', async () => {
@@ -365,18 +376,18 @@ test('el seguimiento con JSON dañado, vacío o que no es un objeto responde 400
   assert.equal(found.body.email, undefined, 'el correo no sale en el seguimiento');
 });
 
-test('si el panel reactiva una reserva mientras la retención la revisa, sus fotos no se borran', async () => {
+test('si el panel cambia el estado mientras la retención la revisa, sus fotos no se borran', async () => {
   const code = await newOrder('retencion-carrera');
-  await saveOrderState(code, 'cancelada');
+  await saveOrderState(code, 'enviada');
   const states = readStates();
-  states[code].updatedAt = new Date(Date.now() - 40 * 24 * 60 * 60 * 1000).toISOString();
+  states[code].updatedAt = new Date(Date.now() - 100 * 24 * 60 * 60 * 1000).toISOString();
   fs.writeFileSync(statesFile(), JSON.stringify(states));
-  // Justo después de que la retención lee los estados (la ve cancelada hace 40 días), el panel la pasa a "nueva".
+  // Justo después de que la retención lee los estados (la ve enviada hace 100 días), el panel la cancela.
   const realRead = fs.promises.readFile;
-  let reactivated = null;
+  let changed = null;
   const spy = mock.method(fs.promises, 'readFile', async (...args) => {
     const result = await realRead.apply(fs.promises, args);
-    if (!reactivated && args[0] === statesFile()) reactivated = saveOrderState(code, 'nueva');
+    if (!changed && args[0] === statesFile()) changed = saveOrderState(code, 'cancelada');
     return result;
   });
   let purged;
@@ -385,11 +396,11 @@ test('si el panel reactiva una reserva mientras la retención la revisa, sus fot
   } finally {
     spy.mock.restore();
   }
-  await reactivated;
+  await changed;
   assert.ok(!purged.some((item) => item.code === code));
   assert.ok(fs.existsSync(path.join(dir, 'pedidos', code + '-foto-1.jpg')));
   const listed = await findOrder(code);
-  assert.equal(listed.status, 'nueva');
+  assert.equal(listed.status, 'cancelada');
   assert.equal(listed.photosDeletedAt, null);
   assert.equal(listed.photos.length, 1);
 });

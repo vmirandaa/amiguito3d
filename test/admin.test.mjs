@@ -131,13 +131,22 @@ test('"enviada" sin número no avisa; el primer número avisa con él; editar la
   // Borrar el número por error y volver a escribirlo no manda un segundo "va en camino".
   await admin(orderPath('shipping'), { body: { carrier: 'Chilexpress', number: '' } });
   await admin(orderPath('shipping'), { body: { carrier: 'Chilexpress', number: 'ST-999' } });
-  // Volver a "pagada" y otra vez a "enviada" tampoco.
-  await admin(orderPath('status'), { body: { status: 'pagada' } });
   await settle();
-  mails.length = 0; // el de "pagada" sí sale; lo que se prueba es el de "enviada"
-  await admin(orderPath('status'), { body: { status: 'enviada' } });
+  assert.equal(mails.length, 1, 'el aviso de "va en camino" sale una sola vez');
+});
+
+test('una reserva no vuelve a un estado anterior; avanzar (y cancelar) sí se puede', async () => {
+  // CODE quedó "enviada" en la prueba anterior.
+  for (const status of ['nueva', 'pagada', 'fabricacion']) {
+    const { status: code, body } = await admin(orderPath('status'), { body: { status } });
+    assert.equal(code, 409, status);
+    assert.match(body.error, /estado anterior/);
+  }
+  assert.equal((await admin(orderPath('status'), { body: { status: 'cancelada' } })).status, 200);
+  assert.equal((await admin(orderPath('status'), { body: { status: 'enviada' } })).status, 409);
+  const { body } = await admin('/api/admin/orders', { method: 'GET' });
+  assert.equal(body.orders.find((order) => order.code === CODE).status, 'cancelada');
   await settle();
-  assert.equal(mails.length, 0, 'el aviso de "va en camino" sale una sola vez');
 });
 
 test('dos guardados del primer número casi juntos mandan un solo aviso', async () => {

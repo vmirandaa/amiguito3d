@@ -1,7 +1,7 @@
 // Formulario de contacto de la portada (preguntas frecuentes). Lo recibe el servidor en /api/contact, con la misma
 // protección que el creador: un pase firmado que se pide al abrir la página y que sirve una vez.
 import { requestJson } from './api.js';
-import { showFieldError, clearFieldError, PHONE_QUERY } from './dom.js';
+import { showFieldError, clearFieldError, setMessage, PHONE_QUERY } from './dom.js';
 
 const form = document.querySelector('#contact-form');
 const nameInput = document.querySelector('#contact-name');
@@ -26,10 +26,6 @@ if (openButton && window.matchMedia(PHONE_QUERY).matches) {
   });
 }
 
-function setStatus(text, isError) {
-  statusBox.textContent = text || '';
-  statusBox.className = 'account-message' + (isError ? ' error' : '');
-}
 async function refreshPass() {
   try {
     pass = (await requestJson('/api/pass', { cache: 'no-store' })).pass || '';
@@ -59,13 +55,13 @@ form.addEventListener('submit', async (event) => {
     message: messageInput.value.trim(),
     website: document.querySelector('#contact-website').value
   };
-  setStatus('');
+  setMessage(statusBox, '');
   if (!body.name) return showFieldError(nameInput, 'Escribe tu nombre.');
   if (!body.email || !emailInput.checkValidity())
     return showFieldError(emailInput, 'Revisa tu correo: lo usaremos para responderte.');
   if (!body.message) return showFieldError(messageInput, 'Escribe tu mensaje.');
   submit.disabled = true;
-  setStatus('Enviando tu mensaje…');
+  setMessage(statusBox, 'Enviando tu mensaje…');
   try {
     if (!pass) await refreshPass();
     await post(body).catch(async (error) => {
@@ -76,9 +72,9 @@ form.addEventListener('submit', async (event) => {
       return post(body);
     });
     form.reset();
-    setStatus('Recibimos tu mensaje. Te responderemos a ' + body.email + '.');
+    setMessage(statusBox, 'Recibimos tu mensaje. Te responderemos a ' + body.email + '.');
   } catch (error) {
-    setStatus((error.message || 'No pudimos enviar tu mensaje.') + FALLBACK, true);
+    setMessage(statusBox, (error.message || 'No pudimos enviar tu mensaje.') + FALLBACK, true);
   } finally {
     submit.disabled = false;
     refreshPass();

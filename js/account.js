@@ -2,7 +2,7 @@
 import { loadViewer, SAMPLE_WHITE, viewerMaterials, paintMaterials } from './viewer.js';
 import { ORDER_CODE, LAST_ORDER_KEY, formatPrice, figureText, SPECIES_LABELS, transferRows } from './rules.js';
 import { request, requestJson } from './api.js';
-import { el, showFieldError, clearFieldError } from './dom.js';
+import { el, showFieldError, clearFieldError, setMessage } from './dom.js';
 import { loadSite, whatsappLink } from './site.js';
 
 const trackForm = document.querySelector('#tracking-form');
@@ -29,11 +29,6 @@ const STEPS = [
 let tracked = null;
 // Enlace temporal del modelo que se está viendo: se libera al buscar otra reserva.
 let modelUrl = '';
-
-function setAccountMessage(box, text, isError) {
-  box.textContent = text || '';
-  box.className = 'account-message' + (isError ? ' error' : '');
-}
 
 // --- Seguimiento ---
 function formatDate(value, withTime) {
@@ -143,7 +138,7 @@ function renderTracking(order) {
   trackViewButton.hidden = !order.hasModel;
   trackViewButton.disabled = false;
   trackViewButton.textContent = 'Ver su amiguito en 3D';
-  setAccountMessage(figureMessage, '');
+  setMessage(figureMessage, '');
   trackForm.hidden = true;
   trackResult.hidden = false;
   // Ya está viendo su pedido: la explicación de cómo buscarlo sobra.
@@ -157,10 +152,10 @@ trackForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const code = trackCode.value.trim();
   const email = trackEmail.value.trim();
-  setAccountMessage(trackMessage, '');
+  setMessage(trackMessage, '');
   if (!code) return showFieldError(trackCode, 'Escribe el código de tu reserva.');
   if (!email || !trackEmail.checkValidity()) return showFieldError(trackEmail, 'Revisa tu correo.');
-  setAccountMessage(trackMessage, 'Buscando tu reserva…');
+  setMessage(trackMessage, 'Buscando tu reserva…');
   try {
     const result = await requestJson(
       '/api/tracking',
@@ -168,10 +163,10 @@ trackForm.addEventListener('submit', async (event) => {
       'No pudimos buscar tu reserva.'
     );
     tracked = { code: result.code, email };
-    setAccountMessage(trackMessage, '');
+    setMessage(trackMessage, '');
     renderTracking(result);
   } catch (error) {
-    setAccountMessage(trackMessage, error.message, true);
+    setMessage(trackMessage, error.message, true);
   }
 });
 document.querySelector('#tracking-another').addEventListener('click', () => {
@@ -213,7 +208,7 @@ trackViewButton.addEventListener('click', async () => {
   const asked = tracked;
   trackViewButton.disabled = true;
   trackViewButton.textContent = 'Cargando el amiguito…';
-  setAccountMessage(figureMessage, ''); // el error de un intento anterior ya no aplica
+  setMessage(figureMessage, ''); // el error de un intento anterior ya no aplica
   try {
     const [response] = await Promise.all([
       request(
@@ -247,7 +242,7 @@ trackViewButton.addEventListener('click', async () => {
     trackViewButton.disabled = false;
     trackViewButton.textContent = 'Ver su amiguito en 3D';
     // El formulario está oculto mientras se ve el resultado: el error va junto al botón, donde se ve y se anuncia.
-    setAccountMessage(figureMessage, error.message, true);
+    setMessage(figureMessage, error.message, true);
   }
 });
 

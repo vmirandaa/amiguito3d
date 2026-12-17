@@ -153,6 +153,11 @@ const STATUS_TEXT = {
     title: 'Recibimos tu pago',
     text: 'Tu amiguito entra a impresión. Te avisaremos cuando salga del taller.'
   },
+  fabricacion: {
+    subject: 'Tu amiguito está en fabricación',
+    title: 'Tu amiguito está en fabricación',
+    text: 'Ya estamos imprimiendo y terminando tu amiguito en el taller. Te avisaremos cuando salga.'
+  },
   enviada: {
     subject: 'Tu amiguito va en camino',
     title: 'Tu amiguito va en camino',

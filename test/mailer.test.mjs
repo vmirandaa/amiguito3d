@@ -69,9 +69,12 @@ test('un regalo aparece en el aviso al taller con su dedicatoria, escapada en HT
   assert.doesNotMatch(buildOrderEmails(order, config)[0].text, /Regalo/);
 });
 
-test('el aviso de estado sale solo para pagada, enviada y cancelada, al cliente y sin notas internas', () => {
+test('el aviso de estado sale para pagada, en fabricación, enviada y cancelada, al cliente y sin notas internas', () => {
   const withSecrets = { ...order, internalNotes: 'NOTA-SECRETA', notes: 'comentario' };
-  for (const status of ['nueva', 'fabricacion']) assert.equal(buildStatusEmail(withSecrets, status, config), null);
+  assert.equal(buildStatusEmail(withSecrets, 'nueva', config), null);
+  const making = buildStatusEmail(withSecrets, 'fabricacion', config);
+  assert.equal(making.subject, 'Tu amiguito está en fabricación F-ABCDEF12 · AMIGUITO 3D');
+  assert.doesNotMatch(making.text + making.html, /NOTA-SECRETA/);
   const paid = buildStatusEmail(withSecrets, 'pagada', config);
   assert.deepEqual(paid.to, { name: 'Ana', address: 'ana@prueba.test' });
   assert.equal(paid.subject, 'Confirmamos el pago de tu reserva F-ABCDEF12 · AMIGUITO 3D');

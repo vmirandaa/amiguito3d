@@ -246,16 +246,7 @@ function renderAngleSlots() {
         el('small', slot.label === 'Front' ? 'La más importante' : 'Opcional')
       );
     }
-    box.addEventListener('dragover', (event) => {
-      event.preventDefault();
-      box.classList.add('dragover');
-    });
-    box.addEventListener('dragleave', () => box.classList.remove('dragover'));
-    box.addEventListener('drop', (event) => {
-      event.preventDefault();
-      box.classList.remove('dragover');
-      addPhoto(event.dataTransfer.files[0], slot.label);
-    });
+    acceptDrop(box, slot.label);
     angleSlots.append(box);
   });
   const count = selectedFiles.length;
@@ -300,16 +291,20 @@ imageInput.addEventListener('change', () => {
   addPhoto(imageInput.files[0], 'Front');
   imageInput.value = '';
 });
-uploadZone.addEventListener('dragover', (event) => {
-  event.preventDefault();
-  uploadZone.classList.add('dragover');
-});
-uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
-uploadZone.addEventListener('drop', (event) => {
-  event.preventDefault();
-  uploadZone.classList.remove('dragover');
-  addPhoto(event.dataTransfer.files[0], 'Front');
-});
+// Soltar una foto arrastrada sobre `box` la agrega con ese ángulo; mientras pasa encima, el recuadro se marca.
+function acceptDrop(box, label) {
+  box.addEventListener('dragover', (event) => {
+    event.preventDefault();
+    box.classList.add('dragover');
+  });
+  box.addEventListener('dragleave', () => box.classList.remove('dragover'));
+  box.addEventListener('drop', (event) => {
+    event.preventDefault();
+    box.classList.remove('dragover');
+    addPhoto(event.dataTransfer.files[0], label);
+  });
+}
+acceptDrop(uploadZone, 'Front');
 uploadModeBox
   .querySelectorAll('button')
   .forEach((button) => button.addEventListener('click', () => setUploadMode(button.dataset.mode)));

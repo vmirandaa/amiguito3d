@@ -1,13 +1,9 @@
 // Lo que usan todas las partes del panel: mensajes, datos de tarjeta, fechas y las llamadas al servidor.
 import { el } from '../dom.js';
 import { requestJson } from '../api.js';
+export { setMessage } from '../dom.js';
 
 export const boardMessage = document.querySelector('#board-message');
-
-export function setMessage(box, text, isError) {
-  box.textContent = text || '';
-  box.className = 'admin-message' + (isError ? ' error' : '');
-}
 // Un dato de la tarjeta de reserva: título (dt) y contenido (dd).
 export function field(label, ...content) {
   return el('div', {}, el('dt', label), el('dd', {}, ...content));
