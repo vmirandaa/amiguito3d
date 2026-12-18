@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { CONTACT_EMAIL, CONTACT_MAILTO } from '../js/rules.js';
 
 const read = (page) => fs.readFileSync(new URL('../' + page, import.meta.url), 'utf8');
 const PAGES = ['index.html', 'crear.html', 'seguimiento.html', 'terminos.html', 'privacidad.html', '404.html'];
@@ -12,7 +13,12 @@ const PAGES = ['index.html', 'crear.html', 'seguimiento.html', 'terminos.html', 
 function links(html, navClass, page) {
   const nav = html.match(new RegExp('<nav class="' + navClass + '"[\\s\\S]*?</nav>'))?.[0];
   assert.ok(nav, page + ': falta <nav class="' + navClass + '">');
-  return [...nav.matchAll(/<a href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)].map(([, href, text]) => [
+  // El enlace al correo lo completa js/main.js: se compara como queda en la página.
+  const filled = nav.replaceAll(
+    '<a data-contact-email></a>',
+    '<a href="' + CONTACT_MAILTO + '">' + CONTACT_EMAIL + '</a>'
+  );
+  return [...filled.matchAll(/<a href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)].map(([, href, text]) => [
     href.replace(/^index\.html(?=#)/, ''),
     text
       .replace(/<[^>]+>/g, ' ')
@@ -51,7 +57,7 @@ const FOOTER = [
   ['seguimiento.html', 'Mi pedido'],
   ['terminos.html', 'Términos'],
   ['privacidad.html', 'Privacidad'],
-  ['mailto:contacto.amiguito3d@gmail.com', 'contacto.amiguito3D@gmail.com'],
+  [CONTACT_MAILTO, CONTACT_EMAIL],
   ['https://www.instagram.com/amiguito3d/', 'Instagram @amiguito3d'],
   ['#top', 'Volver arriba']
 ];
@@ -59,7 +65,7 @@ const FOOTER_404 = [
   ['index.html', 'Ir al inicio'],
   ['terminos.html', 'Términos'],
   ['privacidad.html', 'Privacidad'],
-  ['mailto:contacto.amiguito3d@gmail.com', 'contacto.amiguito3D@gmail.com'],
+  [CONTACT_MAILTO, CONTACT_EMAIL],
   ['https://www.instagram.com/amiguito3d/', 'Instagram @amiguito3d']
 ];
 test('el pie es el mismo en todas las páginas', () => {

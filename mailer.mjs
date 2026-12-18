@@ -57,6 +57,18 @@ function plain(title, rows, closing) {
   return title + '\n\n' + rows.map(([label, value]) => label + ': ' + value).join('\n') + '\n\n' + closing + '\n';
 }
 
+// Un aviso al taller: de AMIGUITO 3D, a NOTIFY_TO y con el asunto terminado en "· AMIGUITO 3D".
+function shopMessage(config, { subject, title, rows, closing, ...extra }) {
+  return {
+    from: { name: 'AMIGUITO 3D', address: config.from },
+    to: config.notifyTo,
+    ...extra,
+    subject: subject + ' · AMIGUITO 3D',
+    text: plain(title, rows, closing),
+    html: layout(title, rows, closing)
+  };
+}
+
 function giftLine(order) {
   return order.giftTo ? 'Regalo para ' + order.giftTo : 'Es un regalo';
 }
@@ -228,16 +240,20 @@ async function sendMessages(messages, config, transport) {
     return { sent: messages.map(() => false), error: error.message };
   }
 }
-export const sendStatusEmail = neverThrows(
-  async (order, status, { config = mailConfig(), transport } = {}) => {
+// Envía un solo mensaje, que arma `build(config)` (null si no corresponde). Nunca lanza, ni siquiera si armarlo
+// falla. `options` ({ config, transport }) permite probarlo sin enviar nada.
+const sendOne = neverThrows(
+  async (build, { config = mailConfig(), transport } = {}) => {
     if (!config) return { configured: false, sent: false };
-    const message = buildStatusEmail(order, status, config);
+    const message = build(config);
     if (!message) return { configured: true, sent: false };
     const { sent, error } = await sendMessages([message], config, transport);
     return { configured: true, sent: sent[0], ...(error && { error }) };
   },
   { configured: true, sent: false }
 );
+export const sendStatusEmail = (order, status, options) =>
+  sendOne((config) => buildStatusEmail(order, status, config), options);
 // --- Alerta al taller cuando el servicio 3D deja de responder por la cuenta (sin créditos o clave inválida) ---
 const ALERT_TEXT = {
   'sin-creditos': {
@@ -260,80 +276,47 @@ const ALERT_TEXT = {
 export function buildProviderAlertEmail(kind, detail, config) {
   const copy = ALERT_TEXT[kind];
   if (!copy) return null;
-  const title = 'Aviso del sitio: ' + copy.subject.charAt(0).toLowerCase() + copy.subject.slice(1);
-  const rows = [
-    ['Fecha', new Date().toLocaleString('es-CL')],
-    ['Detalle técnico', detail || '']
-  ];
-  return {
-    from: { name: 'AMIGUITO 3D', address: config.from },
-    to: config.notifyTo,
-    subject: copy.subject + ' · AMIGUITO 3D',
-    text: plain(title, rows, copy.text),
-    html: layout(title, rows, copy.text)
-  };
+  return shopMessage(config, {
+    subject: copy.subject,
+    title: 'Aviso del sitio: ' + copy.subject.charAt(0).toLowerCase() + copy.subject.slice(1),
+    rows: [
+      ['Fecha', new Date().toLocaleString('es-CL')],
+      ['Detalle técnico', detail || '']
+    ],
+    closing: copy.text
+  });
 }
-export const sendProviderAlert = neverThrows(
-  async (kind, detail, { config = mailConfig(), transport } = {}) => {
-    if (!config) return { configured: false, sent: false };
-    const message = buildProviderAlertEmail(kind, detail, config);
-    if (!message) return { configured: true, sent: false };
-    const { sent, error } = await sendMessages([message], config, transport);
-    return { configured: true, sent: sent[0], ...(error && { error }) };
-  },
-  { configured: true, sent: false }
-);
+export const sendProviderAlert = (kind, detail, options) =>
+  sendOne((config) => buildProviderAlertEmail(kind, detail, config), options);
 
 // --- Aviso diario al taller con las reservas atrasadas (ver overdueReason en lib/order-rules.mjs) ---
 export function buildOverdueEmail(items, config) {
   if (!items.length) return null;
   const title = items.length === 1 ? 'Hay 1 reserva atrasada' : 'Hay ' + items.length + ' reservas atrasadas';
-  const rows = items.map((item) => [item.code, item.reason + (item.name ? ' · ' + item.name : '')]);
-  const closing = 'Revísalas en el panel. Este aviso llega una vez al día mientras sigan atrasadas.';
-  return {
-    from: { name: 'AMIGUITO 3D', address: config.from },
-    to: config.notifyTo,
-    subject: title + ' · AMIGUITO 3D',
-    text: plain(title, rows, closing),
-    html: layout(title, rows, closing)
-  };
+  return shopMessage(config, {
+    subject: title,
+    title,
+    rows: items.map((item) => [item.code, item.reason + (item.name ? ' · ' + item.name : '')]),
+    closing: 'Revísalas en el panel. Este aviso llega una vez al día mientras sigan atrasadas.'
+  });
 }
-export const sendOverdueAlert = neverThrows(
-  async (items, { config = mailConfig(), transport } = {}) => {
-    if (!config) return { configured: false, sent: false };
-    const message = buildOverdueEmail(items, config);
-    if (!message) return { configured: true, sent: false };
-    const { sent, error } = await sendMessages([message], config, transport);
-    return { configured: true, sent: sent[0], ...(error && { error }) };
-  },
-  { configured: true, sent: false }
-);
+export const sendOverdueAlert = (items, options) => sendOne((config) => buildOverdueEmail(items, config), options);
 
 // --- Mensaje del formulario de contacto: llega al taller y se responde directo al cliente ---
 export function buildContactEmail(contact, config) {
-  const title = 'Mensaje de ' + contact.name;
-  const rows = [
-    ['Nombre', contact.name],
-    ['Correo', contact.email],
-    ['Mensaje', contact.message]
-  ];
-  return {
-    from: { name: 'AMIGUITO 3D', address: config.from },
-    to: config.notifyTo,
+  return shopMessage(config, {
     replyTo: { name: contact.name, address: contact.email },
-    subject: 'Mensaje de contacto de ' + contact.name + ' · AMIGUITO 3D',
-    text: plain(title, rows, 'Responde este correo para escribirle directamente. También quedó en el panel.'),
-    html: layout(title, rows, 'Responde este correo para escribirle directamente. También quedó en el panel.')
-  };
+    subject: 'Mensaje de contacto de ' + contact.name,
+    title: 'Mensaje de ' + contact.name,
+    rows: [
+      ['Nombre', contact.name],
+      ['Correo', contact.email],
+      ['Mensaje', contact.message]
+    ],
+    closing: 'Responde este correo para escribirle directamente. También quedó en el panel.'
+  });
 }
-export const sendContactEmail = neverThrows(
-  async (contact, { config = mailConfig(), transport } = {}) => {
-    if (!config) return { configured: false, sent: false };
-    const { sent, error } = await sendMessages([buildContactEmail(contact, config)], config, transport);
-    return { configured: true, sent: sent[0], ...(error && { error }) };
-  },
-  { configured: true, sent: false }
-);
+export const sendContactEmail = (contact, options) => sendOne((config) => buildContactEmail(contact, config), options);
 
 export const sendOrderEmails = neverThrows(
   async (order) => {

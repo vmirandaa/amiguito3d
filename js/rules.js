@@ -49,6 +49,10 @@ export function figureText(order) {
 
 // Código de reserva: F- y ocho caracteres hexadecimales (F-ABCDEF12).
 export const ORDER_CODE = /^F-[0-9A-F]{8}$/;
+// Correo de contacto del taller: el único lugar donde está escrito. Las páginas lo muestran en los enlaces
+// [data-contact-email], que completa js/main.js; el servidor y los scripts lo importan de aquí.
+export const CONTACT_EMAIL = 'contacto.amiguito3D@gmail.com';
+export const CONTACT_MAILTO = 'mailto:' + CONTACT_EMAIL.toLowerCase();
 // El creador guarda en este navegador el código y el correo de la última reserva: Mi pedido la abre sola.
 export const LAST_ORDER_KEY = 'amiguito-mi-pedido';
 

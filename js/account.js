@@ -1,6 +1,6 @@
 // Página "Mi pedido": seguimiento para clientes (código + correo). El ingreso de administrador está en admin.html.
 import { loadViewer, createViewer, SAMPLE_WHITE, viewerMaterials, paintMaterials } from './viewer.js';
-import { ORDER_CODE, formatPrice, figureText, SPECIES_LABELS, transferRows } from './rules.js';
+import { ORDER_CODE, CONTACT_MAILTO, formatPrice, figureText, SPECIES_LABELS, transferRows } from './rules.js';
 import { request, requestJson, jsonPost } from './api.js';
 import { el, showFieldError, clearFieldError, setMessage } from './dom.js';
 import { loadSite, whatsappLink, readLastOrder } from './site.js';
@@ -110,7 +110,7 @@ function renderTracking(order) {
       ...(order.giftMessage ? [detail('Dedicatoria', order.giftMessage)] : [])
     );
   document.querySelector('#tracking-contact').href =
-    'mailto:contacto.amiguito3d@gmail.com?subject=' + encodeURIComponent('Mi pedido ' + order.code);
+    CONTACT_MAILTO + '?subject=' + encodeURIComponent('Mi pedido ' + order.code);
   const whatsapp = document.querySelector('#tracking-whatsapp');
   loadSite().then(({ phone }) => {
     whatsapp.hidden = !phone;

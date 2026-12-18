@@ -6,10 +6,10 @@ import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { startFakeTripo, siteEnv } from '../tools/fake-tripo.mjs';
 import { freePort } from '../tools/ports.mjs';
+import { startSite } from '../tools/sitio-prueba.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ordersDir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiguito-e2e-'));
@@ -29,12 +29,7 @@ let fake;
 let site;
 let sitePort;
 async function stopAll() {
-  // Terminado por señal, exitCode queda en null: se mira también signalCode.
-  if (site && site.exitCode === null && site.signalCode === null) {
-    const exited = new Promise((resolve) => site.once('exit', resolve));
-    site.kill();
-    await exited;
-  }
+  await site?.stop();
   if (fake?.server.listening) await fake.close();
 }
 // Por si la prueba falla a mitad de camino: nada queda escuchando.
@@ -65,15 +60,9 @@ test('flujo completo: vista previa, reserva, seguimiento y panel', { timeout: 60
     // Sin datos bancarios: la reserva sin pago en línea, como antes (el .env local puede tenerlos).
     BANK_NAME: ' '
   });
-  site = spawn(process.execPath, ['server.mjs'], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] });
-  let log = '';
-  site.stdout.on('data', (chunk) => (log += chunk));
-  site.stderr.on('data', (chunk) => (log += chunk));
+  site = await startSite(env);
   const base = 'http://127.0.0.1:' + sitePort;
   try {
-    for (let i = 0; i < 50 && !log.includes('AMIGUITO 3D disponible'); i += 1) await sleep(100);
-    assert.match(log, /AMIGUITO 3D disponible/, 'el servidor no arrancó:\n' + log);
-
     const json = (url, body, headers = {}) =>
       fetch(base + url, {
         method: 'POST',
@@ -293,7 +282,7 @@ test('flujo completo: vista previa, reserva, seguimiento y panel', { timeout: 60
     const { error } = await noCredits.json();
     assert.equal(error, 'La vista previa no está disponible en este momento. Escríbenos y te ayudamos.');
     assert.doesNotMatch(error, /tripo|2010|credit|crédito/i);
-    assert.match(log, /SIN CRÉDITOS/, 'el motivo técnico queda en la consola');
+    assert.match(site.log, /SIN CRÉDITOS/, 'el motivo técnico queda en la consola');
 
     // Aviso al taller: uno por tipo cada 6 horas. Un segundo "sin créditos" no arma otro; "clave mala" sí arma el suyo.
     // (Sin SMTP, el aviso se anota en la consola en vez de enviarse.)
@@ -305,8 +294,8 @@ test('flujo completo: vista previa, reserva, seguimiento y panel', { timeout: 60
     assert.equal(badKey.status, 502);
     assert.equal((await badKey.json()).error, error);
     await sleep(100);
-    assert.equal(log.match(/Aviso al taller \(sin-creditos\)/g)?.length, 1, 'un solo aviso por falta de créditos');
-    assert.equal(log.match(/Aviso al taller \(clave-invalida\)/g)?.length, 1, 'un aviso por clave inválida');
+    assert.equal(site.log.match(/Aviso al taller \(sin-creditos\)/g)?.length, 1, 'un solo aviso por falta de créditos');
+    assert.equal(site.log.match(/Aviso al taller \(clave-invalida\)/g)?.length, 1, 'un aviso por clave inválida');
 
     // Contacto: se guarda, el panel lo lista con sesión y sin sesión responde 401.
     const contact = await fetch(base + '/api/contact', {

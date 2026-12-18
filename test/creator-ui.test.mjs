@@ -7,37 +7,21 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright-core';
 import { startFakeTripo, siteEnv } from '../tools/fake-tripo.mjs';
 import { freePort } from '../tools/ports.mjs';
+import { startSite, launchBrowser } from '../tools/sitio-prueba.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ordersDir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiguito-creador-'));
 const PHOTO = path.join(root, 'assets', 'images', 'corgi-photo.jpg');
-
-async function launchBrowser() {
-  for (const channel of ['msedge', 'chrome']) {
-    try {
-      return await chromium.launch({ channel });
-    } catch {
-      /* se prueba el siguiente */
-    }
-  }
-  return null;
-}
 
 let browser;
 let site;
 let fake;
 after(async () => {
   await browser?.close();
-  if (site && site.exitCode === null && site.signalCode === null) {
-    const exited = new Promise((resolve) => site.once('exit', resolve));
-    site.kill();
-    await exited;
-  }
+  await site?.stop();
   if (fake?.server.listening) await fake.close();
   fs.rmSync(ordersDir, { recursive: true, force: true });
 });
@@ -61,13 +45,7 @@ test('creador en el navegador', { timeout: 90_000, skip: !browser && 'no hay Edg
     // Sin datos bancarios: la reserva sin pago en línea, como antes (el .env local puede tenerlos).
     BANK_NAME: ' '
   });
-  site = spawn(process.execPath, ['server.mjs'], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] });
-  let log = '';
-  site.stdout.on('data', (chunk) => (log += chunk));
-  site.stderr.on('data', (chunk) => (log += chunk));
-  for (let i = 0; i < 50 && !log.includes('AMIGUITO 3D disponible'); i += 1)
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  assert.match(log, /AMIGUITO 3D disponible/, 'el servidor no arrancó:\n' + log);
+  site = await startSite(env);
 
   const page = await browser.newPage();
   const pageErrors = [];

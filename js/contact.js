@@ -1,6 +1,7 @@
 // Formulario de contacto de la portada (preguntas frecuentes). Lo recibe el servidor en /api/contact, con la misma
 // protección que el creador: un pase firmado que se pide al abrir la página y que sirve una vez.
 import { requestJson, jsonPost, fetchPass } from './api.js';
+import { CONTACT_EMAIL } from './rules.js';
 import { showFieldError, clearFieldError, setMessage, PHONE_QUERY } from './dom.js';
 
 const form = document.querySelector('#contact-form');
@@ -9,7 +10,7 @@ const emailInput = document.querySelector('#contact-email');
 const messageInput = document.querySelector('#contact-message');
 const submit = document.querySelector('#contact-submit');
 const statusBox = document.querySelector('#contact-status');
-const FALLBACK = ' También puedes escribirnos a contacto.amiguito3D@gmail.com.';
+const FALLBACK = ' También puedes escribirnos a ' + CONTACT_EMAIL + '.';
 let pass = '';
 
 // En celular el formulario parte plegado tras un botón "Escríbenos", para que las preguntas no se alarguen tanto.

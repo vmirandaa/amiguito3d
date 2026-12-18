@@ -6,12 +6,12 @@ import { createHmac } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { startFakeTripo, siteEnv } from '../tools/fake-tripo.mjs';
 import { startFakeFlow, flowEnv } from '../tools/fake-flow.mjs';
 import { flowSignature, flowSetup } from '../lib/flow.mjs';
 import { freePort } from '../tools/ports.mjs';
+import { startSite } from '../tools/sitio-prueba.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ordersDir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiguito-flow-'));
@@ -36,11 +36,7 @@ let tripo;
 let flow;
 let site;
 after(async () => {
-  if (site && site.exitCode === null && site.signalCode === null) {
-    const exited = new Promise((resolve) => site.once('exit', resolve));
-    site.kill();
-    await exited;
-  }
+  await site?.stop();
   if (tripo?.server.listening) await tripo.close();
   if (flow?.server.listening) await flow.close();
   fs.rmSync(ordersDir, { recursive: true, force: true });
@@ -68,12 +64,7 @@ test(
       PREVIEW_DAILY_BUDGET: '0',
       BANK_NAME: ' '
     });
-    site = spawn(process.execPath, ['server.mjs'], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] });
-    let log = '';
-    site.stdout.on('data', (chunk) => (log += chunk));
-    site.stderr.on('data', (chunk) => (log += chunk));
-    for (let i = 0; i < 50 && !log.includes('AMIGUITO 3D disponible'); i += 1) await sleep(100);
-    assert.match(log, /AMIGUITO 3D disponible/, 'el servidor no arrancó:\n' + log);
+    site = await startSite(env);
     const base = 'http://127.0.0.1:' + port;
     const json = (url, body) =>
       fetch(base + url, {

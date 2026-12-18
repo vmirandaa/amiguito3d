@@ -1,8 +1,14 @@
 import { loadCatalog } from './catalog.js';
 import { loadViewer, createViewer, SAMPLE_WHITE, viewerMaterials, paintMaterials } from './viewer.js';
-import { canPaint, formatPrice } from './rules.js';
+import { canPaint, formatPrice, CONTACT_EMAIL, CONTACT_MAILTO } from './rules.js';
 import { el, PHONE_QUERY } from './dom.js';
 import { loadSite, whatsappLink, formatPhone, payMode, applyPayTexts } from './site.js';
+
+// Enlaces al correo de contacto (js/rules.js): los que no traen texto propio muestran el correo.
+for (const link of document.querySelectorAll('[data-contact-email]')) {
+  link.href = CONTACT_MAILTO;
+  link.textContent ||= CONTACT_EMAIL;
+}
 
 // WhatsApp en el pie de cada página, antes del correo, solo si el servidor tiene un número configurado.
 // Los textos de pago dicen lo que el servidor ofrece (transferencia, Flow o las dos).
@@ -15,7 +21,7 @@ loadSite().then(({ phone }) => {
       { href: whatsappLink(phone), rel: 'noopener', target: '_blank' },
       'WhatsApp ' + formatPhone(phone)
     );
-    links.insertBefore(link, links.querySelector('a[href^="mailto:"]'));
+    links.insertBefore(link, links.querySelector('[data-contact-email]'));
   }
 });
 
@@ -109,7 +115,7 @@ if (sizeRow) {
           'li',
           { className: 'size-fallback' },
           'No pudimos cargar los precios. ',
-          el('a', { href: 'mailto:contacto.amiguito3d@gmail.com' }, 'Escríbenos'),
+          el('a', { href: CONTACT_MAILTO }, 'Escríbenos'),
           ' y te los enviamos.'
         )
       );
