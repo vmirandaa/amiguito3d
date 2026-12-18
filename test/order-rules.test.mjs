@@ -2,7 +2,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cleanText, cleanNote, tailSummary, readOrderExtras, buildOrder, overdueReason } from '../lib/order-rules.mjs';
+import {
+  cleanText,
+  cleanNote,
+  tailSummary,
+  readOrderExtras,
+  buildOrder,
+  overdueReason,
+  receiptType,
+  receiptFileType
+} from '../lib/order-rules.mjs';
 
 // Se usa el catálogo real del sitio: si alguien cambia precios u opciones, las pruebas lo leen tal cual.
 const catalog = JSON.parse(readFileSync(new URL('../data/catalog.json', import.meta.url), 'utf8'));
@@ -158,4 +167,24 @@ test('reserva atrasada: nueva sin atender o pagada sin enviar pasado su plazo; 0
     'Transferencia sin recibir hace más de 1 día'
   );
   assert.equal(overdueReason({ status: 'nueva', createdAt: 'mal' }, limits, now), '');
+});
+
+test('la boleta se reconoce por sus primeros bytes, y su archivo guardado por el nombre', () => {
+  assert.deepEqual(receiptType(Buffer.from('%PDF-1.7 ...')), { ext: 'pdf', type: 'application/pdf' });
+  assert.deepEqual(receiptType(Buffer.from([0xff, 0xd8, 0xff, 0xe0])), { ext: 'jpg', type: 'image/jpeg' });
+  assert.equal(receiptType(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0])).ext, 'png');
+  for (const bytes of ['', '%PDF', '<svg onload=alert(1)>', 'MZ', 'GIF89a'])
+    assert.equal(receiptType(Buffer.from(bytes)), null);
+
+  assert.equal(receiptFileType('F-0000AAAA-boleta.pdf'), 'application/pdf');
+  assert.equal(receiptFileType('F-0000AAAA-boleta.jpg'), 'image/jpeg');
+  for (const file of [
+    undefined,
+    '',
+    'F-0000AAAA-boleta.html',
+    '../F-0000AAAA-boleta.pdf',
+    'F-0000AAAA-boleta.pdf/..',
+    'pedidos.jsonl'
+  ])
+    assert.equal(receiptFileType(file), null, String(file));
 });

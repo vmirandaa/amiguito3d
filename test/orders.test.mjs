@@ -306,6 +306,7 @@ test('un año después de enviada o cancelada se borran el modelo y los datos pe
     codes[id] = await newOrder('anual-' + id);
     await saveOrderState(codes[id], status);
     await saveOrderDetails(codes[id], { notes: 'nota del taller', shipping: { carrier: 'X', number: '1' } });
+    fs.writeFileSync(path.join(dir, 'pedidos', codes[id] + '-boleta.pdf'), '%PDF-1.4');
     const states = readStates();
     states[codes[id]].updatedAt = daysAgo(age);
     fs.writeFileSync(statesFile(), JSON.stringify(states));
@@ -323,6 +324,9 @@ test('un año después de enviada o cancelada se borran el modelo y los datos pe
   assert.equal(gone.shipping, null);
   assert.ok(gone.dataDeletedAt);
   assert.ok(!fs.existsSync(path.join(dir, 'pedidos', codes.vieja + '-foto-1.jpg')));
+  // La boleta lleva datos del cliente: se va con ellos, aunque el estado ya no la nombre.
+  assert.ok(!fs.existsSync(path.join(dir, 'pedidos', codes.vieja + '-boleta.pdf')));
+  assert.ok(fs.existsSync(path.join(dir, 'pedidos', codes.reciente + '-boleta.pdf')));
   // Mi pedido ya no la encuentra con el correo de antes.
   assert.equal((await track(JSON.stringify({ code: codes.vieja, email: 'ana@prueba.test' }))).status, 404);
   const kept = await findOrder(codes.reciente);

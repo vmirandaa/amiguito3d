@@ -23,7 +23,7 @@ AMIGUITO 3D: sitio para encargar figuras 3D de mascotas a partir de fotos. Node 
 - **Errores**: lanzar un error con `status` y mensaje para el cliente, o `ProviderError` (`providers/shared.mjs`) con `userMessage`; el manejador de `server.mjs` decide qué ve el cliente y deja el detalle en consola.
 - **Servicio 3D**: `providers/tripo.mjs`. La vista previa es una imagen 2D (imagen a imagen, con la instrucción de `lib/prompts.mjs` según estilo, formato y base; hasta 3 por figura); al pagar (Flow confirmado o transferencia marcada "Pagada"; sin forma de pago, al reservar) se pide el 3D desde esa imagen (`startOrderModel` en `lib/orders.mjs`, revisado cada 15 s hasta guardarse en `pedidos/`). Vistas previas, límites por visitante y presupuesto diario viven en memoria (`lib/previews.mjs`) y se pierden al reiniciar; las fotos temporales se borran al arrancar.
 - **Anti-spam**: `GET /api/pass` entrega un pase firmado de un solo uso, que no se acepta en los primeros 4 s, más un campo trampa; lo exigen generar y el formulario de contacto.
-- **Persistencia**: archivos en `pedidos/` (no versionado): `pedidos.jsonl`, `estados.json`, `contacto.jsonl`, modelos `.glb` y fotos por código de reserva. No hay base de datos. El pago con Flow (`lib/flow.mjs`) se activa con sus claves en `.env`; sin ellas se reserva sin cobrar.
+- **Persistencia**: archivos en `pedidos/` (no versionado): `pedidos.jsonl`, `estados.json`, `contacto.jsonl`, modelos `.glb`, fotos y boletas (`<código>-boleta.<ext>`, solo transferencias) por código de reserva. No hay base de datos. El pago con Flow (`lib/flow.mjs`) se activa con sus claves en `.env`; sin ellas se reserva sin cobrar.
 - **Correo**: `mailer.mjs`; sin `SMTP_*` no se envía nada y todo se guarda igual.
 
 ## Estilos

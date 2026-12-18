@@ -58,7 +58,7 @@ session.expired = () => {
 
 async function loadOrders() {
   // Los mensajes se cargan aparte: si fallan, las reservas se ven igual.
-  loadContacts().catch((error) => setMessage(boardMessage, error.message, 'error'));
+  const contacts = loadContacts().catch((error) => setMessage(boardMessage, error.message, 'error'));
   setMessage(boardMessage, 'Cargando reservas…');
   const result = await requestJson('/api/admin/orders', {}, 'No se pudieron cargar las reservas.').catch(
     endSessionOn401
@@ -67,6 +67,8 @@ async function loadOrders() {
   // "Actualizar" vuelve a dibujar las tarjetas: lo escrito sin guardar (y lo rescatado del reingreso) pasa a ellas.
   showOrders(result.orders, result.states, result.previews || null, { ...takeDrafts(), ...unsavedDrafts() });
   setMessage(boardMessage, '');
+  // Con reservas y mensajes ya dibujados, main.js devuelve la página a donde estaba antes de recargar.
+  contacts.then(() => document.dispatchEvent(new Event('amiguito:cargado')));
 }
 
 async function enter() {

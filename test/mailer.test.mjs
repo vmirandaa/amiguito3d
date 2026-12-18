@@ -1,7 +1,15 @@
 // Pruebas de los correos de cada reserva (sin enviar nada). Se corren con: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mailConfig, buildOrderEmails, buildStatusEmail, sendStatusEmail, buildOverdueEmail } from '../mailer.mjs';
+import {
+  mailConfig,
+  buildOrderEmails,
+  buildStatusEmail,
+  sendStatusEmail,
+  buildOverdueEmail,
+  buildReceiptEmail,
+  sendReceiptEmail
+} from '../mailer.mjs';
 
 const config = mailConfig({ SMTP_HOST: 'smtp.prueba.test', SMTP_USER: 'taller@prueba.test', SMTP_PASS: 'x' });
 const order = {
@@ -147,4 +155,23 @@ test('reserva por transferencia: el cliente recibe los datos de la cuenta y el m
   assert.match(customer.text, /transfiere \$22\.990/);
   assert.match(customer.text, new RegExp(order.code));
   assert.doesNotMatch(customer.text, /Tipo de cuenta/, 'lo que falta no se muestra');
+});
+
+test('la boleta va al cliente con el archivo adjunto y sin notas internas; sin correo configurado no se envía', async () => {
+  const file = {
+    filename: 'boleta-' + order.code + '.pdf',
+    content: Buffer.from('%PDF-1.4'),
+    contentType: 'application/pdf'
+  };
+  const mail = buildReceiptEmail({ ...order, internalNotes: 'No mostrar' }, file, config);
+  assert.equal(mail.to.address, order.email);
+  assert.match(mail.subject, new RegExp('boleta.*' + order.code, 'i'));
+  assert.deepEqual(mail.attachments, [file]);
+  assert.doesNotMatch(mail.text + mail.html, /No mostrar/);
+
+  const sent = [];
+  const transport = { sendMail: async (message) => sent.push(message) };
+  assert.deepEqual(await sendReceiptEmail(order, file, { config, transport }), { configured: true, sent: true });
+  assert.equal(sent[0].attachments[0].filename, file.filename);
+  assert.deepEqual(await sendReceiptEmail(order, file, { config: null }), { configured: false, sent: false });
 });

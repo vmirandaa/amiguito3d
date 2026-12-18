@@ -3,7 +3,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from '../lib/config.mjs';
-import { buildOrderEmails, buildStatusEmail, buildProviderAlertEmail, buildContactEmail } from '../mailer.mjs';
+import {
+  buildOrderEmails,
+  buildStatusEmail,
+  buildReceiptEmail,
+  buildProviderAlertEmail,
+  buildContactEmail
+} from '../mailer.mjs';
 
 const config = { from: 'hola@amiguito3d.cl', notifyTo: 'taller@amiguito3d.cl' };
 const order = {
@@ -33,6 +39,7 @@ const emails = [
   ['En fabricación (al cliente)', buildStatusEmail(order, 'fabricacion', config)],
   ['Figura enviada (al cliente)', buildStatusEmail(order, 'enviada', config)],
   ['Reserva cancelada (al cliente)', buildStatusEmail(order, 'cancelada', config)],
+  ['Boleta de una transferencia (al cliente, con el archivo adjunto)', buildReceiptEmail(order, null, config)],
   [
     'Mensaje de contacto (al taller)',
     buildContactEmail(

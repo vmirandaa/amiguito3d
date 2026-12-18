@@ -8,11 +8,13 @@ import {
   STATE_LABELS,
   STATUS_MAIL,
   transferPaid,
-  canMoveTo
+  canMoveTo,
+  RECEIPT_MAX_BYTES,
+  RECEIPT_ACCEPT
 } from '../rules.js';
 import { el, setMessage } from '../dom.js';
 import { DEMO, requestJson } from '../api.js';
-import { boardMessage, field, shortDate, postOrder } from './shared.js';
+import { boardMessage, field, shortDate, postOrder, endSessionOn401 } from './shared.js';
 import { photoThumb } from './photos.js';
 // La imagen que el cliente eligió (en la demo, la de muestra).
 const previewSrc = (order) => (DEMO ? 'assets/images/vista-previa-muestra.png' : '/api/admin/preview/' + order.code);
@@ -114,6 +116,8 @@ function showStatus(entry) {
   for (const option of entry.select.options) option.disabled = !canMoveTo(entry.order.status, option.value);
   // También en pagada: así el envío queda guardado antes de marcarla enviada y va en el correo de "va en camino".
   entry.shippingBox.hidden = !SHIPPING_STATES.includes(entry.order.status);
+  // La boleta: solo en reservas por transferencia, y recién cuando están pagadas.
+  if (entry.receiptBox) entry.receiptBox.hidden = !SHIPPING_STATES.includes(entry.order.status);
   const payment = paymentText(entry.order);
   entry.payment.textContent = payment.text;
   entry.payment.hidden = !payment.text;
@@ -299,7 +303,16 @@ function buildCard(order, states, onStatusChange) {
     );
 
   const entry = { order, card, select, overdue, payment, ...shippingEditor(order), ...notesEditor(order) };
-  card.append(entry.shippingBox, entry.notesBox);
+  // Con los datos ya borrados (borrado anual) no hay correo a quién enviarla.
+  if (order.payment === 'transfer' && !order.dataDeletedAt) entry.receiptBox = receiptEditor(order);
+  card.append(
+    el(
+      'div',
+      { className: 'order-edits' },
+      el('div', { className: 'order-edits-main' }, entry.shippingBox, entry.notesBox),
+      entry.receiptBox
+    )
+  );
   cards.set(order.code, entry);
   showStatus(entry);
 
@@ -410,6 +423,76 @@ function shippingEditor(order) {
     save
   );
   return { shippingBox, carrier, number };
+}
+// Boleta de una reserva por transferencia: el taller elige el archivo y se envía adjunto al cliente.
+function receiptEditor(order) {
+  const id = 'receipt-' + order.code;
+  const input = el('input', { type: 'file', accept: RECEIPT_ACCEPT });
+  const send = el(
+    'button',
+    { type: 'button', className: 'button button-light', 'aria-label': 'Enviar la boleta de la reserva ' + order.code },
+    'Enviar boleta'
+  );
+  const sent = el('p', { className: 'receipt-sent', id: id + '-sent' });
+  function showSent() {
+    const receipt = order.receipt;
+    sent.hidden = !receipt;
+    if (!receipt) return;
+    const text = receipt.mailed
+      ? 'Enviada al cliente el ' + shortDate(receipt.sentAt) + '. '
+      : 'Guardada el ' + shortDate(receipt.sentAt) + ', pero el correo no salió. ';
+    // En la demo no hay archivo guardado que abrir.
+    const link =
+      !DEMO &&
+      el(
+        'a',
+        { href: '/api/admin/receipt/' + order.code, target: '_blank', rel: 'noopener' },
+        'Ver la boleta guardada'
+      );
+    sent.replaceChildren(text, link || '');
+    sent.classList.toggle('is-pending', !receipt.mailed);
+  }
+  send.addEventListener('click', async () => {
+    const file = input.files[0];
+    if (!file) return setMessage(boardMessage, 'Elige primero el archivo de la boleta (PDF, JPG o PNG).', 'error');
+    if (file.size > RECEIPT_MAX_BYTES)
+      return setMessage(boardMessage, 'La boleta pesa más de 5 MB. Sube un archivo más liviano.', 'error');
+    const question = order.receipt
+      ? 'Esta reserva ya tiene una boleta. Se reemplazará y se enviará de nuevo a ' + order.email + '. ¿Seguir?'
+      : 'Se enviará la boleta por correo a ' + order.email + '. ¿Seguir?';
+    if (!window.confirm(question)) return;
+    send.disabled = true;
+    try {
+      const result = await requestJson(
+        '/api/admin/orders/' + order.code + '/receipt',
+        { method: 'POST', headers: { 'content-type': file.type || 'application/octet-stream' }, body: file },
+        'No se pudo enviar la boleta.'
+      ).catch(endSessionOn401);
+      order.receipt = result.receipt;
+      // Si el correo no salió, el archivo queda elegido para reintentar.
+      if (result.mail === 'sent') input.value = '';
+      if (result.mail === 'sent')
+        setMessage(boardMessage, 'Boleta de la reserva ' + order.code + ' enviada a ' + order.email + '.');
+      else
+        setMessage(
+          boardMessage,
+          result.mail === 'off'
+            ? 'La boleta quedó guardada, pero no se envió: el correo del sitio no está configurado.'
+            : 'La boleta quedó guardada, pero el correo falló. Vuelve a enviarla en un momento.',
+          'error'
+        );
+    } catch (error) {
+      setMessage(boardMessage, error.message, 'error');
+    } finally {
+      send.disabled = false;
+      showSent();
+    }
+  });
+  showSent();
+  input.setAttribute('aria-describedby', id + '-sent');
+  const box = editor('Boleta', textField(id, 'Archivo: PDF, JPG o PNG, hasta 5 MB', input), send, sent);
+  box.classList.add('order-receipt');
+  return box;
 }
 function notesEditor(order) {
   const notes = el('textarea', { rows: 2, maxLength: 1000, value: order.internalNotes || '' });

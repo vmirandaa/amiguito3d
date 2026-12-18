@@ -324,7 +324,8 @@ if (header) {
     window.addEventListener(type, moved, { once: true, passive: true });
 }
 
-// Al recargar (F5) la página parte desde arriba y baja con una animación hasta donde estaba la persona. Al volver
+// Al recargar (F5) la página parte desde arriba y baja con una animación hasta donde estaba la persona (en el panel,
+// sin animación). Al volver
 // con "atrás" o "adelante" vuelve a esa posición sin animación. La posición se guarda al salir de la página.
 const SCROLL_KEY = 'amiguito-scroll:' + location.pathname;
 const navigation = performance.getEntriesByType('navigation')[0]?.type;
@@ -344,7 +345,9 @@ window.addEventListener('pagehide', () => {
 });
 if (savedScroll > 0 && (navigation === 'reload' || navigation === 'back_forward')) {
   window.scrollTo({ top: 0, behavior: 'instant' });
-  const animate = navigation === 'reload' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // En el panel (reservas y mensajes) vuelve sin animación: ahí se recarga seguido y el recorrido estorbaba.
+  const admin = document.body.classList.contains('admin-page');
+  const animate = navigation === 'reload' && !admin && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Animación propia de 1 s (la del navegador se sentía muy rápida). Si la persona toca o mueve la página, se detiene.
   const glide = () => {
     const start = performance.now();
@@ -361,6 +364,8 @@ if (savedScroll > 0 && (navigation === 'reload' || navigation === 'back_forward'
   };
   // Después de "load": las imágenes y escenas ya tienen su alto y la posición guardada vuelve a estar en su lugar.
   const restore = () => (animate ? glide() : window.scrollTo({ top: savedScroll, behavior: 'instant' }));
-  if (document.readyState === 'complete') restore();
+  // El panel dibuja sus reservas y mensajes después de "load": avisa con este evento cuando ya tienen su alto.
+  if (admin) document.addEventListener('amiguito:cargado', restore, { once: true });
+  else if (document.readyState === 'complete') restore();
   else window.addEventListener('load', restore, { once: true });
 }

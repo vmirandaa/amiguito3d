@@ -128,6 +128,8 @@ Para revisarlas, define `ADMIN_USER` y `ADMIN_PASSWORD` en `.env`, reinicia el s
 
 **Corregir un estado marcado por error.** El panel no deja volver atrás. Para arreglarlo a mano: detén el servidor, abre `pedidos/estados.json`, busca el código de la reserva, cambia `"status"` al estado correcto (`nueva`, `pagada`, `fabricacion` o `enviada`) y vuelve a iniciarlo. Hazlo pronto si fue una cancelación: las fotos de una reserva cancelada se borran a los 30 días (`PHOTO_RETENTION_CANCELLED_DAYS`). El correo que ya salió al cliente no se puede retirar.
 
+**Boleta (solo transferencias):** en las reservas pagadas por transferencia, la tarjeta del panel tiene un recuadro "Boleta": el taller elige el archivo (PDF, JPG o PNG, hasta 5 MB) y "Enviar boleta" lo manda adjunto al correo del cliente. El archivo queda en `pedidos/<código>-boleta.<ext>` (entra en los respaldos) y la tarjeta muestra cuándo se envió, con un enlace para verlo. Subir otra la reemplaza y la envía de nuevo. Si el correo no está configurado o falla, la boleta queda guardada y el panel lo avisa. Las reservas pagadas con Flow no lo muestran: ese comprobante lo envía Flow. El archivo se borra junto con los demás datos de la reserva en el borrado anual.
+
 ## Mi pedido
 
 En `seguimiento.html` el cliente escribe el código de su reserva y el correo con que la hizo, y ve en qué etapa está (recibida, pagada, en fabricación o enviada), los datos de su figura, los datos para transferir si aún no paga y, si la pide, la figura en 3D. Tras 20 intentos fallidos en 15 minutos desde una misma conexión, la búsqueda se bloquea un rato.

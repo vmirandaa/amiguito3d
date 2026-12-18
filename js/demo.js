@@ -190,6 +190,7 @@ function toOrder(data, order) {
     statusUpdatedAt: state.updatedAt || null,
     history: state.history || [],
     shipping: state.shipping || null,
+    receipt: state.receipt || null,
     internalNotes: state.notes || ''
   };
   const hasModel = modelReady(full, state);
@@ -408,7 +409,7 @@ async function handle(method, path, options) {
       return json(200, { replied: contact.replied });
     }
     if (method === 'GET' && /^\/api\/admin\/model\//.test(path)) return model();
-    match = path.match(/^\/api\/admin\/orders\/(F-[0-9A-F]{8})\/(status|shipping|notes)$/);
+    match = path.match(/^\/api\/admin\/orders\/(F-[0-9A-F]{8})\/(status|shipping|notes|receipt)$/);
     if (method === 'POST' && match) {
       const [, code, kind] = match;
       if (!data.orders.some((order) => order.code === code)) return json(404, { error: 'No existe esa reserva.' });
@@ -419,6 +420,16 @@ async function handle(method, path, options) {
         if (!canMoveTo(state.status, body.status))
           return json(409, { error: 'Una reserva no puede volver a un estado anterior.' });
         result = { code, status: body.status, changed: setState(data, code, body.status) };
+      } else if (kind === 'receipt') {
+        // En la demo no se guarda el archivo ni se envía nada: solo queda anotado.
+        const order = toOrder(
+          data,
+          data.orders.find((item) => item.code === code)
+        );
+        if (order.payment !== 'transfer' || !transferPaid(order))
+          return json(409, { error: 'La boleta se envía solo en reservas por transferencia que ya están pagadas.' });
+        state.receipt = { file: code + '-boleta.pdf', sentAt: new Date().toISOString(), mailed: true };
+        result = { code, receipt: state.receipt, mail: 'sent' };
       } else if (kind === 'shipping') {
         state.shipping = { carrier: cleanText(body?.carrier, 60), number: cleanText(body?.number, 60) };
         result = { code, shipping: state.shipping };

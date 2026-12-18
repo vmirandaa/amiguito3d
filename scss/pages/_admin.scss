@@ -180,6 +180,20 @@
   dd a { color: var(--color-ink); }
   .order-notes { grid-column: 1 / 4; }
 }
+// Lo que el taller completa, en las mismas cuatro columnas de la tarjeta: envío y notas en la mitad izquierda
+// y la boleta en la última columna, a la derecha, bajo los botones.
+.order-edits {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 13rem); // las de .order-card
+  gap: var(--space-md) var(--space-lg);
+  align-items: start;
+  .order-edits-main { grid-column: 1 / 3; display: grid; gap: var(--space-md); min-width: 0; }
+  .order-notes { grid-column: auto; min-width: 0; }
+  .order-receipt { grid-column: 4; }
+  .order-receipt .field-block { flex-basis: 100%; min-width: 0; }
+  .order-receipt input[type="file"] { width: 100%; }
+}
 .order-actions {
   grid-row: span 3;
   display: flex;
@@ -217,6 +231,10 @@
 .order-card[data-status="cancelada"] { --st: var(--color-st-cancelada); opacity: 0.7; }
 
 // Envío y notas internas: campos en fila con su botón al final (bajan si no caben).
+.receipt-sent { flex: 1 1 100%; margin: 0; font-size: var(--text-sm); color: var(--color-muted);
+  &.is-pending { color: var(--color-error); font-weight: 600; }
+}
+.order-edit input[type="file"] { max-width: 100%; font: inherit; font-size: var(--text-sm); color: var(--color-ink); }
 .order-edit {
   display: flex;
   flex-wrap: wrap;
@@ -339,6 +357,7 @@
 
 @include tablet {
   .order-card { grid-template-columns: repeat(2, minmax(0, 1fr)); .order-notes { grid-column: 1 / -1; } }
+  .order-edits { grid-template-columns: minmax(0, 1fr); .order-edits-main, .order-notes, .order-receipt { grid-column: auto; } }
   .order-actions { grid-row: auto; grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; > * { flex: 1 1 10rem; } }
 }
 @include phone {

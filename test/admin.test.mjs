@@ -53,17 +53,28 @@ after(() => {
 const CODE = 'F-0000AAAA';
 const CODE_2 = 'F-0000CCCC';
 const CODE_3 = 'F-0000DDDD';
+const CODE_T = 'F-0000EEEE'; // la única por transferencia: las demás no admiten boleta
 fs.mkdirSync(process.env.ORDERS_DIR);
 fs.writeFileSync(
   path.join(process.env.ORDERS_DIR, 'pedidos.jsonl'),
-  [CODE, CODE_2, CODE_3]
-    .map((code) => JSON.stringify({ code, name: 'Ana', email: 'ana@prueba.test', measure: '8 cm', petName: 'Luna' }))
+  [CODE, CODE_2, CODE_3, CODE_T]
+    .map((code) =>
+      JSON.stringify({
+        code,
+        name: 'Ana',
+        email: 'ana@prueba.test',
+        measure: '8 cm',
+        petName: 'Luna',
+        ...(code === CODE_T && { payment: 'transfer', price: 17990 })
+      })
+    )
     .join('\n') + '\n'
 );
 
 // Llama a una ruta como lo haría el servidor y devuelve { status, body, cookie }.
 function call(handler, { method = 'POST', body = '', cookie = '' } = {}, ...args) {
-  const request = Readable.from([Buffer.from(typeof body === 'string' ? body : JSON.stringify(body))]);
+  const bytes = Buffer.isBuffer(body) ? body : Buffer.from(typeof body === 'string' ? body : JSON.stringify(body));
+  const request = Readable.from([bytes]);
   Object.assign(request, { method, headers: { cookie }, socket: { remoteAddress: '127.0.0.1' } });
   return new Promise((resolve) => {
     const response = {
@@ -195,4 +206,49 @@ test('"enviada" con el número ya guardado avisa una vez, al cambiar el estado',
   await settle();
   assert.equal(mails.length, 1);
   assert.match(mails[0], /ST-777/);
+});
+
+test('boleta: solo en transferencias pagadas, solo PDF/JPG/PNG; se guarda, llega adjunta y otra la reemplaza', async () => {
+  const receiptPath = '/api/admin/orders/' + CODE_T + '/receipt';
+  const pdf = Buffer.from('%PDF-1.4 boleta de prueba');
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('imagen')]);
+  const saved = (ext) => path.join(process.env.ORDERS_DIR, CODE_T + '-boleta.' + ext);
+
+  assert.equal(
+    (await admin(orderPath('receipt'), { body: pdf })).status,
+    409,
+    'una reserva que no es por transferencia'
+  );
+  assert.equal((await admin(receiptPath, { body: pdf })).status, 409, 'por transferencia, pero sin pagar');
+  assert.equal((await admin('/api/admin/orders/F-0000BBBB/receipt', { body: pdf })).status, 404);
+  assert.equal((await admin('/api/admin/receipt/' + CODE_T, { method: 'GET' })).status, 404, 'todavía no hay boleta');
+
+  await admin('/api/admin/orders/' + CODE_T + '/status', { body: { status: 'pagada' } });
+  await settle();
+  mails.length = 0;
+  for (const body of [Buffer.from('<html>no es una boleta</html>'), Buffer.alloc(0), Buffer.from('%PD')])
+    assert.equal((await admin(receiptPath, { body })).status, 400, 'archivo que no es PDF, JPG ni PNG');
+  assert.equal(fs.existsSync(saved('pdf')), false);
+
+  const first = await admin(receiptPath, { body: png });
+  assert.equal(first.status, 200);
+  assert.deepEqual(
+    [first.body.mail, first.body.receipt.file, first.body.receipt.mailed],
+    ['sent', CODE_T + '-boleta.png', true]
+  );
+  const second = await admin(receiptPath, { body: pdf });
+  assert.equal(second.body.receipt.file, CODE_T + '-boleta.pdf');
+  assert.deepEqual(fs.readFileSync(saved('pdf')), pdf);
+  assert.equal(fs.existsSync(saved('png')), false, 'la boleta anterior, de otro tipo, no queda huérfana');
+  assert.equal(fs.existsSync(saved('pdf') + '.tmp'), false);
+
+  assert.equal(mails.length, 2);
+  assert.match(mails[1], /To: .*ana@prueba\.test/);
+  assert.match(mails[1], /Subject: .*boleta.*F-0000EEEE/i);
+  assert.match(mails[1], /filename="?boleta-F-0000EEEE\.pdf/);
+  assert.match(mails[1], new RegExp(pdf.toString('base64').slice(0, 20)));
+
+  const { body } = await admin('/api/admin/orders', { method: 'GET' });
+  assert.equal(body.orders.find((order) => order.code === CODE_T).receipt.file, CODE_T + '-boleta.pdf');
+  assert.equal(body.orders.find((order) => order.code === CODE).receipt, null);
 });

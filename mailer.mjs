@@ -208,6 +208,28 @@ export function buildStatusEmail(order, status, config) {
   };
 }
 
+// Boleta de una reserva pagada por transferencia: al cliente, con el archivo adjunto.
+// `file` es { filename, content (Buffer), contentType }.
+export function buildReceiptEmail(order, file, config) {
+  const rows = [
+    ['Código de reserva', order.code],
+    ['Amiguito', (order.petName ? 'El amiguito de ' + order.petName : 'Tu amiguito') + ', ' + order.measure]
+  ];
+  if (order.price) rows.push(['Total pagado', formatPrice(order.price)]);
+  const title = 'Hola ' + order.name + ', aquí está tu boleta';
+  const closing =
+    'Adjuntamos la boleta de tu compra, pagada por transferencia. Guárdala como comprobante. Si tienes alguna duda, responde este correo.';
+  return {
+    from: { name: 'AMIGUITO 3D', address: config.from },
+    to: { name: order.name, address: order.email },
+    replyTo: config.notifyTo,
+    subject: 'Tu boleta de la reserva ' + order.code + ' · AMIGUITO 3D',
+    text: plain(title, rows, closing),
+    html: layout(title, rows, closing),
+    attachments: [file]
+  };
+}
+
 function createTransport(nodemailer, config) {
   return nodemailer.createTransport({
     host: config.host,
@@ -254,6 +276,8 @@ const sendOne = neverThrows(
 );
 export const sendStatusEmail = (order, status, options) =>
   sendOne((config) => buildStatusEmail(order, status, config), options);
+export const sendReceiptEmail = (order, file, options) =>
+  sendOne((config) => buildReceiptEmail(order, file, config), options);
 // --- Alerta al taller cuando el servicio 3D deja de responder por la cuenta (sin créditos o clave inválida) ---
 const ALERT_TEXT = {
   'sin-creditos': {
