@@ -428,7 +428,12 @@ async function handle(method, path, options) {
         );
         if (order.payment !== 'transfer' || !transferPaid(order))
           return json(409, { error: 'La boleta se envía solo en reservas por transferencia que ya están pagadas.' });
-        state.receipt = { file: code + '-boleta.pdf', sentAt: new Date().toISOString(), mailed: true };
+        state.receipt = {
+          file: code + '-boleta.pdf',
+          name: cleanText(body?.name, 120),
+          sentAt: new Date().toISOString(),
+          mailed: true
+        };
         result = { code, receipt: state.receipt, mail: 'sent' };
       } else if (kind === 'shipping') {
         state.shipping = { carrier: cleanText(body?.carrier, 60), number: cleanText(body?.number, 60) };

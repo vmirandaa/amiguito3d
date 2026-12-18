@@ -10,7 +10,8 @@ import {
   buildOrder,
   overdueReason,
   receiptType,
-  receiptFileType
+  receiptFileType,
+  receiptName
 } from '../lib/order-rules.mjs';
 
 // Se usa el catálogo real del sitio: si alguien cambia precios u opciones, las pruebas lo leen tal cual.
@@ -175,6 +176,11 @@ test('la boleta se reconoce por sus primeros bytes, y su archivo guardado por el
   assert.equal(receiptType(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0])).ext, 'png');
   for (const bytes of ['', '%PDF', '<svg onload=alert(1)>', 'MZ', 'GIF89a'])
     assert.equal(receiptType(Buffer.from(bytes)), null);
+
+  assert.equal(receiptName(encodeURIComponent('../../etc/Boleta ñ 1.pdf')), 'Boleta ñ 1.pdf');
+  assert.equal(receiptName('a%0D%0Ab.pdf'), 'a b.pdf');
+  for (const bad of [undefined, '', '%E0%A4%A', 'carpeta/']) assert.equal(receiptName(bad), '', String(bad));
+  assert.equal(receiptName('x'.repeat(300)).length, 120);
 
   assert.equal(receiptFileType('F-0000AAAA-boleta.pdf'), 'application/pdf');
   assert.equal(receiptFileType('F-0000AAAA-boleta.jpg'), 'image/jpeg');

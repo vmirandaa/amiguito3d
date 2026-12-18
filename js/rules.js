@@ -34,6 +34,22 @@ export const transferPaid = (order) =>
 // Boleta que el taller sube en el panel para las reservas por transferencia (el servidor revisa además el contenido).
 export const RECEIPT_MAX_BYTES = 5 * 1024 * 1024;
 export const RECEIPT_ACCEPT = '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png';
+// Palabras con que el buscador del panel encuentra una reserva según su boleta: "boleta" (todas las que la
+// llevan), "sin boleta" (pagadas por transferencia a las que falta), "boleta enviada" o "boleta sin enviar".
+// Vacío en las que no llevan boleta: Flow, sin pagar, canceladas o con los datos ya borrados.
+export function receiptSearchText(order) {
+  if (order.payment !== 'transfer' || order.dataDeletedAt) return '';
+  if (order.receipt)
+    // También por el nombre del archivo: el que tenía al subirlo y el que quedó guardado.
+    return [
+      order.receipt.mailed ? 'boleta enviada' : 'boleta sin enviar boleta guardada',
+      order.receipt.name,
+      order.receipt.file
+    ]
+      .filter(Boolean)
+      .join(' ');
+  return ['pagada', 'fabricacion', 'enviada'].includes(order.status) ? 'sin boleta falta boleta' : '';
+}
 // Estados que se avisan al cliente por correo. "Nueva" solo se ve en Mi pedido.
 // Las reservas antiguas en "contactada" (estado que ya no existe) se leen como nueva.
 export const STATUS_MAIL = ['pagada', 'fabricacion', 'enviada', 'cancelada'];

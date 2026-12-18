@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ORDER_CODE, maxQuantity, canPaint, extrasPrice, unitPrice } from '../js/rules.js';
+import { ORDER_CODE, maxQuantity, canPaint, extrasPrice, unitPrice, receiptSearchText } from '../js/rules.js';
 
 const catalog = JSON.parse(readFileSync(new URL('../data/catalog.json', import.meta.url), 'utf8'));
 const sizeM = catalog.tallas.find((size) => size.id === 'M');
@@ -37,4 +37,24 @@ test('el precio de una figura suma la talla, la pintura si corresponde y los ext
   assert.equal(unitPrice(sizeM, false, extras), sizeM.precio + 7990 + 3990);
   assert.equal(unitPrice(sizeM, true, extras), sizeM.precio + sizeM.pintada + 7990 + 3990);
   assert.equal(unitPrice(sizeM, false, []), sizeM.precio);
+});
+
+test('el buscador del panel encuentra las reservas por su boleta: enviada, sin enviar o faltante', () => {
+  const transfer = { payment: 'transfer', status: 'pagada' };
+  assert.match(receiptSearchText(transfer), /^sin boleta/);
+  assert.match(receiptSearchText({ ...transfer, receipt: { mailed: true } }), /^boleta enviada$/);
+  assert.match(receiptSearchText({ ...transfer, receipt: { mailed: false } }), /^boleta sin enviar/);
+  const named = { ...transfer, receipt: { mailed: true, name: 'Boleta 123.pdf', file: 'F-0000AAAA-boleta.pdf' } };
+  assert.match(receiptSearchText(named), /Boleta 123\.pdf/);
+  assert.match(receiptSearchText(named), /F-0000AAAA-boleta\.pdf/);
+  // "sin boleta" no debe encontrar las que ya la tienen.
+  assert.doesNotMatch(receiptSearchText({ ...transfer, receipt: { mailed: false } }), /sin boleta/);
+  for (const order of [
+    { payment: 'flow', status: 'pagada' },
+    { ...transfer, status: 'nueva' },
+    { ...transfer, status: 'cancelada' },
+    { ...transfer, dataDeletedAt: '2026-01-01' },
+    { status: 'pagada' }
+  ])
+    assert.equal(receiptSearchText(order), '', JSON.stringify(order));
 });

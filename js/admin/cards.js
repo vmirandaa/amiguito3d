@@ -449,7 +449,8 @@ function receiptEditor(order) {
         { href: '/api/admin/receipt/' + order.code, target: '_blank', rel: 'noopener' },
         'Ver la boleta guardada'
       );
-    sent.replaceChildren(text, link || '');
+    // El nombre con que se subió, para reconocerla (y encontrarla con el buscador).
+    sent.replaceChildren(text, receipt.name ? receipt.name + '. ' : '', link || '');
     sent.classList.toggle('is-pending', !receipt.mailed);
   }
   send.addEventListener('click', async () => {
@@ -465,7 +466,15 @@ function receiptEditor(order) {
     try {
       const result = await requestJson(
         '/api/admin/orders/' + order.code + '/receipt',
-        { method: 'POST', headers: { 'content-type': file.type || 'application/octet-stream' }, body: file },
+        {
+          method: 'POST',
+          // El nombre va codificado: una cabecera no admite tildes ni eñes.
+          headers: {
+            'content-type': file.type || 'application/octet-stream',
+            'x-file-name': encodeURIComponent(file.name)
+          },
+          body: file
+        },
         'No se pudo enviar la boleta.'
       ).catch(endSessionOn401);
       order.receipt = result.receipt;

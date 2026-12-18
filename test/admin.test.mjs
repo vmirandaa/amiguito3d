@@ -72,10 +72,10 @@ fs.writeFileSync(
 );
 
 // Llama a una ruta como lo haría el servidor y devuelve { status, body, cookie }.
-function call(handler, { method = 'POST', body = '', cookie = '' } = {}, ...args) {
+function call(handler, { method = 'POST', body = '', cookie = '', headers = {} } = {}, ...args) {
   const bytes = Buffer.isBuffer(body) ? body : Buffer.from(typeof body === 'string' ? body : JSON.stringify(body));
   const request = Readable.from([bytes]);
-  Object.assign(request, { method, headers: { cookie }, socket: { remoteAddress: '127.0.0.1' } });
+  Object.assign(request, { method, headers: { cookie, ...headers }, socket: { remoteAddress: '127.0.0.1' } });
   return new Promise((resolve) => {
     const response = {
       setHeader(name, value) {
@@ -236,8 +236,12 @@ test('boleta: solo en transferencias pagadas, solo PDF/JPG/PNG; se guarda, llega
     [first.body.mail, first.body.receipt.file, first.body.receipt.mailed],
     ['sent', CODE_T + '-boleta.png', true]
   );
-  const second = await admin(receiptPath, { body: pdf });
+  assert.equal('name' in first.body.receipt, false, 'sin cabecera con el nombre, no se inventa uno');
+  // El nombre original llega codificado; las carpetas no pasan.
+  const named = { 'x-file-name': encodeURIComponent('C:\\boletas\\Boleta N° 123 Ñuñoa.pdf') };
+  const second = await admin(receiptPath, { body: pdf, headers: named });
   assert.equal(second.body.receipt.file, CODE_T + '-boleta.pdf');
+  assert.equal(second.body.receipt.name, 'Boleta N° 123 Ñuñoa.pdf');
   assert.deepEqual(fs.readFileSync(saved('pdf')), pdf);
   assert.equal(fs.existsSync(saved('png')), false, 'la boleta anterior, de otro tipo, no queda huérfana');
   assert.equal(fs.existsSync(saved('pdf') + '.tmp'), false);

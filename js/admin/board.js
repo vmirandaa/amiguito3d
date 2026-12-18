@@ -1,5 +1,5 @@
 // Resumen del mes, filtro por estado, buscador y exportación a CSV, sobre las tarjetas de cards.js.
-import { formatPrice, SPECIES_LABELS, STATE_LABELS } from '../rules.js';
+import { formatPrice, SPECIES_LABELS, STATE_LABELS, receiptSearchText } from '../rules.js';
 import { el, setMessage } from '../dom.js';
 import { toCsv, csvDate } from '../csv.js';
 import { boardMessage, plainText, byText, rememberChoice } from './shared.js';
@@ -96,9 +96,8 @@ filterSelect.addEventListener('change', () => {
 });
 function matchesSearch(order, query) {
   if (!query) return true;
-  return [order.code, order.name, order.email, order.petName, order.notes, order.petNotes].some((value) =>
-    plainText(value).includes(query)
-  );
+  const fields = [order.code, order.name, order.email, order.petName, order.notes, order.petNotes];
+  return [...fields, receiptSearchText(order)].some((value) => plainText(value).includes(query));
 }
 searchInput.addEventListener('input', () => refreshBoard());
 
