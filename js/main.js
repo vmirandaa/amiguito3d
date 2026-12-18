@@ -1,5 +1,5 @@
 import { loadCatalog } from './catalog.js';
-import { loadViewer, SAMPLE_WHITE, viewerMaterials, paintMaterials } from './viewer.js';
+import { loadViewer, createViewer, SAMPLE_WHITE, viewerMaterials, paintMaterials } from './viewer.js';
 import { canPaint, formatPrice } from './rules.js';
 import { el, PHONE_QUERY } from './dom.js';
 import { loadSite, whatsappLink, formatPhone, payMode, applyPayTexts } from './site.js';
@@ -144,21 +144,22 @@ function startHeroModel() {
   // Sin visor o sin modelo (evento error) queda la imagen fija. 'eager': el espacio está oculto hasta que
   // carga, así que con 'lazy' nunca empezaría.
   loadViewer().catch(() => {});
-  const viewer = document.createElement('model-viewer');
-  viewer.setAttribute('src', 'assets/models/sample-figure.glb');
-  viewer.setAttribute('alt', 'Amiguito 3D de muestra, en blanco como se imprime');
-  viewer.setAttribute('loading', 'eager');
-  viewer.setAttribute('camera-controls', '');
-  viewer.setAttribute('disable-zoom', '');
-  viewer.setAttribute('disable-pan', '');
-  viewer.setAttribute('touch-action', 'pan-y');
-  viewer.setAttribute('interaction-prompt', 'none');
-  viewer.setAttribute('shadow-intensity', '0');
-  viewer.setAttribute('environment-image', 'neutral');
-  // Más luz que en el resto del sitio: en la portada oscura la figura tiene que verse blanca.
-  viewer.setAttribute('exposure', '1.15');
-  viewer.setAttribute('field-of-view', '24deg');
-  viewer.setAttribute('camera-orbit', '25deg 78deg auto');
+  const viewer = createViewer({
+    src: 'assets/models/sample-figure.glb',
+    alt: 'Amiguito 3D de muestra, en blanco como se imprime',
+    loading: 'eager',
+    'camera-controls': '',
+    'disable-zoom': '',
+    'disable-pan': '',
+    'touch-action': 'pan-y',
+    'interaction-prompt': 'none',
+    'shadow-intensity': '0',
+    'environment-image': 'neutral',
+    // Más luz que en el resto del sitio: en la portada oscura la figura tiene que verse blanca.
+    exposure: '1.15',
+    'field-of-view': '24deg',
+    'camera-orbit': '25deg 78deg auto'
+  });
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     viewer.setAttribute('auto-rotate', '');
     viewer.setAttribute('rotation-per-second', '18deg');

@@ -3,7 +3,7 @@
 // imagen, así que van en el paso 1, pero su precio se suma aquí.
 import { el, PHONE_QUERY, showFieldError, clearFieldError } from '../dom.js';
 import { loadCatalog } from '../catalog.js';
-import { requestJson } from '../api.js';
+import { requestJson, jsonPost } from '../api.js';
 import {
   BASE_NAME_MAX,
   LAST_ORDER_KEY,
@@ -72,12 +72,10 @@ export function setOrderStatus(message, kind) {
   orderStatus.className = 'order-status' + (kind ? ' ' + kind : '');
 }
 function selectedSize() {
-  const checked = sizeOptions.querySelector('input:checked');
-  return checked ? checked.value : '';
+  return checkedValue('size', '');
 }
 function selectedFinish() {
-  const checked = orderForm.querySelector('input[name="finish"]:checked');
-  return checked ? checked.value : 'blanco';
+  return checkedValue('finish', 'blanco');
 }
 // Botón de reservar: solo con una vista previa lista y sin otra en curso.
 export function syncOrderButtons() {
@@ -490,12 +488,8 @@ orderForm.addEventListener('submit', async (event) => {
   try {
     const result = await requestJson(
       '/api/order',
-      {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        // Lo que no corresponde (la dedicatoria sin regalo, el nombre sin una base que lo lleve) lo descarta el servidor.
-        body: JSON.stringify({ ...data, taskId: state.taskId, quantity: extras.quantity, gift: 'gift' in data })
-      },
+      // Lo que no corresponde (la dedicatoria sin regalo, el nombre sin una base que lo lleve) lo descarta el servidor.
+      jsonPost({ ...data, taskId: state.taskId, quantity: extras.quantity, gift: 'gift' in data }),
       'No se pudo registrar la reserva.'
     );
     orderSent = true;

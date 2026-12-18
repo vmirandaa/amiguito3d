@@ -103,7 +103,6 @@ export const tripo = {
   configured: () => Boolean(apiKey()),
   // Créditos según la tarifa publicada: imagen 5 (US$ 0,05); 3D sin colores 20 (US$ 0,20), porque la figura es blanca.
   creditsPerPreview: () => 5,
-  creditsPerModel: () => 20,
 
   async start({ photos, prompt }) {
     const main = photos.find((photo) => photo.label === 'Front') || photos[0];
@@ -138,12 +137,8 @@ export const tripo = {
       case 'banned':
       case 'expired':
         console.error(
-          'Tripo: la tarea ' +
-            ref.taskId +
-            ' terminó en "' +
-            data.status +
-            '"' +
-            (data.error_code ? ' (código ' + data.error_code + ')' : '') +
+          `Tripo: la tarea ${ref.taskId} terminó en "${data.status}"` +
+            (data.error_code ? ` (código ${data.error_code})` : '') +
             (data.error_message ? ': ' + data.error_message : '')
         );
         return {

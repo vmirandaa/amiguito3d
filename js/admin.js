@@ -1,7 +1,7 @@
 // Panel del taller (admin.html): ingreso, carga de reservas, "Actualizar", salir y sesión vencida.
 // Las partes están en js/admin/: board.js (resumen, filtros, búsqueda y CSV), cards.js (tarjetas, envío y notas),
 // photos.js, model.js, contacts.js y shared.js (lo común).
-import { request, requestJson } from './api.js';
+import { request, requestJson, jsonPost } from './api.js';
 import { boardMessage, session, endSessionOn401 } from './admin/shared.js';
 import { setMessage } from './dom.js';
 import { showOrders } from './admin/board.js';
@@ -99,11 +99,7 @@ loginForm.addEventListener('submit', async (event) => {
   try {
     await request(
       '/api/admin/login',
-      {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ user: loginUser.value.trim(), password: loginPassword.value })
-      },
+      jsonPost({ user: loginUser.value.trim(), password: loginPassword.value }),
       'No se pudo ingresar.'
     );
     loginPassword.value = '';

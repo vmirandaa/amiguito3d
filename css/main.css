@@ -828,12 +828,12 @@ legend {
   flex-direction: column;
   gap: var(--space-xs);
 }
-.field-block > label, .field-block > legend, .field-block .tail-describe > label {
+.field-block > label, .field-block > legend {
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--color-ink);
 }
-.field-block > label span, .field-block > legend span, .field-block .tail-describe > label span {
+.field-block > label span, .field-block > legend span {
   font-weight: 400;
   color: var(--color-muted);
 }
@@ -898,12 +898,6 @@ legend {
   background-position: calc(100% - 22px) 52%, calc(100% - 16px) 52%;
   background-size: 6px 6px;
   background-repeat: no-repeat;
-}
-
-.choice-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
 }
 
 .choice {
@@ -977,7 +971,7 @@ legend {
   cursor: pointer;
 }
 
-.upload-mode, .finish-toggle {
+.upload-mode {
   display: inline-grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
@@ -987,7 +981,7 @@ legend {
   border-radius: var(--radius-pill);
   background: var(--color-paper-2);
 }
-.upload-mode button, .finish-toggle button {
+.upload-mode button {
   min-height: 40px;
   padding: 0 var(--space-md);
   border: 0;
@@ -999,17 +993,17 @@ legend {
   white-space: nowrap;
   transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
 }
-.upload-mode button:hover:not(:disabled), .finish-toggle button:hover:not(:disabled) {
+.upload-mode button:hover:not(:disabled) {
   color: var(--color-ink);
 }
-.upload-mode button:active:not(:disabled), .finish-toggle button:active:not(:disabled) {
+.upload-mode button:active:not(:disabled) {
   transform: translateY(1px);
 }
-.upload-mode button:disabled, .finish-toggle button:disabled {
+.upload-mode button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
-.upload-mode button[aria-pressed=true], .finish-toggle button[aria-pressed=true] {
+.upload-mode button[aria-pressed=true] {
   background: var(--color-accent);
   color: var(--color-accent-ink);
 }
@@ -1140,6 +1134,7 @@ legend {
   gap: var(--space-lg);
   align-self: end;
   padding-bottom: var(--space-xl);
+  container-type: inline-size;
 }
 
 @media (min-width: 60.0625rem) {
@@ -1148,10 +1143,6 @@ legend {
     padding-bottom: 0;
   }
 }
-.hero-copy {
-  container-type: inline-size;
-}
-
 .hero h1 {
   font-size: min(var(--text-display), 11cqi);
 }
@@ -1560,10 +1551,6 @@ legend {
   grid-area: 1/1;
 }
 
-.faq-list {
-  grid-area: 1/2/span 2;
-}
-
 .faq-intro {
   grid-area: 2/1;
   display: flex;
@@ -1587,6 +1574,9 @@ legend {
   align-self: stretch;
 }
 
+.faq-list {
+  grid-area: 1/2/span 2;
+}
 .faq-list details {
   border-bottom: var(--rule-hair) solid var(--color-rule);
 }

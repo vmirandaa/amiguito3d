@@ -121,7 +121,7 @@
   &:active { transform: translateY(1px); }
   &:disabled, &[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; transform: none; }
 }
-// Principal: la píldora del acento (celeste de noche, azul marino de día), una por pantalla
+// Principal: la píldora del acento naranja, una por pantalla
 .button-dark, .nav-cta {
   background: var(--color-accent);
   color: var(--color-accent-ink);

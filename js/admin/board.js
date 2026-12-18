@@ -2,7 +2,7 @@
 import { formatPrice, SPECIES_LABELS, STATE_LABELS } from '../rules.js';
 import { el, setMessage } from '../dom.js';
 import { toCsv, csvDate } from '../csv.js';
-import { boardMessage, plainText } from './shared.js';
+import { boardMessage, plainText, byText, rememberChoice } from './shared.js';
 import { renderCards, arrangeCards, showCards, restoreDrafts } from './cards.js';
 
 const statsBox = document.querySelector('#admin-stats');
@@ -108,29 +108,15 @@ const byDate = (order) => new Date(order.createdAt).getTime() || 0;
 const SORTS = {
   recientes: (a, b) => byDate(b) - byDate(a),
   antiguas: (a, b) => byDate(a) - byDate(b),
-  cliente: (a, b) => (a.name || '').localeCompare(b.name || '', 'es', { sensitivity: 'base' }),
-  mascota: (a, b) => (a.petName || '').localeCompare(b.petName || '', 'es', { sensitivity: 'base' }),
+  cliente: byText('name'),
+  mascota: byText('petName'),
   precio: (a, b) => (Number(b.price) || 0) - (Number(a.price) || 0)
 };
-const SORT_KEY = 'amiguito-admin-orden';
-try {
-  const saved = window.localStorage.getItem(SORT_KEY);
-  if (saved in SORTS) sortSelect.value = saved;
-} catch {
-  /* sin almacenamiento: queda el orden por defecto */
-}
 function sortBoard() {
   const compare = SORTS[sortSelect.value] || SORTS.recientes;
   arrangeCards((a, b) => Boolean(b.overdue) - Boolean(a.overdue) || compare(a, b));
 }
-sortSelect.addEventListener('change', () => {
-  try {
-    window.localStorage.setItem(SORT_KEY, sortSelect.value);
-  } catch {
-    /* sin almacenamiento: el orden vale hasta recargar */
-  }
-  sortBoard();
-});
+rememberChoice(sortSelect, 'amiguito-admin-orden', SORTS, sortBoard);
 
 // Las reservas que pasan el filtro por estado y la búsqueda: las de la lista y las que van al CSV.
 function visibleOrders() {

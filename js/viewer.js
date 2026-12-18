@@ -23,6 +23,12 @@ export function loadViewer() {
   });
   return viewerLoading;
 }
+// Un visor con sus atributos. Van como atributos y no como propiedades: el visor puede no estar cargado todavía.
+export function createViewer(attributes) {
+  const viewer = document.createElement('model-viewer');
+  for (const [name, value] of Object.entries(attributes)) viewer.setAttribute(name, value);
+  return viewer;
+}
 const PRINT_WHITE = [0.93, 0.92, 0.89, 1]; // blanco del creador y el panel
 export const SAMPLE_WHITE = [0.88, 0.87, 0.83, 1]; // blanco algo más cálido de la portada y Mi pedido
 // Guarda los colores originales de cada material para poder volver a ellos después de mostrarla en blanco.

@@ -1,6 +1,6 @@
 // Formulario de contacto de la portada (preguntas frecuentes). Lo recibe el servidor en /api/contact, con la misma
 // protección que el creador: un pase firmado que se pide al abrir la página y que sirve una vez.
-import { requestJson } from './api.js';
+import { requestJson, jsonPost, fetchPass } from './api.js';
 import { showFieldError, clearFieldError, setMessage, PHONE_QUERY } from './dom.js';
 
 const form = document.querySelector('#contact-form');
@@ -27,22 +27,10 @@ if (openButton && window.matchMedia(PHONE_QUERY).matches) {
 }
 
 async function refreshPass() {
-  try {
-    pass = (await requestJson('/api/pass', { cache: 'no-store' })).pass || '';
-  } catch {
-    pass = ''; // sin servidor (por ejemplo, el sitio publicado solo como páginas): se avisa al enviar
-  }
+  pass = await fetchPass();
 }
 function post(body) {
-  return requestJson(
-    '/api/contact',
-    {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-amiguito-pass': pass },
-      body: JSON.stringify(body)
-    },
-    'No pudimos enviar tu mensaje.'
-  );
+  return requestJson('/api/contact', jsonPost(body, { 'x-amiguito-pass': pass }), 'No pudimos enviar tu mensaje.');
 }
 refreshPass();
 form.addEventListener('input', (event) => clearFieldError(event.target));

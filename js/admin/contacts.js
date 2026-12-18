@@ -1,7 +1,7 @@
 // Mensajes del formulario de contacto: se responden por correo y se marcan como respondidos (o vuelven a nuevos).
-import { requestJson } from '../api.js';
+import { requestJson, jsonPost } from '../api.js';
 import { el, setMessage } from '../dom.js';
-import { boardMessage, endSessionOn401, plainText } from './shared.js';
+import { boardMessage, endSessionOn401, plainText, byText, rememberChoice } from './shared.js';
 
 const contactsBox = document.querySelector('#admin-contacts');
 const messagesView = document.querySelector('#messages-view');
@@ -63,25 +63,11 @@ const byDate = (contact) => new Date(contact.at).getTime() || 0;
 const SORTS = {
   recientes: (a, b) => byDate(b) - byDate(a),
   antiguos: (a, b) => byDate(a) - byDate(b),
-  nombre: (a, b) => (a.name || '').localeCompare(b.name || '', 'es', { sensitivity: 'base' })
+  nombre: byText('name')
 };
 // El orden elegido queda guardado en este navegador, como el de las reservas.
-const SORT_KEY = 'amiguito-admin-orden-mensajes';
-try {
-  const saved = window.localStorage.getItem(SORT_KEY);
-  if (saved in SORTS) sortSelect.value = saved;
-} catch {
-  /* sin almacenamiento: queda el orden por defecto */
-}
+rememberChoice(sortSelect, 'amiguito-admin-orden-mensajes', SORTS, () => renderContacts());
 filterSelect.addEventListener('change', renderContacts);
-sortSelect.addEventListener('change', () => {
-  try {
-    window.localStorage.setItem(SORT_KEY, sortSelect.value);
-  } catch {
-    /* sin almacenamiento: el orden vale hasta recargar */
-  }
-  renderContacts();
-});
 searchInput.addEventListener('input', renderContacts);
 
 function renderContacts() {
@@ -159,11 +145,7 @@ async function mark(contact, button) {
   try {
     const { replied } = await requestJson(
       '/api/admin/contact/' + contact.id,
-      {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ replied: !contact.replied })
-      },
+      jsonPost({ replied: !contact.replied }),
       'No se pudo marcar el mensaje.'
     ).catch(endSessionOn401);
     contact.replied = replied;

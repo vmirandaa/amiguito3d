@@ -49,7 +49,7 @@ $nav-roomy: 75rem;
 }
 
 
-// Escenario con luz (dirección Cinematográfica): noche en los dos modos, con la luz celeste que sube desde abajo.
+// Escenario con luz (dirección Cinematográfica): noche en los dos modos, con la luz cálida que sube desde abajo.
 // Para los visores 3D, el escenario de la 404 y los diálogos del panel: la figura blanca siempre se ve.
 // El texto encima usa --color-band-ink / --color-band-muted, que son claros sobre esta noche también de día.
 @mixin stage-light {

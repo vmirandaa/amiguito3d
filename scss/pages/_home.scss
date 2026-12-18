@@ -1,5 +1,5 @@
 // Portada: la dirección Cinematográfica. Escenas que se mueven con el scroll (js/main.js entrega --p, --pin y --page),
-// la figura iluminada por una luz celeste, la galería en una banda al revés y las tallas a escala.
+// la figura iluminada por una luz cálida, la galería en una banda al revés y las tallas a escala.
 // Sin script o con "reducir movimiento", todo queda quieto y visible.
 @use '../mixins' as *;
 
@@ -32,10 +32,9 @@
   min-height: min(calc(100svh - var(--nav-height)), 820px);
   padding-block: var(--space-2xl);
 }
-.hero-copy { display: grid; gap: var(--space-lg); align-self: end; padding-bottom: var(--space-xl); }
+.hero-copy { display: grid; gap: var(--space-lg); align-self: end; padding-bottom: var(--space-xl); container-type: inline-size; }
 // En pantallas anchas el texto va a media altura de la figura, no pegado abajo.
 @media (min-width: 60.0625rem) { .hero-copy { align-self: center; padding-bottom: 0; } }
-.hero-copy { container-type: inline-size; }
 // Siempre en dos líneas: cada mitad no se parte y el tamaño se ajusta al ancho de la columna (cqi), en celular y computador.
 .hero h1 { font-size: min(var(--text-display), 11cqi); span { display: block; white-space: nowrap; } }
 .hero-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
@@ -111,7 +110,7 @@
 .gallery { background: var(--color-band-paper); color: var(--color-band-ink); padding-block: var(--space-3xl); overflow: clip; }
 .gallery .section-head--split p { color: var(--color-band-muted); }
 .gallery-sticky { position: relative; isolation: isolate; }
-// De noche la galería es un escenario: misma noche que el sitio y una luz celeste que sube desde abajo, como en la portada.
+// De noche la galería es un escenario: misma noche que el sitio y una luz cálida que sube desde abajo, como en la portada.
 :root[data-mode="dark"] {
   // La luz va en una capa de todo el ancho de la pantalla (la escena mide lo que el contenedor) y se desvanece abajo,
   // así no se ven sus bordes ni un corte al terminar la sección.
@@ -224,7 +223,6 @@
 // En el HTML van título, respuestas y contacto (el orden que se lee en celular); en escritorio el título y el
 // contacto quedan en la columna izquierda y las respuestas a la derecha.
 .faq-head { grid-area: 1 / 1; }
-.faq-list { grid-area: 1 / 2 / span 2; }
 .faq-intro {
   grid-area: 2 / 1;
   display: flex;
@@ -243,6 +241,7 @@
   .field-block { align-self: stretch; }
 }
 .faq-list {
+  grid-area: 1 / 2 / span 2;
   details { border-bottom: var(--rule-hair) solid var(--color-rule); }
   summary {
     display: flex;

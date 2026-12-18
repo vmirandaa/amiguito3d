@@ -1,6 +1,7 @@
 // Datos públicos del negocio que entrega el servidor (/api/site). Se piden una sola vez por página.
 // Sin número configurado, phone queda vacío y no se muestra nada.
 import './api.js'; // en GitHub Pages carga la demo antes de pedir /api/site
+import { LAST_ORDER_KEY } from './rules.js';
 
 let site;
 export function loadSite() {
@@ -74,4 +75,13 @@ export function whatsappLink(phone, text) {
 export function formatPhone(phone) {
   const cl = phone.match(/^56(9)(\d{4})(\d{4})$/);
   return cl ? '+56 ' + cl.slice(1).join(' ') : '+' + phone;
+}
+
+// La última reserva hecha en este navegador ({ code, email }), o null sin almacenamiento o con el dato dañado.
+export function readLastOrder() {
+  try {
+    return JSON.parse(window.localStorage.getItem(LAST_ORDER_KEY));
+  } catch {
+    return null;
+  }
 }

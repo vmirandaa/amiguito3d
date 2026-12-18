@@ -1,9 +1,9 @@
 // Página "Mi pedido": seguimiento para clientes (código + correo). El ingreso de administrador está en admin.html.
-import { loadViewer, SAMPLE_WHITE, viewerMaterials, paintMaterials } from './viewer.js';
-import { ORDER_CODE, LAST_ORDER_KEY, formatPrice, figureText, SPECIES_LABELS, transferRows } from './rules.js';
-import { request, requestJson } from './api.js';
+import { loadViewer, createViewer, SAMPLE_WHITE, viewerMaterials, paintMaterials } from './viewer.js';
+import { ORDER_CODE, formatPrice, figureText, SPECIES_LABELS, transferRows } from './rules.js';
+import { request, requestJson, jsonPost } from './api.js';
 import { el, showFieldError, clearFieldError, setMessage } from './dom.js';
-import { loadSite, whatsappLink } from './site.js';
+import { loadSite, whatsappLink, readLastOrder } from './site.js';
 
 const trackForm = document.querySelector('#tracking-form');
 const trackCode = document.querySelector('#tracking-code');
@@ -157,11 +157,7 @@ trackForm.addEventListener('submit', async (event) => {
   if (!email || !trackEmail.checkValidity()) return showFieldError(trackEmail, 'Revisa tu correo.');
   setMessage(trackMessage, 'Buscando tu reserva…');
   try {
-    const result = await requestJson(
-      '/api/tracking',
-      { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, email }) },
-      'No pudimos buscar tu reserva.'
-    );
+    const result = await requestJson('/api/tracking', jsonPost({ code, email }), 'No pudimos buscar tu reserva.');
     tracked = { code: result.code, email };
     setMessage(trackMessage, '');
     renderTracking(result);
@@ -187,11 +183,7 @@ async function showPreview(order) {
   if (!order.hasPreview || !tracked) return;
   const asked = tracked;
   try {
-    const response = await fetch('/api/tracking/preview', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(asked)
-    });
+    const response = await fetch('/api/tracking/preview', jsonPost(asked));
     if (!response.ok || tracked !== asked) return;
     previewUrl = URL.createObjectURL(await response.blob());
     trackPreview.src = previewUrl;
@@ -211,24 +203,21 @@ trackViewButton.addEventListener('click', async () => {
   setMessage(figureMessage, ''); // el error de un intento anterior ya no aplica
   try {
     const [response] = await Promise.all([
-      request(
-        '/api/tracking/model',
-        { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(asked) },
-        'No pudimos cargar el amiguito.'
-      ),
+      request('/api/tracking/model', jsonPost(asked), 'No pudimos cargar el amiguito.'),
       loadViewer()
     ]);
     const blob = await response.blob();
     if (tracked !== asked) return;
     modelUrl = URL.createObjectURL(blob);
-    const viewer = document.createElement('model-viewer');
-    viewer.setAttribute('camera-controls', '');
-    viewer.setAttribute('touch-action', 'pan-y');
-    viewer.setAttribute('auto-rotate', '');
-    viewer.setAttribute('shadow-intensity', '1');
-    viewer.setAttribute('environment-image', 'neutral');
-    viewer.setAttribute('exposure', '0.9');
-    viewer.setAttribute('alt', 'Vista 3D de tu amiguito, en blanco como se imprime');
+    const viewer = createViewer({
+      'camera-controls': '',
+      'touch-action': 'pan-y',
+      'auto-rotate': '',
+      'shadow-intensity': '1',
+      'environment-image': 'neutral',
+      exposure: '0.9',
+      alt: 'Vista 3D de tu amiguito, en blanco como se imprime'
+    });
     viewer.addEventListener('load', () => paintMaterials(viewerMaterials(viewer), true, SAMPLE_WHITE), { once: true });
     viewer.src = modelUrl;
     trackViewerBox.replaceChildren(viewer);
@@ -252,12 +241,7 @@ if (startCode && ORDER_CODE.test(startCode.toUpperCase())) trackCode.value = sta
 // Reservada en este navegador: el código y el correo ya quedan escritos. Desde el enlace de la reserva
 // (?codigo=… igual al guardado) además se busca sola; entrando por el menú se espera el botón, porque una reserva
 // con Flow que no se pagó no existe y saldría un error sin que la persona haya hecho nada.
-let lastOrder = null;
-try {
-  lastOrder = JSON.parse(window.localStorage.getItem(LAST_ORDER_KEY));
-} catch {
-  /* sin almacenamiento o dato dañado */
-}
+const lastOrder = readLastOrder();
 const remembered = lastOrder?.code && lastOrder.email && (!startCode || startCode.toUpperCase() === lastOrder.code);
 if (remembered) {
   trackCode.value = lastOrder.code;

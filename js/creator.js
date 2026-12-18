@@ -5,10 +5,10 @@
 //   waiting.js  pantalla de espera mientras se genera
 //   order.js   tamaño, extras, total y reserva
 import { loadViewer, VIEWER_HINT } from './viewer.js';
-import { requestJson, DEMO } from './api.js';
+import { requestJson, jsonPost, fetchPass, DEMO } from './api.js';
 import { PHONE_QUERY } from './dom.js';
-import { MAX_PREVIEWS, LAST_ORDER_KEY } from './rules.js';
-import { loadSite } from './site.js';
+import { MAX_PREVIEWS } from './rules.js';
+import { loadSite, readLastOrder } from './site.js';
 import { form, selectedFiles, state, onChange, showState, missingSteps, joinList, wait } from './creator/shared.js';
 import { photosToSend, currentUploadMode, savedPhotos, restorePhotos } from './creator/photos.js';
 import './creator/wizard.js';
@@ -141,12 +141,7 @@ checkServer();
 // El servidor lo entrega al abrir la página y lo exige para generar. Cada pase sirve una vez.
 let previewPass = '';
 async function refreshPass() {
-  try {
-    const result = await requestJson('/api/pass', { cache: 'no-store' });
-    previewPass = result.pass || '';
-  } catch {
-    previewPass = '';
-  }
+  previewPass = await fetchPass();
 }
 refreshPass();
 function startGeneration(payload) {
@@ -195,7 +190,7 @@ async function runGeneration({ id = null, done = false, again = false, quiet = f
     if (again)
       await requestJson(
         '/api/again/' + encodeURIComponent(id),
-        { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(lookChoices()) },
+        jsonPost(lookChoices()),
         'No se pudo pedir otra vista previa.'
       );
     if (!id) {
@@ -334,7 +329,7 @@ function showChoices(id, images, chosen) {
         try {
           const result = await requestJson(
             '/api/choose/' + encodeURIComponent(id),
-            { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ index }) },
+            jsonPost({ index }),
             'No se pudo elegir esa vista previa.'
           );
           previewImage.src = thumb.src;
@@ -373,12 +368,7 @@ async function show3d(code, email, awaitingPayment) {
   note.className = 'model-note';
   note.textContent = 'Tu amiguito en 3D aparecerá aquí en un par de minutos.';
   modelStage.after(note);
-  const ask = (path) =>
-    fetch(path, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ code, email })
-    });
+  const ask = (path) => fetch(path, jsonPost({ code, email }));
   // Unos 2 minutos en el servicio; se consulta cada 10 segundos, hasta 15 minutos.
   for (let tries = 0; tries < 90; tries += 1) {
     await wait(10000);
@@ -502,19 +492,10 @@ const payment = readPaymentResult();
 // Al volver de pagar, la página parte de cero: la vista previa elegida y el 3D se piden con el código y el correo que
 // se guardaron antes de ir a Flow (si no están, queda el aviso con el enlace a Mi pedido).
 async function showPaidFigure() {
-  let last = null;
-  try {
-    last = JSON.parse(window.localStorage.getItem(LAST_ORDER_KEY));
-  } catch {
-    /* sin almacenamiento */
-  }
+  const last = readLastOrder();
   const code = document.querySelector('#order-status .order-code')?.textContent;
   if (!last?.email || last.code !== code) return;
-  const preview = await fetch('/api/tracking/preview', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ code, email: last.email })
-  }).catch(() => null);
+  const preview = await fetch('/api/tracking/preview', jsonPost({ code, email: last.email })).catch(() => null);
   if (preview?.ok) {
     previewImage.src = URL.createObjectURL(await preview.blob());
     previewImage.hidden = false;

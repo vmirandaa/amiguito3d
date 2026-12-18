@@ -33,6 +33,14 @@ import { handleContact } from './lib/contact.mjs';
 import { handleHealth } from './lib/health.mjs';
 
 // Rutas fijas de la API: "MÉTODO /ruta" → función que la atiende.
+// Rutas de una vista previa: /api/<acción>/<id>.
+const TASK_ROUTES = {
+  'GET status': (id, request, response) => handleStatus(id, response),
+  'GET image': (id, request, response) =>
+    handleImage(id, response, URL.parse(request.url, 'http://x')?.searchParams.get('n') ?? null),
+  'POST choose': handleChoose,
+  'POST again': handleAgain
+};
 const ROUTES = {
   'GET /api/pass': (request, response) => sendJson(response, 200, { pass: issuePass() }),
   'GET /api/health': handleHealth,
@@ -66,19 +74,9 @@ async function route(request, response) {
   const fixed = ROUTES[method + ' ' + pathname];
   if (fixed) return await fixed(request, response);
   if (pathname.startsWith('/api/admin/')) return await handleAdmin(request, response, pathname);
-  const statusMatch = pathname.match(/^\/api\/status\/([0-9a-f-]{36})$/i);
-  if (method === 'GET' && statusMatch) return await handleStatus(statusMatch[1], response);
-  const imageMatch = pathname.match(/^\/api\/image\/([0-9a-f-]{36})$/i);
-  if (method === 'GET' && imageMatch)
-    return await handleImage(
-      imageMatch[1],
-      response,
-      URL.parse(request.url, 'http://x')?.searchParams.get('n') ?? null
-    );
-  const chooseMatch = pathname.match(/^\/api\/choose\/([0-9a-f-]{36})$/i);
-  if (method === 'POST' && chooseMatch) return await handleChoose(chooseMatch[1], request, response);
-  const againMatch = pathname.match(/^\/api\/again\/([0-9a-f-]{36})$/i);
-  if (method === 'POST' && againMatch) return await handleAgain(againMatch[1], request, response);
+  const [, action, id] = pathname.match(/^\/api\/(status|image|choose|again)\/([0-9a-f-]{36})$/i) || [];
+  const taskRoute = action && TASK_ROUTES[method + ' ' + action.toLowerCase()];
+  if (taskRoute) return await taskRoute(id, request, response);
   if (method !== 'GET') return sendJson(response, 405, { error: 'Método no permitido.' });
   const wantsHtml = String(request.headers.accept || '').includes('text/html') && !pathname.startsWith('/api/');
   return await serveStatic(
@@ -108,11 +106,10 @@ const server = http.createServer(async (request, response) => {
 server.listen(PORT, HOST, () => {
   console.log('AMIGUITO 3D disponible en http://' + HOST + ':' + PORT);
   console.log(
-    'Servicio 3D: ' +
-      provider.name +
+    `Servicio 3D: ${provider.name}` +
       (provider.configured()
         ? ' (configurado).'
-        : ' (falta ' + provider.keyName + ' en .env: las vistas previas están desactivadas).')
+        : ` (falta ${provider.keyName} en .env: las vistas previas están desactivadas).`)
   );
   const flow = flowSetup();
   console.log(
@@ -134,22 +131,14 @@ async function runPhotoRetention() {
   try {
     for (const item of await purgeOldPhotos())
       console.log(
-        'Retención de fotos: se borraron ' +
-          item.photos +
-          ' foto(s) de la reserva ' +
-          item.code +
-          ' (' +
-          item.status +
-          ').'
+        `Retención de fotos: se borraron ${item.photos} foto(s) de la reserva ${item.code} (${item.status}).`
       );
   } catch (error) {
     console.error('Retención de fotos: no se pudo revisar. ' + error.message);
   }
   try {
     for (const item of await purgeOldOrderData())
-      console.log(
-        'Borrado anual: se borraron el modelo y los datos personales de ' + item.code + ' (' + item.status + ').'
-      );
+      console.log(`Borrado anual: se borraron el modelo y los datos personales de ${item.code} (${item.status}).`);
   } catch (error) {
     console.error('Borrado anual: no se pudo revisar. ' + error.message);
   }

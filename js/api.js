@@ -33,3 +33,14 @@ export async function request(url, options, fallback) {
 export async function requestJson(url, options, fallback) {
   return readJson(await request(url, options, fallback));
 }
+// Opciones de fetch para enviar `data` como JSON por POST.
+export function jsonPost(data, headers = {}) {
+  return { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(data) };
+}
+// Pase del servidor contra envíos automáticos (sirve una vez); '' sin servidor (se avisa al enviar).
+export function fetchPass() {
+  return requestJson('/api/pass', { cache: 'no-store' }).then(
+    (result) => result.pass || '',
+    () => ''
+  );
+}
