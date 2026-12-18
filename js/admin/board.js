@@ -108,7 +108,9 @@ const byDate = (order) => new Date(order.createdAt).getTime() || 0;
 const SORTS = {
   recientes: (a, b) => byDate(b) - byDate(a),
   antiguas: (a, b) => byDate(a) - byDate(b),
-  cliente: (a, b) => (a.name || '').localeCompare(b.name || '', 'es', { sensitivity: 'base' })
+  cliente: (a, b) => (a.name || '').localeCompare(b.name || '', 'es', { sensitivity: 'base' }),
+  mascota: (a, b) => (a.petName || '').localeCompare(b.petName || '', 'es', { sensitivity: 'base' }),
+  precio: (a, b) => (Number(b.price) || 0) - (Number(a.price) || 0)
 };
 const SORT_KEY = 'amiguito-admin-orden';
 try {

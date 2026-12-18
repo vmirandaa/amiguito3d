@@ -65,8 +65,23 @@ const SORTS = {
   antiguos: (a, b) => byDate(a) - byDate(b),
   nombre: (a, b) => (a.name || '').localeCompare(b.name || '', 'es', { sensitivity: 'base' })
 };
+// El orden elegido queda guardado en este navegador, como el de las reservas.
+const SORT_KEY = 'amiguito-admin-orden-mensajes';
+try {
+  const saved = window.localStorage.getItem(SORT_KEY);
+  if (saved in SORTS) sortSelect.value = saved;
+} catch {
+  /* sin almacenamiento: queda el orden por defecto */
+}
 filterSelect.addEventListener('change', renderContacts);
-sortSelect.addEventListener('change', renderContacts);
+sortSelect.addEventListener('change', () => {
+  try {
+    window.localStorage.setItem(SORT_KEY, sortSelect.value);
+  } catch {
+    /* sin almacenamiento: el orden vale hasta recargar */
+  }
+  renderContacts();
+});
 searchInput.addEventListener('input', renderContacts);
 
 function renderContacts() {

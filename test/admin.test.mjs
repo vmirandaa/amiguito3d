@@ -44,7 +44,7 @@ Object.assign(process.env, {
   SMTP_USER: 'taller@prueba.test',
   SMTP_PASS: 'falsa'
 });
-const { handleAdminLogin, handleAdmin } = await import('../lib/admin.mjs');
+const { handleAdminLogin, handleAdmin, adminAccounts } = await import('../lib/admin.mjs');
 after(() => {
   smtp.close();
   fs.rmSync(dir, { recursive: true, force: true });
@@ -86,6 +86,30 @@ const admin = (pathname, options = {}) => call(handleAdmin, { cookie: session, .
 const orderPath = (kind) => '/api/admin/orders/' + CODE + '/' + kind;
 // Espera a que lleguen los correos pendientes (o a que pase un rato sin que llegue ninguno).
 const settle = () => new Promise((resolve) => setTimeout(resolve, 400));
+
+test('ADMIN_ACCOUNTS suma cuentas a la de ADMIN_USER, y cada una entra solo con su clave', async () => {
+  assert.deepEqual(
+    adminAccounts({
+      ADMIN_USER: 'taller',
+      ADMIN_PASSWORD: 'a',
+      ADMIN_ACCOUNTS: ' juan:clave:con:dos , sin-clave:, :x,maria:b'
+    }),
+    [
+      { user: 'taller', password: 'a' },
+      { user: 'juan', password: 'clave:con:dos' },
+      { user: 'maria', password: 'b' }
+    ]
+  );
+  assert.deepEqual(adminAccounts({ ADMIN_ACCOUNTS: 'maria:b' }), [{ user: 'maria', password: 'b' }]);
+  process.env.ADMIN_ACCOUNTS = 'maria:otra-clave';
+  try {
+    assert.equal((await call(handleAdminLogin, { body: { user: 'maria', password: 'otra-clave' } })).status, 200);
+    assert.equal((await call(handleAdminLogin, { body: { user: 'maria', password: 'clave-de-prueba' } })).status, 401);
+    assert.equal((await call(handleAdminLogin, { body: { user: 'taller', password: 'clave-de-prueba' } })).status, 200);
+  } finally {
+    delete process.env.ADMIN_ACCOUNTS;
+  }
+});
 
 test('sin sesión responde 401; código inexistente, 404; cuerpo dañado o vacío, 400', async () => {
   assert.equal(login.status, 200);
