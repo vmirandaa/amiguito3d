@@ -11,7 +11,7 @@ for (const link of document.querySelectorAll('[data-contact-email]')) {
 }
 
 // WhatsApp en el pie de cada página, antes del correo, solo si el servidor tiene un número configurado.
-// Los textos de pago dicen lo que el servidor ofrece (transferencia, Flow o las dos).
+// Los textos de pago dicen lo que el servidor ofrece (transferencia, Webpay o las dos).
 loadSite().then(({ payments }) => applyPayTexts(payMode(payments)));
 loadSite().then(({ phone }) => {
   if (!phone) return;

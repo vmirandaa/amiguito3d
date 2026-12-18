@@ -36,7 +36,7 @@ export const RECEIPT_MAX_BYTES = 5 * 1024 * 1024;
 export const RECEIPT_ACCEPT = '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png';
 // Palabras con que el buscador del panel encuentra una reserva según su boleta: "boleta" (todas las que la
 // llevan), "sin boleta" (pagadas por transferencia a las que falta), "boleta enviada" o "boleta sin enviar".
-// Vacío en las que no llevan boleta: Flow, sin pagar, canceladas o con los datos ya borrados.
+// Vacío en las que no llevan boleta: Webpay, sin pagar, canceladas o con los datos ya borrados.
 export function receiptSearchText(order) {
   if (order.payment !== 'transfer' || order.dataDeletedAt) return '';
   if (order.receipt)

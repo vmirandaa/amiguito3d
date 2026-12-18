@@ -103,9 +103,9 @@ export function buildOrderEmails(order, config) {
       ? 'Guardada como ' + order.previewFile + '. El 3D se genera solo y aparece en el panel.'
       : 'No se pudo guardar una copia'
   ]);
-  // Pagada con Flow: los correos salen recién con el pago confirmado y lo dicen.
-  const paid = order.payment === 'flow';
-  if (paid) shopRows.push(['Pago', 'Pagada con Flow']);
+  // Pagada con Webpay: los correos salen recién con el pago confirmado y lo dicen.
+  const paid = order.payment === 'webpay';
+  if (paid) shopRows.push(['Pago', 'Pagada con Webpay']);
   if (order.bank) shopRows.push(['Pago', 'Por transferencia: márcala pagada al ver el depósito']);
   const shopTitle = (paid ? 'Nueva reserva pagada ' : 'Nueva reserva ') + order.code;
   const shopClosing =
@@ -289,8 +289,8 @@ const ALERT_TEXT = {
     text: 'Las vistas previas están detenidas: Tripo no aceptó la clave. Revisa TRIPO_API_KEY en el archivo .env del servidor y reinícialo; mientras tanto, los clientes ven el mensaje "La vista previa no está disponible".'
   },
   'pago-revisar': {
-    subject: 'Revisa un pago en Flow',
-    text: 'Flow recibió un pago que el sitio no pudo confirmar solo (un monto distinto al de la reserva, o un segundo pago por la misma figura). La reserva no se borra: revisa el pago en el panel de Flow y, si corresponde, devuelve el cobro o márcala a mano. El detalle va arriba.'
+    subject: 'Revisa un pago de Webpay',
+    text: 'Webpay cobró un pago que el sitio no pudo confirmar solo (un monto distinto al de la reserva, o un segundo pago por la misma figura). La reserva no se borra: revisa el pago en el portal de Transbank y, si corresponde, devuelve el cobro o márcala a mano. El detalle va arriba.'
   },
   caido: {
     subject: 'Tripo no responde hace más de una hora',

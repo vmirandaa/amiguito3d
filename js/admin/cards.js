@@ -141,7 +141,7 @@ function paymentText(order) {
       text: order.status === 'cancelada' ? 'Era por transferencia.' : 'Pagada por transferencia.',
       pending: false
     };
-  if (order.payment === 'flow') return { text: 'Pagada con Flow.', pending: false };
+  if (order.payment === 'webpay') return { text: 'Pagada con Webpay.', pending: false };
   return { text: '', pending: false };
 }
 

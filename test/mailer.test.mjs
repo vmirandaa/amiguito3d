@@ -138,10 +138,10 @@ test('aviso de reservas atrasadas: al taller, con cada código y motivo; sin atr
   assert.equal(buildOverdueEmail([], config), null);
 });
 
-test('reserva pagada con Flow: los correos dicen que se recibió el pago', () => {
-  const [shop, customer] = buildOrderEmails({ ...order, payment: 'flow' }, config);
+test('reserva pagada con Webpay: los correos dicen que se recibió el pago', () => {
+  const [shop, customer] = buildOrderEmails({ ...order, payment: 'webpay' }, config);
   assert.match(shop.subject, /^Nueva reserva pagada/);
-  assert.match(shop.text, /Pagada con Flow/);
+  assert.match(shop.text, /Pagada con Webpay/);
   assert.match(customer.subject, /^Recibimos tu pago/);
   assert.match(customer.text, /empecemos a fabricar/);
   assert.doesNotMatch(customer.text, /confirmar el pago/);

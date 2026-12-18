@@ -29,8 +29,8 @@ const {
   purgeUnpaidOrders
 } = await import('../lib/orders.mjs');
 const { tasks } = await import('../lib/previews.mjs');
-const { startFakeFlow, flowEnv } = await import('../tools/fake-flow.mjs');
-const { flowConfig, createFlowPayment, FLOW_STATUS } = await import('../lib/flow.mjs');
+const { startFakeWebpay, webpayEnv } = await import('../tools/fake-webpay.mjs');
+const { webpayConfig, createWebpayPayment } = await import('../lib/webpay.mjs');
 after(() => fs.rmSync(dir, { recursive: true, force: true }));
 const catalog = JSON.parse(fs.readFileSync(new URL('../data/catalog.json', import.meta.url), 'utf8'));
 
@@ -191,6 +191,13 @@ async function newOrder(id) {
   return body.code;
 }
 const statesFile = () => path.join(dir, 'pedidos', 'estados.json');
+const readOrderLine = (file, code) =>
+  fs
+    .readFileSync(file, 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line))
+    .find((order) => order.code === code);
 const readStates = () => JSON.parse(fs.readFileSync(statesFile(), 'utf8'));
 
 test('dos cambios casi juntos no hacen volver a un estado anterior', async () => {
@@ -429,78 +436,71 @@ test('si la reserva no se puede anotar, no quedan copias sueltas del modelo ni d
   assert.equal((await order({ ...valid, taskId: 'tarea-disco-lleno' })).status, 201);
 });
 
-test('las reservas que esperan el pago de Flow no se ven, y pasadas 3 horas sin pagar se borran con sus archivos', async () => {
+test('las reservas que esperan el pago de Webpay no se ven, y pasada una hora sin pagar se borran con sus archivos', async () => {
   const ordersFile = path.join(dir, 'pedidos', 'pedidos.jsonl');
-  const old = new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString();
+  const old = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
   const line = (code, createdAt) =>
-    JSON.stringify({ code, createdAt, price: 17990, payment: 'flow', modelFile: code + '.glb', photos: [] }) + '\n';
+    JSON.stringify({ code, createdAt, price: 17990, payment: 'webpay', modelFile: code + '.glb', photos: [] }) + '\n';
   fs.appendFileSync(ordersFile, line('F-0000F001', old) + line('F-0000F002', new Date().toISOString()));
   fs.writeFileSync(path.join(dir, 'pedidos', 'F-0000F001.glb'), 'modelo');
   assert.equal(await findOrder('F-0000F001'), null, 'por pagar: oculta');
   assert.ok(!(await readOrders()).some((order) => order.code.startsWith('F-0000F00')));
   assert.ok(await findOrder('F-0000F001', { all: true }));
 
-  // Con su pago en Flow pero sin Flow configurado, no se puede revisar si se pagó: se conserva.
+  // Con su pago en Webpay pero sin Webpay configurado, no se puede revisar si se pagó: se conserva.
   fs.appendFileSync(
     ordersFile,
-    JSON.stringify({ code: 'F-0000F003', createdAt: old, price: 17990, payment: 'flow', flowToken: 't', photos: [] }) +
+    JSON.stringify({ code: 'F-0000F003', createdAt: old, price: 17990, payment: 'webpay', payToken: 't', photos: [] }) +
       '\n'
   );
   assert.deepEqual(await purgeUnpaidOrders(Date.now(), null), ['F-0000F001']);
-  assert.ok(await findOrder('F-0000F003', { all: true }), 'la que tiene pago en Flow sigue');
+  assert.ok(await findOrder('F-0000F003', { all: true }), 'la que tiene pago en Webpay sigue');
   assert.equal(await findOrder('F-0000F001', { all: true }), null, 'la vieja se borró');
   assert.ok(!fs.existsSync(path.join(dir, 'pedidos', 'F-0000F001.glb')));
   assert.ok(await findOrder('F-0000F002', { all: true }), 'la reciente sigue esperando su pago');
   assert.ok((await readOrders()).length > 0, 'las demás reservas siguen');
 });
 
-test('antes de borrar una reserva sin pagar se le pregunta a Flow: pagada tarde se confirma, pendiente espera, con otro monto queda para revisar', async () => {
-  const fake = await startFakeFlow();
+test('antes de borrar una reserva sin pagar se intenta confirmar en Webpay: pagada sin volver al sitio se confirma, con otro monto queda para revisar, lo demás se borra', async () => {
+  const fake = await startFakeWebpay();
   try {
-    const flow = flowConfig(flowEnv(fake));
+    const webpay = webpayConfig(webpayEnv(fake));
     const ordersFile = path.join(dir, 'pedidos', 'pedidos.jsonl');
-    const old = new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString();
+    const old = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+    // Cómo quedó cada pago en Webpay: pagó en el banco y nunca volvió al sitio, ni siquiera entró, lo rechazaron…
     const cases = {
-      'F-0000E001': FLOW_STATUS.PAID,
-      'F-0000E002': FLOW_STATUS.PENDING,
-      'F-0000E003': FLOW_STATUS.REJECTED,
-      'F-0000E004': FLOW_STATUS.PAID
+      'F-0000E001': 'autorizada',
+      'F-0000E002': 'creada',
+      'F-0000E003': 'rechazada',
+      'F-0000E004': 'autorizada',
+      'F-0000E005': 'anulada'
     };
-    for (const [code, status] of Object.entries(cases)) {
-      const { token } = await createFlowPayment(flow, {
-        code,
-        amount: 17990,
-        email: 'a@example.test',
-        region: 'Valparaíso',
-        commune: 'Viña del Mar',
-        address: 'Calle Falsa 123',
-        phone: '+56 9 1234 5678',
-        subject: 'x',
-        baseUrl: 'http://127.0.0.1:9'
-      });
-      fake.payments.get(token).status = status;
+    for (const [code, state] of Object.entries(cases)) {
+      const { token } = await createWebpayPayment(webpay, { code, amount: 17990, baseUrl: 'http://127.0.0.1:9' });
+      fake.payments.get(token).state = state;
       // La E004 se pagó por 17.990 pero la reserva vale otra cosa: no se confirma, queda para revisar.
       const price = code === 'F-0000E004' ? 22990 : 17990;
       fs.appendFileSync(
         ordersFile,
-        JSON.stringify({ code, createdAt: old, price, payment: 'flow', flowToken: token, photos: [] }) + '\n'
+        JSON.stringify({ code, createdAt: old, price, payment: 'webpay', payToken: token, photos: [] }) + '\n'
       );
     }
-    assert.deepEqual(await purgeUnpaidOrders(Date.now(), flow), ['F-0000E003'], 'solo se borra la rechazada');
-    assert.equal((await findOrder('F-0000E001')).status, 'pagada', 'pagada tarde: confirmada');
-    assert.equal(await findOrder('F-0000E002'), null, 'pendiente: sigue oculta');
-    assert.ok(await findOrder('F-0000E002', { all: true }), 'pendiente: no se borra');
+    const ours = (codes) => codes.filter((code) => code.startsWith('F-0000E')).sort();
+    // Webpay no responde (red caída): no se borra nada a ciegas, se reintenta en la siguiente revisión.
+    const down = await purgeUnpaidOrders(Date.now(), { ...webpay, apiBase: 'http://127.0.0.1:9' });
+    assert.deepEqual(ours(down), []);
+    assert.ok(await findOrder('F-0000E003', { all: true }));
+
+    const gone = await purgeUnpaidOrders(Date.now(), webpay);
+    assert.deepEqual(ours(gone), ['F-0000E002', 'F-0000E003', 'F-0000E005'], 'se borran las que no se pagaron');
+    assert.equal((await findOrder('F-0000E001')).status, 'pagada', 'pagada sin volver al sitio: confirmada');
+    assert.equal(fake.payments.get(readOrderLine(ordersFile, 'F-0000E001').payToken).state, 'confirmada');
     assert.ok(readStates()['F-0000E004'].paymentReview, 'otro monto: marcada para revisar');
     // No se confirma, pero el taller la ve en el panel (como nueva) para revisarla y marcarla a mano.
     assert.equal((await findOrder('F-0000E004'))?.status, 'nueva', 'otro monto: visible, sin confirmar');
     assert.equal(readStates()['F-0000E004'].paidAt, undefined);
-    // Una semana después, la pendiente se borra; la que está para revisar nunca.
-    // (Otras reservas de pruebas anteriores, sin token, también vencen: se miran solo las de esta prueba.)
-    const later = await purgeUnpaidOrders(Date.now() + 8 * 24 * 60 * 60 * 1000, flow);
-    assert.deepEqual(
-      later.filter((code) => code.startsWith('F-0000E')),
-      ['F-0000E002']
-    );
+    // La que está para revisar no se borra nunca, y la pagada tampoco.
+    assert.deepEqual(ours(await purgeUnpaidOrders(Date.now() + 8 * 24 * 60 * 60 * 1000, webpay)), []);
     assert.ok(await findOrder('F-0000E004', { all: true }));
   } finally {
     await fake.close();
@@ -522,8 +522,8 @@ test('reserva por transferencia: visible como "nueva", con los datos bancarios e
       imageTaskId: 'imagen-1',
       orderCode: undefined
     });
-    // Pide Flow, que no está configurado: queda por transferencia, que sí lo está.
-    const { status, body } = await order({ ...valid, taskId: id, payment: 'flow' });
+    // Pide Webpay, que no está configurado: queda por transferencia, que sí lo está.
+    const { status, body } = await order({ ...valid, taskId: id, payment: 'webpay' });
     assert.equal(status, 201);
     assert.equal(body.transfer.bank, 'Banco Prueba');
     assert.equal(body.transfer.holder, 'Taller');

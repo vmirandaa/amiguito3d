@@ -240,7 +240,7 @@ const startCode = new URLSearchParams(window.location.search).get('codigo');
 if (startCode && ORDER_CODE.test(startCode.toUpperCase())) trackCode.value = startCode.toUpperCase();
 // Reservada en este navegador: el código y el correo ya quedan escritos. Desde el enlace de la reserva
 // (?codigo=… igual al guardado) además se busca sola; entrando por el menú se espera el botón, porque una reserva
-// con Flow que no se pagó no existe y saldría un error sin que la persona haya hecho nada.
+// con Webpay que no se pagó no existe y saldría un error sin que la persona haya hecho nada.
 const lastOrder = readLastOrder();
 const remembered = lastOrder?.code && lastOrder.email && (!startCode || startCode.toUpperCase() === lastOrder.code);
 if (remembered) {

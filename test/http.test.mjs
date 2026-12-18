@@ -2,7 +2,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { clientIp, tooManyFailures, noteFailure, contentSecurityPolicy } from '../lib/http.mjs';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {
+  clientIp,
+  tooManyFailures,
+  noteFailure,
+  contentSecurityPolicy,
+  writeFileAtomic,
+  updateJsonFile
+} from '../lib/http.mjs';
 
 test('con TRUST_PROXY se usa la última dirección de X-Forwarded-For, que no puede inventar el visitante', () => {
   const request = { headers: { 'x-forwarded-for': '6.6.6.6, 1.2.3.4' }, socket: { remoteAddress: '10.0.0.1' } };
@@ -27,4 +37,29 @@ test('la política autoriza los scripts en línea por su hash (con saltos de Win
   assert.ok(policy.includes("'sha256-" + expected + "'"));
   assert.equal(policy.match(/sha256-/g).length, 1);
   assert.doesNotMatch(policy, /script-src[^;]*unsafe-inline/);
+});
+
+test('un guardado no se pierde aunque otra lectura tenga el archivo abierto (en Windows el reemplazo falla un momento)', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiguito-guardado-'));
+  const file = path.join(dir, 'estados.json');
+  try {
+    await writeFileAtomic(file, '{"a":1}');
+    // Dos lecturas a la vez, una y otra vez, mientras se guarda 40 veces: ningún cambio se pierde ni lanza.
+    // (Con respiro entre lecturas: sin él, en Windows el archivo no queda libre nunca y la prueba no termina.)
+    let reading = true;
+    const reader = async () => {
+      while (reading) {
+        await fs.promises.readFile(file, 'utf8').catch(() => {});
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      }
+    };
+    const readers = [reader(), reader()];
+    for (let i = 0; i < 40; i += 1) await updateJsonFile(file, (data) => (data.count = (data.count || 0) + 1));
+    reading = false;
+    await Promise.all(readers);
+    assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { a: 1, count: 40 });
+    assert.equal(fs.existsSync(file + '.tmp'), false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

@@ -487,10 +487,10 @@ function bringIntoView(element) {
     window.requestAnimationFrame(() => element.scrollIntoView({ block: 'center' }))
   );
 }
-// Al volver de pagar con Flow: pagada, se muestra la reserva; si no, se recupera todo y se explica qué pasó.
+// Al volver de pagar con Webpay: pagada, se muestra la reserva; si no, se recupera todo y se explica qué pasó.
 const payment = readPaymentResult();
 // Al volver de pagar, la página parte de cero: la vista previa elegida y el 3D se piden con el código y el correo que
-// se guardaron antes de ir a Flow (si no están, queda el aviso con el enlace a Mi pedido).
+// se guardaron antes de ir a Webpay (si no están, queda el aviso con el enlace a Mi pedido).
 async function showPaidFigure() {
   const last = readLastOrder();
   const code = document.querySelector('#order-status .order-code')?.textContent;
@@ -513,7 +513,7 @@ if (payment.paid) {
   restoreDraft().then(() => {
     if (!payment.notice) return;
     setActiveTab('view');
-    // Volvió de Flow sin pagar: sus datos siguen ahí, en la segunda parte, listos para reintentar.
+    // Volvió de Webpay sin pagar: sus datos siguen ahí, en la segunda parte, listos para reintentar.
     showOrderStep('data');
     setOrderStatus(...payment.notice);
     // El aviso va junto al botón de reservar: se lleva la vista ahí para intentarlo de nuevo.

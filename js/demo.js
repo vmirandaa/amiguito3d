@@ -83,7 +83,7 @@ function seed() {
         commune: 'Viña del Mar',
         address: 'Calle Falsa 123',
         phone: '+56 9 1234 5678',
-        payment: 'flow'
+        payment: 'webpay'
       },
       { petName: 'Luna', species: 'gato' }
     ],
@@ -175,9 +175,9 @@ function lookOptions(get) {
     ? extras
     : { format: extras.format, style: extras.style, base: extras.base, baseName: extras.baseName };
 }
-// Como el servidor: una reserva por pagar con Flow no existe hasta que se paga.
+// Como el servidor: una reserva por pagar con Webpay no existe hasta que se paga.
 function visible(order, state) {
-  return order.payment !== 'flow' || state?.paidAt;
+  return order.payment !== 'webpay' || state?.paidAt;
 }
 function toOrder(data, order) {
   const state = data.states[order.code] || {};
@@ -244,7 +244,7 @@ async function handle(method, path, options) {
 
   if (route === 'GET /api/pass') return json(200, { pass: 'demo' });
   if (route === 'GET /api/health') return json(200, { ok: true, ready: true, writable: true });
-  if (route === 'GET /api/site') return json(200, { phone: '', payments: { flow: true, transfer: true } });
+  if (route === 'GET /api/site') return json(200, { phone: '', payments: { webpay: true, transfer: true } });
 
   if (route === 'POST /api/generate') {
     const id = crypto.randomUUID();
@@ -306,7 +306,7 @@ async function handle(method, path, options) {
       return json(409, { error: 'La vista previa ya no está disponible. Genérala de nuevo para reservar.' });
     const built = buildOrder(catalog, { ...body, ...task.options }, task);
     if (built.error) return json(400, { error: built.error });
-    const payment = body.payment === 'flow' ? 'flow' : 'transfer';
+    const payment = body.payment === 'webpay' ? 'webpay' : 'transfer';
     // Misma figura: misma reserva (como el servidor, que no crea dos ni cobra dos veces).
     const existing = task.orderCode && data.orders.find((order) => order.code === task.orderCode);
     const code = existing?.code || 'F-' + crypto.randomUUID().slice(0, 8).toUpperCase();
@@ -323,9 +323,9 @@ async function handle(method, path, options) {
       save(data);
     }
     const order = existing || data.orders.at(-1);
-    if (order.payment === 'flow') {
+    if (order.payment === 'webpay') {
       if (data.states[code]?.paidAt) return json(200, { code, paid: true });
-      return json(201, { code, payUrl: 'demo-flow.html?codigo=' + code + '&monto=' + order.price });
+      return json(201, { code, payUrl: 'demo-webpay.html?codigo=' + code + '&monto=' + order.price });
     }
     return json(201, { code, transfer: BANK, price: order.price });
   }
@@ -338,7 +338,7 @@ async function handle(method, path, options) {
     save(data);
     return json(200, { chosen: task.chosen, options });
   }
-  // Lo usa demo-flow.html: el "pago" que en el sitio real confirma Flow.
+  // Lo usa demo-webpay.html: el "pago" que en el sitio real se confirma con Webpay.
   match = path.match(/^\/api\/demo\/pagar\/(F-[0-9A-F]{8})$/);
   if (method === 'POST' && match) {
     if (!data.orders.some((order) => order.code === match[1])) return json(404, { error: 'No existe esa reserva.' });

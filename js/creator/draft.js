@@ -95,7 +95,7 @@ async function write(collect) {
     data ? store.put({ ...data, savedAt: Date.now() }, KEY) : store.delete(KEY)
   ).catch(() => {});
 }
-// Guarda ya lo que estaba por guardarse (antes de ir a pagar a Flow: al volver, el creador tiene todo).
+// Guarda ya lo que estaba por guardarse (antes de ir a pagar a Webpay: al volver, el creador tiene todo).
 export async function flushDraft() {
   if (pendingCollect) {
     window.clearTimeout(saveTimer);

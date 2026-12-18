@@ -493,15 +493,15 @@ orderForm.addEventListener('submit', async (event) => {
       'No se pudo registrar la reserva.'
     );
     orderSent = true;
-    // Así "Sigue tu pedido aquí" abre la reserva sin escribir el código ni el correo (también al volver de Flow).
+    // Así "Sigue tu pedido aquí" abre la reserva sin escribir el código ni el correo (también al volver de Webpay).
     try {
       window.localStorage.setItem(LAST_ORDER_KEY, JSON.stringify({ code: result.code, email: data.email }));
     } catch {
       /* sin almacenamiento: en Mi pedido se escriben a mano */
     }
-    // Con Flow: a pagar. El borrador queda guardado; si el pago no se completa, al volver está todo.
+    // Con Webpay: a pagar. El borrador queda guardado; si el pago no se completa, al volver está todo.
     if (result.payUrl) {
-      setOrderStatus('Te llevamos a Flow para pagar…');
+      setOrderStatus('Te llevamos a Webpay para pagar…');
       // Al volver, "pagada" se muestra solo si es el pago que salió de esta pestaña (ver readPaymentResult).
       try {
         window.sessionStorage.setItem(PAYING_KEY, result.code);
@@ -509,7 +509,7 @@ orderForm.addEventListener('submit', async (event) => {
         /* sin almacenamiento: al volver se muestra el aviso general */
       }
       await flushDraft();
-      window.location.assign(result.payUrl);
+      goToPay(result);
       return;
     }
     if (result.review) {
@@ -545,7 +545,7 @@ orderForm.addEventListener('submit', async (event) => {
   }
 });
 
-// Al reservar (sin pasar por Flow) el creador muestra el 3D cuando esté listo: necesita el código y el correo.
+// Al reservar (sin pasar por Webpay) el creador muestra el 3D cuando esté listo: necesita el código y el correo.
 let reservedHandler = () => {};
 export function onReserved(handler) {
   reservedHandler = handler;
@@ -589,7 +589,7 @@ function showReserved(code, text, bank) {
   trackLink.focus();
 }
 
-// Al volver de Flow (crear.html?pago=…). Pagada: muestra la reserva y devuelve { paid: true } (no hay borrador que
+// Al volver de Webpay (crear.html?pago=…). Pagada: muestra la reserva y devuelve { paid: true } (no hay borrador que
 // recuperar). Si no: devuelve el aviso, que se muestra después de recuperar el borrador (si no, lo taparía).
 export function readPaymentResult() {
   const params = new URLSearchParams(window.location.search);
@@ -615,13 +615,6 @@ export function readPaymentResult() {
       notice: ['Si pagaste, te llegará un correo con tu reserva; también puedes buscarla en Mi pedido.']
     };
   if (result === 'revisar' && code) return { paid: false, notice: [REVIEW_TEXT(code), 'error'] };
-  if (result === 'pendiente' && code)
-    return {
-      paid: false,
-      notice: [
-        'Flow todavía está procesando tu pago. Cuando se confirme te llegará un correo con tu reserva ' + code + '.'
-      ]
-    };
   return {
     paid: false,
     notice: [
@@ -633,13 +626,23 @@ export function readPaymentResult() {
   };
 }
 
+// Lleva al cliente a pagar. Webpay pide llegar con un formulario POST que lleve el token (token_ws); la demo de
+// GitHub Pages, que no tiene servidor, entrega solo la dirección.
+function goToPay({ payUrl, token }) {
+  if (!token) return window.location.assign(payUrl);
+  const form = Object.assign(document.createElement('form'), { method: 'post', action: payUrl, hidden: true });
+  form.append(Object.assign(document.createElement('input'), { type: 'hidden', name: 'token_ws', value: token }));
+  document.body.append(form);
+  form.submit();
+}
+
 const PAYING_KEY = 'amiguito-pagando';
 const PAID_TEXT = ' pagada. Te llegará la confirmación por correo.';
 const REVIEW_TEXT = (code) =>
-  'Flow recibió tu pago, pero tenemos que revisarlo antes de confirmar la reserva ' +
+  'Webpay recibió tu pago, pero tenemos que revisarlo antes de confirmar la reserva ' +
   code +
   '. Te escribiremos pronto; no vuelvas a pagar.';
-// Volver atrás desde Flow puede restaurar la página tal como quedó ("Te llevamos a Flow…" y el botón apagado):
+// Volver atrás desde Webpay puede restaurar la página tal como quedó ("Te llevamos a Webpay…" y el botón apagado):
 // se deja lista para reintentar, y el servidor reutiliza el pago abierto en vez de crear otro.
 window.addEventListener('pageshow', (event) => {
   if (!event.persisted || !orderSent || orderSubmit.textContent === 'Reserva enviada') return;
@@ -648,13 +651,13 @@ window.addEventListener('pageshow', (event) => {
   notifyChange();
 });
 
-// Cómo pagar: con transferencia y Flow se elige; con una sola, va marcada y no se muestra; sin ninguna, no se envía.
+// Cómo pagar: con transferencia y Webpay se elige; con una sola, va marcada y no se muestra; sin ninguna, no se envía.
 const payOptions = document.querySelector('#pay-options');
 loadSite().then(({ payments }) => {
   const mode = payMode(payments);
   if (mode === 'manual') return;
   payOptions.hidden = mode !== 'ambos';
-  const fallback = payOptions.querySelector('input[value="' + (payments.transfer ? 'transfer' : 'flow') + '"]');
+  const fallback = payOptions.querySelector('input[value="' + (payments.transfer ? 'transfer' : 'webpay') + '"]');
   if (!payOptions.querySelector('input:checked')) fallback.checked = true;
   if (mode !== 'ambos') payOptions.querySelectorAll('input').forEach((input) => (input.disabled = input !== fallback));
 });

@@ -21,12 +21,11 @@ import {
   purgeOldPhotos,
   purgeOldOrderData,
   purgeUnpaidOrders,
-  handleFlowConfirm,
-  handleFlowReturn,
+  handleWebpayReturn,
   readOrders
 } from './lib/orders.mjs';
 import { overdueReason } from './lib/order-rules.mjs';
-import { flowSetup, flowConfig } from './lib/flow.mjs';
+import { webpaySetup, webpayConfig } from './lib/webpay.mjs';
 import { handleAdminLogin, handleAdminLogout, handleAdmin } from './lib/admin.mjs';
 import { serveStatic } from './lib/static.mjs';
 import { handleContact } from './lib/contact.mjs';
@@ -49,16 +48,15 @@ const ROUTES = {
   'GET /api/site': (request, response) =>
     sendJson(response, 200, {
       phone: CONTACT_PHONE,
-      payments: { flow: Boolean(flowConfig()), transfer: Boolean(bankDetails()) }
+      payments: { webpay: Boolean(webpayConfig()), transfer: Boolean(bankDetails()) }
     }),
   'POST /api/contact': handleContact,
   'POST /api/generate': handleGenerate,
   'POST /api/order': handleOrder,
-  // Flow: aviso del pago (servidor a servidor) y regreso del cliente después de pagar.
-  'POST /api/flow/confirm': handleFlowConfirm,
-  'POST /api/flow/return': handleFlowReturn,
-  // Por si un proxy convierte el regreso en GET (redirección de http a https): el token llega en la dirección.
-  'GET /api/flow/return': handleFlowReturn,
+  // Webpay: regreso del cliente después de pagar, anular o quedarse sin tiempo. Transbank lo trae por GET o por
+  // POST según el caso; aquí se confirma el pago (no hay aviso de servidor a servidor).
+  'GET /api/webpay/return': handleWebpayReturn,
+  'POST /api/webpay/return': handleWebpayReturn,
   'POST /api/tracking': handleTracking,
   'POST /api/tracking/model': handleTrackingModel,
   'POST /api/tracking/preview': handleTrackingPreview,
@@ -111,13 +109,13 @@ server.listen(PORT, HOST, () => {
         ? ' (configurado).'
         : ` (falta ${provider.keyName} en .env: las vistas previas están desactivadas).`)
   );
-  const flow = flowSetup();
+  const webpay = webpaySetup();
   console.log(
-    !flow
-      ? 'Pago con Flow desactivado: se reserva sin cobrar (faltan FLOW_API_KEY y FLOW_SECRET_KEY).'
-      : flow.off
-        ? 'Pago con Flow DESACTIVADO: ' + flow.off
-        : 'Pago con Flow activado (' + flow.apiBase + ').'
+    !webpay
+      ? 'Pago con Webpay desactivado: sin cobro en línea (faltan WEBPAY_COMMERCE_CODE y WEBPAY_API_KEY).'
+      : webpay.off
+        ? 'Pago con Webpay DESACTIVADO: ' + webpay.off
+        : 'Pago con Webpay activado (' + webpay.apiBase + ').'
   );
   console.log(
     mailConfig()

@@ -50,7 +50,7 @@ test('el buscador del panel encuentra las reservas por su boleta: enviada, sin e
   // "sin boleta" no debe encontrar las que ya la tienen.
   assert.doesNotMatch(receiptSearchText({ ...transfer, receipt: { mailed: false } }), /sin boleta/);
   for (const order of [
-    { payment: 'flow', status: 'pagada' },
+    { payment: 'webpay', status: 'pagada' },
     { ...transfer, status: 'nueva' },
     { ...transfer, status: 'cancelada' },
     { ...transfer, dataDeletedAt: '2026-01-01' },

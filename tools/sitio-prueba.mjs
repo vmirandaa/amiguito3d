@@ -1,4 +1,4 @@
-// Ayudas de las pruebas que levantan el sitio real (test/e2e, flow, admin-ui y creator-ui). Va en tools/ y no en
+// Ayudas de las pruebas que levantan el sitio real (test/e2e, webpay, admin-ui y creator-ui). Va en tools/ y no en
 // test/: node --test correría como prueba cualquier archivo de esa carpeta.
 import path from 'node:path';
 import { spawn } from 'node:child_process';
