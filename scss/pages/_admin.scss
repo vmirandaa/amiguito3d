@@ -135,8 +135,9 @@
 }
 
 // Las reservas como cartitas en grilla (3 por fila en el computador, 2 en tablet, una en el celular). Al pasar el cursor
-// la cartita crece un poco y asoma por debajo el resto (sobre la fila siguiente, sin mover la grilla) con el botón
-// "Vista detallada". Con el teclado pasa lo mismo al llegar al botón; en pantallas táctiles se ve todo siempre.
+// asoma por debajo el resto con el botón "Vista detallada", y solo las de su misma columna bajan para darle espacio
+// (lo calcula cards.js, con translate: la grilla no cambia, así las demás no se mueven). Con el teclado pasa lo mismo
+// al llegar al botón; en pantallas táctiles se ve todo siempre.
 .admin-orders {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -286,7 +287,11 @@
   // pasar de una cartita a otra la nueva nunca queda un instante detrás de la anterior.
   @media (prefers-reduced-motion: no-preference) {
     @keyframes tile-in { from { opacity: 0; } }
-    .order-tile { transition: transform var(--dur-short) var(--ease-out), z-index var(--dur-short) steps(2, jump-both); }
+    // translate: las de abajo en la misma columna se deslizan para dar espacio (lo calcula cards.js).
+    .order-tile {
+      transition: transform var(--dur-short) var(--ease-out), z-index var(--dur-short) steps(2, jump-both),
+        translate var(--dur-short) var(--ease-out);
+    }
     .order-tile:is(:hover, :focus-within) {
       transition: transform var(--dur-short) var(--ease-out);
       .tile-more > * { animation: tile-in var(--dur-short) var(--ease-out); }

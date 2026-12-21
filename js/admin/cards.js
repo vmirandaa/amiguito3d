@@ -259,6 +259,33 @@ const DETAIL_ICON =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
   'stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>' +
   '<path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>';
+// Al abrirse una cartita (cursor o teclado) su desplegable asoma por encima de la de abajo; las de su misma columna se
+// corren hacia abajo lo que mide (con translate, así la grilla no cambia y las demás columnas no se mueven). En
+// pantallas táctiles el desplegable se ve siempre y no hay nada que correr.
+const canHover = matchMedia('(hover: hover)');
+function pushColumns() {
+  const columns = new Map();
+  for (const box of ordersBox.querySelectorAll('.order-tile:not([hidden])')) {
+    const column = columns.get(box.offsetLeft) || [];
+    columns.set(box.offsetLeft, column.concat(box));
+  }
+  let deepest = 0;
+  for (const column of columns.values()) {
+    let push = 0;
+    for (const box of column.sort((a, b) => a.offsetTop - b.offsetTop)) {
+      box.style.translate = push ? '0 ' + push + 'px' : '';
+      // El desplegable monta 1 px sobre su cartita.
+      if (canHover.matches && box.matches(':hover, :focus-within'))
+        push += box.querySelector('.tile-more').offsetHeight - 1;
+    }
+    deepest = Math.max(deepest, push);
+  }
+  // Lo que baja la última de una columna alarga la grilla, para que no tape lo que viene después.
+  ordersBox.style.paddingBottom = deepest ? deepest + 'px' : '';
+}
+for (const type of ['pointerover', 'pointerout', 'focusin', 'focusout']) {
+  ordersBox.addEventListener(type, () => requestAnimationFrame(pushColumns));
+}
 function buildSummary(order, onOpen) {
   const box = el('article', { className: 'order-tile' });
   const status = el('span', { className: 'tile-status' });

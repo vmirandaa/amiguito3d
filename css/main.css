@@ -3982,7 +3982,7 @@ legend {
     }
   }
   .order-tile {
-    transition: transform var(--dur-short) var(--ease-out), z-index var(--dur-short) steps(2, jump-both);
+    transition: transform var(--dur-short) var(--ease-out), z-index var(--dur-short) steps(2, jump-both), translate var(--dur-short) var(--ease-out);
   }
   .order-tile:is(:hover, :focus-within) {
     transition: transform var(--dur-short) var(--ease-out);
