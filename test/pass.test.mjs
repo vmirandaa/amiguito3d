@@ -41,6 +41,12 @@ test('un pase que falta, está incompleto o fue alterado se rechaza', () => {
   assert.equal(checkPass([issued, nonce, 'firma-falsa'].join('.'), start + 10 * SECOND), 'invalid');
 });
 
+test('con la lista de pases usados llena, un pase nuevo igual sirve (se olvida el más antiguo)', () => {
+  const now = Date.now();
+  for (let i = 0; i < 50_001; i += 1) checkPass(issuePass(now - 10_000), now);
+  assert.equal(checkPass(issuePass(now - 10_000), now), '');
+});
+
 test('safeEqual compara textos', () => {
   assert.equal(safeEqual('clave', 'clave'), true);
   assert.equal(safeEqual('clave', 'Clave'), false);

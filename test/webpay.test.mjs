@@ -24,7 +24,12 @@ test('cobrar de verdad exige SITE_URL con https; el ambiente de pruebas y el sim
   assert.match(webpaySetup(keys).off, /SITE_URL/);
   assert.match(webpaySetup({ ...keys, SITE_URL: 'http://amiguito3d.cl' }).off, /https/);
   assert.equal(webpaySetup({ ...keys, SITE_URL: 'https://amiguito3d.cl/' }).siteUrl, 'https://amiguito3d.cl');
-  const testing = { ...keys, WEBPAY_API_BASE: 'https://webpay3gint.transbank.cl/' };
+  // El ambiente de prueba de Transbank acepta tarjetas de prueba: olvidado en el sitio publicado, daría por pagadas
+  // reservas que nadie pagó. Solo se activa a propósito, con WEBPAY_PRUEBA=true.
+  const integration = { ...keys, WEBPAY_API_BASE: 'https://webpay3gint.transbank.cl/' };
+  assert.match(webpaySetup(integration).off, /WEBPAY_PRUEBA/);
+  assert.match(webpaySetup({ ...integration, SITE_URL: 'https://amiguito3d.cl' }).off, /WEBPAY_PRUEBA/);
+  const testing = { ...integration, WEBPAY_PRUEBA: 'true' };
   assert.equal(webpaySetup(testing).apiBase, 'https://webpay3gint.transbank.cl');
   // A dónde puede enviar el navegador el formulario de pago: solo a Transbank; con el simulador local, cualquier http.
   assert.equal(webpayFormOrigin({}), '');

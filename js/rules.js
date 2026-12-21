@@ -30,8 +30,18 @@ export const ORDER_STATES = Object.keys(STATE_LABELS);
 export const canMoveTo = (from, to) => ORDER_STATES.indexOf(to) >= ORDER_STATES.indexOf(from || 'nueva');
 // Estados de una reserva ya pagada.
 export const PAID_STATES = ['pagada', 'fabricacion', 'enviada'];
-// Por transferencia, el 3D (que se paga al servicio) se pide recién cuando el taller marca la reserva pagada.
+// Por transferencia, la reserva cuenta como pagada recién cuando el taller la marca así (boleta, aviso de pago).
 export const transferPaid = (order) => order.payment !== 'transfer' || PAID_STATES.includes(order.status);
+// El 3D (que se paga al servicio) se pide con la reserva pagada: con Webpay solo existen las pagadas; por
+// transferencia o sin forma de pago, cuando el taller la marca pagada. Una reserva que nunca se paga no gasta.
+export const readyForModel = (order) => order.payment === 'webpay' || PAID_STATES.includes(order.status);
+// Un enlace o una dirección web (con o sin http, www o un dominio de los que usa la publicidad), también con puntos
+// de otros alfabetos que el navegador lee como punto. Después del dominio no puede seguir una letra (con tildes o ñ):
+// "Av.Coñaripe" pasa. Sin club, pro ni me: chocan con direcciones reales ("Av.Club Hípico", "Pasaje 3.Me").
+// Nombres y dirección van en el correo de confirmación a la dirección escrita: con un enlace ahí, el formulario
+// serviría para mandar publicidad a cualquiera desde el correo del taller.
+export const LINK =
+  /https?:|www[.。．｡]|[\p{L}\d-][.。．｡](com|net|org|info|biz|xyz|top|site|online|link|shop|store|live|app|dev|vip|ru|cn|io|co|cl|ly|cc|tk)(?![\p{L}\d])/iu;
 // Boleta que el taller sube en el panel para las reservas por transferencia (el servidor revisa además el contenido).
 export const RECEIPT_MAX_BYTES = 5 * 1024 * 1024;
 export const RECEIPT_ACCEPT = '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png';

@@ -107,7 +107,7 @@ test('ADMIN_ACCOUNTS suma cuentas a la de ADMIN_USER, y cada una entra solo con 
     adminAccounts({
       ADMIN_USER: 'taller',
       ADMIN_PASSWORD: 'a',
-      ADMIN_ACCOUNTS: ' juan:clave:con:dos , sin-clave:, :x,sin-dos-puntos,maria:b'
+      ADMIN_ACCOUNTS: ' juan:clave:con:dos , sin-clave:,maria:b'
     }),
     [
       { user: 'taller', password: 'a' },
@@ -115,6 +115,12 @@ test('ADMIN_ACCOUNTS suma cuentas a la de ADMIN_USER, y cada una entra solo con 
       { user: 'maria', password: 'b' }
     ]
   );
+  // Una clave con coma ("Perro,2024") dejaría a ana con media clave: se ignora toda la lista.
+  assert.deepEqual(
+    adminAccounts({ ADMIN_USER: 'taller', ADMIN_PASSWORD: 'a', ADMIN_ACCOUNTS: 'ana:Perro,2024,maria:b' }),
+    [{ user: 'taller', password: 'a' }]
+  );
+  assert.deepEqual(adminAccounts({ ADMIN_ACCOUNTS: ':x' }), []);
   assert.deepEqual(adminAccounts({ ADMIN_ACCOUNTS: 'maria:b' }), [{ user: 'maria', password: 'b' }]);
   process.env.ADMIN_ACCOUNTS = 'maria:otra-clave';
   try {
@@ -151,6 +157,15 @@ test('10 claves malas desde una IP bloquean el ingreso desde ella (429), incluso
     200,
     'otra IP no queda bloqueada'
   );
+});
+
+test('muchas claves malas al mismo tiempo no pasan el límite: a lo más 10 se revisan', async () => {
+  const ip = '10.0.0.20';
+  const results = await Promise.all(
+    Array.from({ length: 30 }, () => call(handleAdminLogin, { ip, body: { user: 'taller', password: 'mala' } }))
+  );
+  assert.equal(results.filter((result) => result.status === 401).length, 10);
+  assert.equal(results.filter((result) => result.status === 429).length, 20);
 });
 
 test('la cookie de sesión es HttpOnly y SameSite=Strict, y con COOKIE_SECURE=true además Secure', async () => {

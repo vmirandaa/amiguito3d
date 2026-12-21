@@ -13,11 +13,21 @@ import {
   receiptFileType,
   receiptName
 } from '../lib/order-rules.mjs';
+import { LINK } from '../js/rules.js';
 
 // Se usa el catálogo real del sitio: si alguien cambia precios u opciones, las pruebas lo leen tal cual.
 const catalog = JSON.parse(readFileSync(new URL('../data/catalog.json', import.meta.url), 'utf8'));
 const extras = catalog.extras;
 const byId = (list, id) => list.find((item) => item.id === id);
+
+test('LINK reconoce enlaces y deja pasar nombres y direcciones chilenas con abreviaturas', () => {
+  for (const text of ['visita www.oferta.cl', 'http://x', 'bit.ly/abc', 'ganadinero.shop', 'spam。com', 'spam．com'])
+    assert.ok(LINK.test(text), text);
+  for (const text of ['Ana M. Soto', 'Av. Providencia 12', 'Av.Coñaripe 45', 'Av.Club Hípico 1234', 'Pasaje 3.Me'])
+    assert.ok(!LINK.test(text), text);
+  // El nombre de la base va en el correo al cliente.
+  assert.match(readOrderExtras(catalog, { base: 'base-nombre', baseName: 'bit.ly/premio' }).error, /enlaces/);
+});
 
 test('cleanNote conserva los saltos de línea y quita el resto de caracteres de control', () => {
   assert.equal(cleanNote('  1) lijar\r\n2) pintar\u0000 \t', 100), '1) lijar\n2) pintar');

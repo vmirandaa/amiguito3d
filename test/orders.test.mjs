@@ -101,10 +101,11 @@ test('una reserva guarda el precio que calcula el servidor, el modelo y las foto
   assert.equal(saved.unitPrice, size.precio + size.pintada + alcancia.precio + base.precio);
   assert.equal(saved.price, saved.unitPrice * 2);
   assert.equal(saved.extrasText, 'alcancía · base con nombre «Luna»');
-  // Se guarda la vista previa 2D y la tarea de la que sale el 3D (sin clave de Tripo en la prueba, queda esperando).
+  // Se guarda la vista previa 2D y la tarea de la que sale el 3D. Sin forma de pago configurada, el 3D espera a que
+  // el taller la marque pagada: una reserva gratis no gasta créditos.
   assert.equal(saved.hasPreview, true);
   assert.equal(saved.imageTaskId, 'imagen-1');
-  assert.equal(saved.modelState, 'generando');
+  assert.equal(saved.modelState, 'pago');
   assert.deepEqual(saved.photos, [{ file: body.code + '-foto-1.jpg', label: 'Front' }]);
   assert.ok(fs.existsSync(path.join(dir, 'pedidos', body.code + '-foto-1.jpg')));
 
@@ -121,6 +122,9 @@ test('una reserva sin vista previa lista o con datos inválidos se rechaza', asy
   assert.match((await order({ ...valid, taskId: 'generando' })).body.error, /Espera a que termine/);
   assert.equal((await order({ ...valid, size: 'XXL' })).status, 400);
   assert.equal((await order({ ...valid, email: 'sin-arroba' })).status, 400);
+  // Nombre y dirección van en el correo al cliente: con un enlace, el formulario serviría para mandar publicidad.
+  assert.equal((await order({ ...valid, name: 'Gana premios en www.oferta.cl' })).status, 400);
+  assert.equal((await order({ ...valid, address: 'https://oferta.example' })).status, 400);
   // Un correo con ? o & metía asunto y texto en el enlace mailto: del panel.
   assert.equal((await order({ ...valid, email: 'a@b.cl?body=hola&subject=x' })).status, 400);
   assert.equal((await order({ ...valid, quantity: 99 })).status, 400);
@@ -130,8 +134,8 @@ test('dos envíos casi juntos de la misma vista previa crean una sola reserva', 
   tasks.set('tarea-doble', { ...tasks.get('tarea'), orderCode: undefined, ordering: false });
   const before = (await readOrders()).length;
   const results = await Promise.all([
-    order({ ...valid, taskId: 'tarea-doble' }),
-    order({ ...valid, taskId: 'tarea-doble' })
+    order({ ...valid, taskId: 'tarea-doble', email: 'doble@prueba.test' }),
+    order({ ...valid, taskId: 'tarea-doble', email: 'doble@prueba.test' })
   ]);
   // La segunda espera a la primera y recibe el mismo código, sin error.
   assert.deepEqual(results.map((result) => result.status).sort(), [200, 201]);
@@ -175,13 +179,20 @@ test('el regalo se guarda limpio y recortado, y sin la casilla no se guarda nada
   assert.ok(saved.giftMessage.startsWith('Feliz cumple'));
 
   tasks.set('tarea-sin-regalo', { ...tasks.get('tarea'), orderCode: undefined });
-  const plain = await order({ ...valid, taskId: 'tarea-sin-regalo', gift: 'true', giftTo: 'Alguien' });
+  const plain = await order({
+    ...valid,
+    taskId: 'tarea-sin-regalo',
+    email: 'sin-regalo@prueba.test',
+    gift: 'true',
+    giftTo: 'Alguien'
+  });
   const other = (await readOrders()).find((item) => item.code === plain.body.code);
   assert.equal(other.gift, false);
   assert.equal(other.giftTo, '');
 });
 
-// Crea una reserva nueva con su propia vista previa (cada vista previa se reserva una sola vez).
+// Crea una reserva nueva con su propia vista previa (cada vista previa se reserva una sola vez), con un correo
+// propio: con el mismo, el tope de reservas sin pagar por correo se llenaría.
 async function newOrder(id) {
   const taskDir = path.join(dir, 'vista-' + id);
   fs.mkdirSync(taskDir, { recursive: true });
@@ -194,7 +205,7 @@ async function newOrder(id) {
     imageTaskId: 'imagen-1',
     orderCode: undefined
   });
-  const { body } = await order({ ...valid, taskId: id });
+  const { body } = await order({ ...valid, taskId: id, email: id + '@prueba.test' });
   return body.code;
 }
 const statesFile = () => path.join(dir, 'pedidos', 'estados.json');
@@ -369,10 +380,10 @@ test('si estados.json está dañado, un cambio no lo reemplaza (se perderían lo
 });
 
 // Llama a handleTracking con el cuerpo tal cual (texto) y devuelve { status, body }.
-function track(text) {
+function track(text, ip = 'seguimiento-' + Math.random()) {
   const request = Readable.from([Buffer.from(text)]);
   request.headers = {};
-  request.socket = { remoteAddress: 'seguimiento-' + Math.random() };
+  request.socket = { remoteAddress: ip };
   return new Promise((resolve) => {
     handleTracking(request, {
       writeHead(status) {
@@ -388,7 +399,7 @@ test('el seguimiento con JSON dañado, vacío o que no es un objeto responde 400
   for (const text of ['{dañado', '', 'null', '"F-00000001"']) assert.equal((await track(text)).status, 400, text);
   const code = await newOrder('seguimiento');
   assert.equal((await track(JSON.stringify({ code, email: 'otro@prueba.test' }))).status, 404);
-  const found = await track(JSON.stringify({ code, email: 'ANA@prueba.test ' }));
+  const found = await track(JSON.stringify({ code, email: 'SEGUIMIENTO@prueba.test ' }));
   assert.equal(found.status, 200);
   assert.equal(found.body.code, code);
   assert.equal(found.body.email, undefined, 'el correo no sale en el seguimiento');
@@ -440,7 +451,7 @@ test('si la reserva no se puede anotar, no quedan copias sueltas del modelo ni d
   }
   assert.deepEqual(files(), before);
   // La vista previa sigue disponible para reintentar.
-  assert.equal((await order({ ...valid, taskId: 'tarea-disco-lleno' })).status, 201);
+  assert.equal((await order({ ...valid, taskId: 'tarea-disco-lleno', email: 'disco@prueba.test' })).status, 201);
 });
 
 test('las reservas que esperan el pago de Webpay no se ven, y pasada una hora sin pagar se borran con sus archivos', async () => {
@@ -517,6 +528,7 @@ test('antes de borrar una reserva sin pagar se intenta confirmar en Webpay: paga
 test('reserva por transferencia: visible como "nueva", con los datos bancarios en la respuesta y en Mi pedido', async () => {
   const bank = { BANK_NAME: 'Banco Prueba', BANK_ACCOUNT_NUMBER: '123', BANK_HOLDER: 'Taller', BANK_RUT: '1-9' };
   Object.assign(process.env, bank);
+  const transferOrder = { ...valid, email: 'transferencia@prueba.test' };
   try {
     const id = 'transferencia';
     const taskDir = path.join(dir, 'vista-' + id);
@@ -530,7 +542,7 @@ test('reserva por transferencia: visible como "nueva", con los datos bancarios e
       orderCode: undefined
     });
     // Pide Webpay, que no está configurado: queda por transferencia, que sí lo está.
-    const { status, body } = await order({ ...valid, taskId: id, payment: 'webpay' });
+    const { status, body } = await order({ ...transferOrder, taskId: id, payment: 'webpay' });
     assert.equal(status, 201);
     assert.equal(body.transfer.bank, 'Banco Prueba');
     assert.equal(body.transfer.holder, 'Taller');
@@ -541,17 +553,63 @@ test('reserva por transferencia: visible como "nueva", con los datos bancarios e
     // El 3D espera el pago: una transferencia que nunca llega no gasta créditos.
     assert.equal(saved.modelState, 'pago');
     // Reintentar con la misma figura devuelve la misma reserva y los datos de nuevo.
-    assert.deepEqual((await order({ ...valid, taskId: id })).body, body);
+    assert.deepEqual((await order({ ...transferOrder, taskId: id })).body, body);
     // Otra pestaña con otro tamaño recibe la misma reserva con su precio guardado, no el del envío nuevo.
-    assert.equal((await order({ ...valid, taskId: id, size: 'S', finish: 'blanco' })).body.price, body.price);
-    const tracked = await track(JSON.stringify({ code: body.code, email: valid.email }));
+    assert.equal((await order({ ...transferOrder, taskId: id, size: 'S', finish: 'blanco' })).body.price, body.price);
+    const tracked = await track(JSON.stringify({ code: body.code, email: transferOrder.email }));
     assert.equal(tracked.body.payment, 'transfer');
     assert.equal(tracked.body.transfer.number, '123');
     // Ya pagada, Mi pedido deja de mostrar a dónde transferir.
     await saveOrderState(body.code, 'pagada');
-    const paid = (await track(JSON.stringify({ code: body.code, email: valid.email }))).body;
+    const paid = (await track(JSON.stringify({ code: body.code, email: transferOrder.email }))).body;
     assert.equal(paid.transfer, null);
     assert.equal(paid.modelState, 'generando');
+  } finally {
+    for (const key of Object.keys(bank)) delete process.env[key];
+    process.env.BANK_NAME = ' ';
+  }
+});
+
+test('el seguimiento solo cuenta las búsquedas fallidas: mirar la propia reserva muchas veces no bloquea', async () => {
+  const { code, email } = (await readOrders()).find((saved) => saved.email === valid.email);
+  const ip = 'mira-seguido';
+  for (let i = 0; i < 25; i += 1) assert.equal((await track(JSON.stringify({ code, email }), ip)).status, 200);
+  // Las fallidas sí: 20 al mismo tiempo, y la siguiente (aunque sea correcta) espera.
+  const wrong = JSON.stringify({ code, email: 'otro@prueba.test' });
+  await Promise.all(Array.from({ length: 20 }, () => track(wrong, ip)));
+  assert.equal((await track(JSON.stringify({ code, email }), ip)).status, 429);
+});
+
+test('por transferencia, un correo con 3 reservas sin pagar no puede hacer otra', async () => {
+  const bank = { BANK_NAME: 'Banco Prueba', BANK_ACCOUNT_NUMBER: '123', BANK_HOLDER: 'Taller', BANK_RUT: '1-9' };
+  Object.assign(process.env, bank);
+  const email = 'muchas@prueba.test';
+  const line = (code) =>
+    JSON.stringify({ code, createdAt: new Date().toISOString(), price: 1, payment: 'transfer', email, photos: [] }) +
+    '\n';
+  fs.appendFileSync(
+    path.join(dir, 'pedidos', 'pedidos.jsonl'),
+    line('F-0000D101') + line('F-0000D102') + line('F-0000D103')
+  );
+  try {
+    tasks.set('cuarta', { ...tasks.get('tarea'), orderCode: undefined });
+    const refused = await order({ ...valid, taskId: 'cuarta', email: 'MUCHAS@prueba.test' });
+    assert.equal(refused.status, 409);
+    assert.match(refused.body.error, /3 reservas sin pagar/);
+    // El mismo buzón escrito con "+algo" también cuenta.
+    assert.equal((await order({ ...valid, taskId: 'cuarta', email: 'muchas+otra@prueba.test' })).status, 409);
+    // Pagada una, ya puede reservar.
+    await saveOrderState('F-0000D101', 'pagada');
+    assert.equal((await order({ ...valid, taskId: 'cuarta', email })).status, 201);
+    // Quedan 2 sin pagar: de dos reservas simultáneas desde otras vistas previas, solo una pasa.
+    await saveOrderState('F-0000D102', 'pagada');
+    tasks.set('quinta', { ...tasks.get('tarea'), orderCode: undefined });
+    tasks.set('sexta', { ...tasks.get('tarea'), orderCode: undefined });
+    const both = await Promise.all([
+      order({ ...valid, taskId: 'quinta', email }),
+      order({ ...valid, taskId: 'sexta', email })
+    ]);
+    assert.deepEqual(both.map((result) => result.status).sort(), [201, 409]);
   } finally {
     for (const key of Object.keys(bank)) delete process.env[key];
     process.env.BANK_NAME = ' ';
@@ -626,7 +684,7 @@ test('un error inesperado en la revisión del 3D no queda sin atrapar (botaría 
 test('si el servicio 3D no responde, los reintentos se espacian (5 y 10 min) y al agotarse sale un solo aviso al taller', async () => {
   const code = 'F-0000E003';
   const undo = onlyOrderWaitingModel(code, 'http://127.0.0.1:9');
-  fs.writeFileSync(statesFile(), '{}'); // pagada, sin 3D pedido todavía
+  fs.writeFileSync(statesFile(), JSON.stringify({ [code]: { status: 'pagada' } })); // pagada, sin 3D pedido todavía
   const job = async () => (await findOrder(code)).model3d;
   // Corre la falla anterior `minutes` minutos hacia atrás, como si hubiera pasado ese tiempo.
   const backdate = (minutes) => {

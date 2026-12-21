@@ -533,9 +533,14 @@ orderForm.addEventListener('submit', async (event) => {
     }
     showReserved(
       result.code,
-      result.paid ? PAID_TEXT : ' recibida. Te escribiremos a ' + data.email + ' para confirmar el pago y el envío.'
+      result.paid
+        ? PAID_TEXT
+        : ' recibida. Te escribiremos a ' +
+            data.email +
+            ' para confirmar el pago y el envío. Cuando lo confirmemos, armamos su amiguito en 3D y lo verás en Mi pedido.'
     );
-    reservedHandler(result.code, data.email);
+    // Sin forma de pago en línea ni transferencia, el 3D también espera a que el taller confirme el pago.
+    reservedHandler(result.code, data.email, { awaitingPayment: !result.paid });
   } catch (error) {
     setOrderStatus(error.message || 'No se pudo registrar la reserva.', 'error');
   } finally {

@@ -133,7 +133,9 @@ function renderTracking(order) {
       : order.modelState === 'error'
         ? 'Su amiguito en 3D está tardando más de lo normal y el taller ya lo está revisando. Vuelve a revisar más tarde.'
         : order.modelState === 'pago'
-          ? 'Cuando confirmemos tu transferencia, armamos su amiguito en 3D. Vuelve a buscar tu reserva después para verlo.'
+          ? 'Cuando confirmemos tu ' +
+            (order.payment === 'transfer' ? 'transferencia' : 'pago') +
+            ', armamos su amiguito en 3D. Vuelve a buscar tu reserva después para verlo.'
           : '';
   trackViewButton.hidden = !order.hasModel;
   trackViewButton.disabled = false;

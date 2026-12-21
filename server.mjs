@@ -26,7 +26,7 @@ import {
 } from './lib/orders.mjs';
 import { overdueReason } from './lib/order-rules.mjs';
 import { webpaySetup, webpayConfig } from './lib/webpay.mjs';
-import { handleAdminLogin, handleAdminLogout, handleAdmin } from './lib/admin.mjs';
+import { handleAdminLogin, handleAdminLogout, handleAdmin, adminAccounts } from './lib/admin.mjs';
 import { serveStatic } from './lib/static.mjs';
 import { handleContact } from './lib/contact.mjs';
 import { handleHealth } from './lib/health.mjs';
@@ -104,6 +104,9 @@ const server = http.createServer(async (request, response) => {
 // Caddy reutiliza conexiones inactivas hasta 2 min: si Node las cerrara antes (5 s por defecto) habría 502 sueltos.
 server.keepAliveTimeout = 125_000;
 server.headersTimeout = 126_000;
+// Sin tope para la solicitud entera: el de Node (5 min) cuenta también la espera de turno de las fotos, y cortaba
+// subidas legítimas en cola. La lectura de fotos tiene su propio tope desde que obtiene turno (lib/previews.mjs).
+server.requestTimeout = 0;
 // systemctl restart manda SIGTERM: se deja terminar lo que está en curso, con un tope de 10 s.
 process.on('SIGTERM', () => {
   server.close(() => process.exit(0));
@@ -112,6 +115,7 @@ process.on('SIGTERM', () => {
 });
 server.listen(PORT, HOST, () => {
   console.log('AMIGUITO 3D disponible en http://' + HOST + ':' + PORT);
+  adminAccounts(); // avisa al arrancar si ADMIN_ACCOUNTS está mal escrita
   console.log(
     `Servicio 3D: ${provider.name}` +
       (provider.configured()

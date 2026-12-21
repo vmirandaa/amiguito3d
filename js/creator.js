@@ -7,7 +7,7 @@
 import { loadViewer, VIEWER_HINT } from './viewer.js';
 import { requestJson, jsonPost, passSender, DEMO } from './api.js';
 import { PHONE_QUERY } from './dom.js';
-import { MAX_PREVIEWS } from './rules.js';
+import { MAX_PREVIEWS, LINK } from './rules.js';
 import { loadSite, readLastOrder } from './site.js';
 import { form, selectedFiles, state, onChange, showState, missingSteps, joinList, wait } from './creator/shared.js';
 import { photosToSend, currentUploadMode, savedPhotos, restorePhotos } from './creator/photos.js';
@@ -167,6 +167,11 @@ function showAttempts(attempts) {
 // previa ya no está, no se muestra ningún error.
 async function runGeneration({ id = null, done = false, again = false, quiet = false } = {}) {
   if (state.generationBusy || (!id && !selectedFiles.length)) return false;
+  // El servidor rechaza enlaces en estos nombres (van en el correo de la reserva): mejor avisar antes de subir fotos.
+  if (!id && [petNameInput.value, lookChoices().baseName].some((text) => LINK.test(text || ''))) {
+    showState('El nombre de tu mascota no puede llevar enlaces ni direcciones web.');
+    return false;
+  }
   state.generationBusy = true;
   syncButtons();
   // Si ya estaba lista, se muestra directo, sin pasar por la pantalla de espera.
@@ -341,7 +346,8 @@ function showChoices(id, images, chosen) {
 async function show3d(code, email, awaitingPayment) {
   const run = ++run3d;
   previewActions.hidden = true;
-  // Por transferencia, el 3D se arma recién cuando el taller confirma el pago: no hay nada que esperar aquí.
+  // Por transferencia (o sin forma de pago), el 3D se arma recién cuando el taller confirma el pago: no hay nada
+  // que esperar aquí.
   if (awaitingPayment) {
     // El botón quedó abajo: la vista va a los datos para transferir, que es lo que el cliente tiene que hacer ahora.
     (

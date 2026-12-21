@@ -138,12 +138,11 @@ test('creador en el navegador', { timeout: 120_000, skip: !browser && 'no hay Ed
   assert.equal(order.price, 31990 + 18990 + 4990 + 5990);
   assert.match(shownTotal.replace(/\D/g, ''), new RegExp(String(order.price)));
 
-  // El 3D se genera desde la imagen elegida y aparece en la misma página (se consulta cada 10 s).
-  await page.waitForFunction(() => document.querySelector('#model-state').textContent === 'Su amiguito en 3D', null, {
-    timeout: 40_000
-  });
+  // Sin forma de pago configurada, el 3D espera a que el taller confirme el pago: la página no queda esperándolo.
+  assert.match(await page.textContent('#order-status'), /Cuando lo confirmemos, armamos su amiguito en 3D/);
+  assert.equal(await page.locator('.model-note').count(), 0);
 
-  // 5. Después de reservar el borrador se borra: en otra pestaña el creador parte vacío (esta sigue con el 3D).
+  // 5. Después de reservar el borrador se borra: en otra pestaña el creador parte vacío.
   const other = await context.newPage();
   await other.goto(base + '/crear.html');
   await other.waitForFunction(() => !document.querySelector('#size-options .size-skeleton'));
@@ -152,7 +151,7 @@ test('creador en el navegador', { timeout: 120_000, skip: !browser && 'no hay Ed
   assert.equal(await other.inputValue('#pet-name'), '');
   await other.close();
 
-  // 6. Otro amiguito sin recargar: la vista previa nueva reemplaza al 3D de la reserva, con su pista y su aviso.
+  // 6. Otro amiguito sin recargar: la vista previa nueva reemplaza a la de la reserva.
   // El permiso no queda en el borrador (se recargó en el paso 2): se acepta antes de la foto, y así "Ver cómo
   // quedaría" se habilita recién cuando la foto termina de prepararse.
   await page.evaluate(() => {

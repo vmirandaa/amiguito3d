@@ -10,6 +10,7 @@ import {
   tooManyFailures,
   noteFailure,
   contentSecurityPolicy,
+  visitorKey,
   writeFileAtomic,
   updateJsonFile
 } from '../lib/http.mjs';
@@ -28,6 +29,19 @@ test('los intentos fallidos cuentan por dirección y los viejos se olvidan', () 
   assert.equal(tooManyFailures(failures, 'nueva', 1), true);
   assert.equal(tooManyFailures(failures, 'otra', 1), false);
   assert.equal(failures.has('vieja'), false);
+});
+
+test('una dirección IPv6 cuenta por su red /64: rotar el final no da intentos nuevos', () => {
+  assert.equal(visitorKey('2001:db8:1:2::9'), '2001:db8:1:2::/64');
+  assert.equal(visitorKey('2001:db8:1:2:ffff:1:2:3'), '2001:db8:1:2::/64');
+  assert.equal(visitorKey('::ffff:10.0.0.5'), '10.0.0.5');
+  assert.equal(visitorKey('10.0.0.5'), '10.0.0.5');
+});
+
+test('gstatic solo puede entregar los decodificadores del 3D: no scripts', () => {
+  const policy = contentSecurityPolicy('');
+  assert.doesNotMatch(policy.match(/script-src[^;]*/)[0], /gstatic/);
+  assert.match(policy, /connect-src[^;]*https:\/\/www\.gstatic\.com\/draco\//);
 });
 
 test('la política autoriza los scripts en línea por su hash (con saltos de Windows) y no los que tienen src', () => {

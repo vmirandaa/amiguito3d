@@ -28,7 +28,7 @@ const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
 const jpeg = (size = 0) => Buffer.concat([JPEG, Buffer.alloc(size)]);
 
 // Una solicitud de vista previa con una foto, como la que envía el creador.
-async function generate(type = 'image/jpeg', photo = jpeg()) {
+async function generate(type = 'image/jpeg', photo = jpeg(), ip = '203.0.113.' + Math.floor(Math.random() * 200)) {
   const form = new FormData();
   form.append('images', new Blob([photo], { type }), 'foto.jpg');
   form.append('image_label', 'Front');
@@ -39,7 +39,7 @@ async function generate(type = 'image/jpeg', photo = jpeg()) {
     'content-type': encoded.headers.get('content-type'),
     'x-amiguito-pass': issuePass(Date.now() - 10_000)
   };
-  request.socket = { remoteAddress: '203.0.113.' + Math.floor(Math.random() * 200) };
+  request.socket = { remoteAddress: ip };
   const response = { writeHead: (status) => (response.status = status), end() {} };
   // Sin servicio 3D real, la que pasa los límites termina en error: lo que importa es cuántas pasan.
   await handleGenerate(request, response).catch(() => {});
@@ -51,11 +51,23 @@ test('con el tope en 1, de dos solicitudes simultáneas solo una pasa', async ()
   assert.equal(statuses.filter((status) => status === 429).length, 1);
 });
 
-test('un envío rechazado (formato malo, servicio caído) devuelve el cupo', async () => {
-  // Con el tope en 1: si el rechazo gastara cupo, la siguiente sería 429.
-  assert.equal(await generate('text/plain', 'no soy una foto'), 400);
-  assert.notEqual(await generate(), 429);
-  assert.notEqual(await generate(), 429, 'el servicio no respondió: tampoco gasta cupo');
+test('si falla el servicio 3D se devuelve el cupo; una foto que no sirve lo gasta', async () => {
+  // Con una por hora para esta conexión: si el fallo gastara cupo, la siguiente sería 429.
+  Object.assign(process.env, { PREVIEW_LIMIT_PER_HOUR: '1', PREVIEW_DAILY_BUDGET: '0' });
+  const ip = '198.51.100.7';
+  try {
+    assert.equal(await generate(undefined, undefined, ip), 502);
+    assert.equal(await generate(undefined, undefined, ip), 502, 'el servicio no respondió: no gasta cupo');
+    // Si una foto inválida devolviera el cupo, subirla lenta a propósito ocuparía los turnos de subida gratis.
+    assert.equal(await generate('text/plain', 'no soy una foto', ip), 400);
+    assert.equal(await generate(undefined, undefined, ip), 429);
+    // El cupo del sitio sí se devuelve: si no, envíos inválidos gratis lo agotarían para todos.
+    process.env.PREVIEW_DAILY_BUDGET = '1';
+    assert.equal(await generate('text/plain', 'no soy una foto'), 400);
+    assert.equal(await generate(), 502);
+  } finally {
+    delete process.env.PREVIEW_LIMIT_PER_HOUR;
+  }
 });
 
 test('una foto se reconoce por sus primeros bytes, no por el tipo que declara el navegador', async () => {

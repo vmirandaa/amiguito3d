@@ -198,8 +198,25 @@ test('flujo completo: vista previa, reserva, seguimiento y panel', { timeout: 60
     // Ya reservada, no se puede pedir otra vista previa de la misma figura.
     assert.equal((await json('/api/again/' + id, {})).status, 409);
 
-    // El 3D se pide al reservar, desde la imagen elegida, y aparece en el seguimiento cuando está listo.
-    assert.equal(tracked.modelState, 'generando');
+    // Sin forma de pago configurada, el 3D espera a que el taller la marque pagada: una reserva gratis no gasta créditos.
+    assert.equal(tracked.modelState, 'pago');
+
+    // Panel: ingreso, la reserva aparece, cambio de estado y se refleja en el seguimiento.
+    assert.equal((await json('/api/admin/login', { ...ADMIN, password: 'mala' })).status, 401);
+    const login = await json('/api/admin/login', ADMIN);
+    assert.equal(login.status, 200);
+    const cookie = login.headers.get('set-cookie').split(';')[0];
+    const board = await (await fetch(base + '/api/admin/orders', { headers: { cookie } })).json();
+    assert.ok(board.orders.some((item) => item.code === code && item.hasPreview && item.photos.length === 1));
+    const changed = await json('/api/admin/orders/' + code + '/status', { status: 'pagada' }, { cookie });
+    assert.equal(changed.status, 200);
+    const after = await (await json('/api/tracking', { code, email: 'cliente@example.test' })).json();
+    assert.equal(after.status, 'pagada');
+    assert.ok(after.statusUpdatedAt);
+    assert.deepEqual([after.gift, after.giftTo, after.giftMessage], [true, 'Abuela Rosa', 'Con cariño']);
+
+    // Marcada pagada, el 3D se pide desde la imagen elegida y aparece en el seguimiento cuando está listo.
+    assert.equal(after.modelState, 'generando');
     let modelState;
     for (let i = 0; i < 60 && modelState !== 'listo'; i += 1) {
       await sleep(200);
@@ -215,22 +232,6 @@ test('flujo completo: vista previa, reserva, seguimiento y panel', { timeout: 60
     );
     const preview = await json('/api/tracking/preview', { code, email: 'cliente@example.test' });
     assert.equal(preview.headers.get('content-type'), 'image/webp');
-
-    // Panel: ingreso, la reserva aparece, cambio de estado y se refleja en el seguimiento.
-    assert.equal((await json('/api/admin/login', { ...ADMIN, password: 'mala' })).status, 401);
-    const login = await json('/api/admin/login', ADMIN);
-    assert.equal(login.status, 200);
-    const cookie = login.headers.get('set-cookie').split(';')[0];
-    const board = await (await fetch(base + '/api/admin/orders', { headers: { cookie } })).json();
-    assert.ok(
-      board.orders.some((item) => item.code === code && item.hasModel && item.hasPreview && item.photos.length === 1)
-    );
-    const changed = await json('/api/admin/orders/' + code + '/status', { status: 'pagada' }, { cookie });
-    assert.equal(changed.status, 200);
-    const after = await (await json('/api/tracking', { code, email: 'cliente@example.test' })).json();
-    assert.equal(after.status, 'pagada');
-    assert.ok(after.statusUpdatedAt);
-    assert.deepEqual([after.gift, after.giftTo, after.giftMessage], [true, 'Abuela Rosa', 'Con cariño']);
 
     // Rutas nuevas del panel: sin sesión 401, reserva inexistente 404, cuerpo enorme rechazado.
     const routes = ['shipping', 'notes'];

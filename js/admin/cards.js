@@ -9,7 +9,7 @@ import {
   SPECIES_LABELS,
   STATE_LABELS,
   STATUS_MAIL,
-  transferPaid,
+  readyForModel,
   canMoveTo,
   RECEIPT_MAX_BYTES,
   RECEIPT_ACCEPT
@@ -564,8 +564,8 @@ function buildCard(order, states, onStatusChange) {
       const result = await postOrder(order, 'status', { status: select.value }, 'No se pudo guardar el estado.');
       order.status = result.status;
       order.overdue = '';
-      // Transferencia recién pagada: el servidor ya pidió su 3D; la tarjeta lo dice sin recargar.
-      if (order.modelState === 'pago' && transferPaid({ ...order, status: result.status })) {
+      // Recién pagada (transferencia o sin forma de pago): el servidor ya pidió su 3D; la tarjeta lo dice sin recargar.
+      if (order.modelState === 'pago' && readyForModel({ ...order, status: result.status })) {
         showModelState('generando');
       }
       setMessage(

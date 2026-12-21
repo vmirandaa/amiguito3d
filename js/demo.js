@@ -3,7 +3,7 @@
 // todo en este navegador (localStorage). No se genera nada con Tripo (la vista previa y el 3D son siempre los de muestra), no se cobra
 // y no se envían correos. Solo se carga en GitHub Pages (ver api.js); el sitio con servidor no lo usa.
 import { buildOrder, readOrderExtras, overdueReason, cleanText, cleanNote, EMAIL_FORMAT } from '../lib/order-rules.mjs';
-import { ORDER_STATES, MAX_PREVIEWS, transferPaid, canMoveTo } from './rules.js';
+import { ORDER_STATES, MAX_PREVIEWS, transferPaid, readyForModel, canMoveTo } from './rules.js';
 
 const KEY = 'amiguito-demo-datos';
 const SAMPLE_MODEL = 'assets/models/sample-figure.glb';
@@ -160,9 +160,9 @@ function json(status, payload) {
 }
 const model = () => realFetch(SAMPLE_MODEL);
 const preview = () => realFetch(SAMPLE_PREVIEW);
-// Por transferencia el 3D parte al marcarla pagada, como en el servidor.
+// El 3D parte con la reserva pagada, como en el servidor.
 const modelReady = (order, state) =>
-  transferPaid(order) && Date.now() - new Date(state.paidAt || order.createdAt).getTime() >= MODEL_MS;
+  readyForModel(order) && Date.now() - new Date(state.paidAt || order.createdAt).getTime() >= MODEL_MS;
 // Estilo, formato y base de la vista previa, validados como en el servidor.
 function lookOptions(get) {
   const extras = readOrderExtras(catalog, {
@@ -194,7 +194,7 @@ function toOrder(data, order) {
     internalNotes: state.notes || ''
   };
   const hasModel = modelReady(full, state);
-  const modelState = hasModel ? 'listo' : transferPaid(full) ? 'generando' : 'pago';
+  const modelState = hasModel ? 'listo' : readyForModel(full) ? 'generando' : 'pago';
   return { ...full, hasModel, modelState, overdue: overdueReason(full, LIMITS) };
 }
 function setState(data, code, status) {
