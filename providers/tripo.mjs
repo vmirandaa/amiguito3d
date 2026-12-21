@@ -113,10 +113,12 @@ export const tripo = {
   again: ({ fileToken, prompt }) => imageTask(fileToken, prompt),
   // El 3D desde la imagen elegida: `input` es el id de su tarea o el file_token de la imagen subida. Tripo guarda
   // el resultado de la tarea 7 días; pasado eso responde el código 2006 y lib/orders.mjs sube su copia local.
+  // Sin face_limit Tripo entrega ~1,5 millones de triángulos (42 MB); 300 mil se ven igual en el visor y sobran para
+  // imprimir hasta 15 cm (~7 MB). Sin UV, porque la figura va sin textura. Ninguno de los dos cobra créditos extra.
   async startModel(input) {
     const data = await call('/generation/image-to-model', {
       method: 'POST',
-      json: { input, model: model(), texture: false, pbr: false }
+      json: { input, model: model(), texture: false, pbr: false, face_limit: 300_000, export_uv: false }
     });
     return { taskId: data.task_id };
   },
