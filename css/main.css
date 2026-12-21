@@ -433,6 +433,10 @@ figure {
     display: none;
   }
 }
+.header-inner, .footer-inner {
+  max-width: none;
+}
+
 .header-inner {
   display: flex;
   align-items: center;

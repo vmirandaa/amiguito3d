@@ -38,6 +38,8 @@
 @media (prefers-reduced-motion: no-preference) { .skeleton { animation: skeleton-pulse 1.6s ease-in-out infinite; } }
 // Con "reducir movimiento" no se mueve nada con el scroll, tampoco esta línea.
 @media (prefers-reduced-motion: reduce) { .nav-progress { display: none; } }
+// El encabezado y el pie van de borde a borde (solo con el margen lateral); las secciones siguen en --container.
+.header-inner, .footer-inner { max-width: none; }
 .header-inner {
   display: flex;
   align-items: center;
