@@ -1,12 +1,13 @@
 // Panel del taller (admin.html): ingreso, carga de reservas, "Actualizar", salir y sesión vencida.
 // Las partes están en js/admin/: board.js (resumen, filtros, búsqueda y CSV), cards.js (tarjetas, envío y notas),
-// photos.js, model.js, contacts.js y shared.js (lo común).
+// photos.js, model.js, contacts.js, services.js (estado de los servicios) y shared.js (lo común).
 import { request, requestJson, jsonPost } from './api.js';
 import { boardMessage, session, endSessionOn401 } from './admin/shared.js';
 import { setMessage } from './dom.js';
 import { showOrders } from './admin/board.js';
 import { clearCards, unsavedDrafts, openDetailFromHash } from './admin/cards.js';
 import { loadContacts } from './admin/contacts.js';
+import { loadServices } from './admin/services.js';
 
 const loginBox = document.querySelector('#admin-login');
 const loginMessage = document.querySelector('#login-message');
@@ -64,6 +65,8 @@ async function loadOrders() {
     endSessionOn401
   );
   showBoard(true);
+  // Sin esperar: probar las conexiones puede tardar varios segundos.
+  loadServices();
   // "Actualizar" vuelve a dibujar las tarjetas: lo escrito sin guardar (y lo rescatado del reingreso) pasa a ellas.
   showOrders(result.orders, result.states, result.previews || null, { ...takeDrafts(), ...unsavedDrafts() });
   setMessage(boardMessage, '');

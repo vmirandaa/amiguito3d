@@ -35,7 +35,7 @@ function technicalNote(code) {
 
 // Llama a la API con reintentos ante 429 (ocupado) y, en las consultas, ante errores del servicio.
 // Hasta 5 intentos: el quinto (attempt 4) ya no reintenta, así que siempre devuelve o lanza.
-async function call(path, { method = 'GET', json, form } = {}) {
+async function call(path, { method = 'GET', json, form, retries = 4 } = {}) {
   for (let attempt = 0; ; attempt += 1) {
     let response;
     try {
@@ -52,7 +52,7 @@ async function call(path, { method = 'GET', json, form } = {}) {
       });
     }
     // Ante un 5xx solo se repiten las consultas: un pedido de generación pudo crearse igual, y repetirlo se cobra dos veces.
-    if ((response.status === 429 || (response.status >= 500 && method === 'GET')) && attempt < 4) {
+    if ((response.status === 429 || (response.status >= 500 && method === 'GET')) && attempt < retries) {
       await wait(retryDelay(response, attempt));
       continue;
     }
@@ -104,6 +104,13 @@ export const tripo = {
   configured: () => Boolean(apiKey()),
   // Créditos según la tarifa publicada: imagen 5 (US$ 0,05); 3D sin colores 20 (US$ 0,20), porque la figura es blanca.
   creditsPerPreview: () => 5,
+  creditsPerModel: () => 20,
+  // Créditos disponibles en la cuenta (consulta, no crea ninguna tarea). Sin reintentos: si falla, el panel lo dice.
+  async balance() {
+    const balance = (await call('/account/balance', { retries: 0 }))?.balance;
+    if (!Number.isFinite(balance)) throw new ProviderError('Tripo /account/balance no devolvió el saldo');
+    return balance;
+  },
 
   async start({ photos, prompt }) {
     const main = photos.find((photo) => photo.label === 'Front') || photos[0];

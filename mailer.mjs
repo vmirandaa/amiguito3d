@@ -260,6 +260,16 @@ function createTransport(nodemailer, config) {
   });
 }
 
+// Se conecta e ingresa al servidor de correo sin enviar nada (estado de los servicios del panel). Nunca lanza.
+// `ok` decide, no el texto: si el servidor tiene varias direcciones y todas fallan, Node entrega un error sin mensaje.
+export async function verifyMail({ config = mailConfig(), transport } = {}) {
+  try {
+    await (transport || createTransport((await import('nodemailer')).default, config)).verify();
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, code: error.code, error: error.message || String(error.code) };
+  }
+}
 // Los envíos se llaman sin esperar (después de responder): si armar un mensaje lanzara, la promesa rechazada sin
 // manejar botaría el servidor. Así nunca lanzan: devuelven `fallback` con el error.
 function neverThrows(send, fallback) {

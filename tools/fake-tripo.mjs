@@ -1,6 +1,7 @@
 // Simulador de la API v3 de Tripo para probar la vista previa y la reserva sin gastar créditos.
 // Imita lo que usa providers/tripo.mjs: POST /v3/files, POST /v3/generation/image-to-image (vista previa 2D),
-// POST /v3/generation/image-to-model (el 3D desde la tarea de la imagen o desde una imagen subida) y GET /v3/tasks/{id}. La imagen "lista" es
+// POST /v3/generation/image-to-model (el 3D desde la tarea de la imagen o desde una imagen subida), GET /v3/tasks/{id}
+// y GET /v3/account/balance (el saldo). La imagen "lista" es
 // assets/images/vista-previa-muestra.png y el modelo, assets/models/sample-figure.glb.
 // Una instrucción (prompt) que contenga "FALLA" hace que esa tarea termine en error.
 // Claves especiales: "clave-mala" → 401 (código 1002); "sin-creditos" → 403 al crear la tarea (código 2010).
@@ -53,6 +54,8 @@ export function startFakeTripo({ port = 0, delayMs = Number(process.env.DEMORA_M
     const key = fake.forceKey || String(req.headers.authorization || '').replace(/^Bearer /, '');
     if (!key || key === 'clave-mala') return fail(res, 401, 1002, 'Authentication failed');
 
+    if (req.method === 'GET' && req.url === '/v3/account/balance')
+      return send(res, 200, { code: 0, data: { balance: key === 'sin-creditos' ? 0 : 1000, frozen: 0 } });
     if (req.method === 'POST' && req.url === '/v3/files') {
       const type = (raw.toString('latin1').match(/name="file"[^\r\n]*\r\nContent-Type: ([^\r\n]+)/i) || [])[1];
       if (!type) return fail(res, 400, 2003, 'Empty input file');

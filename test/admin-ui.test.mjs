@@ -133,6 +133,11 @@ test('panel en el navegador', { timeout: 60_000, skip: !browser && 'no hay Edge 
   // La tarjeta completa no está en la lista: solo la cartita, con lo que asoma al pasar el cursor.
   assert.equal(await page.locator('#admin-orders .order-card').count(), 0);
   assert.match(await summary(CARLOS).textContent(), /Transferencia por comprobar\./);
+  // Estado de los servicios: el disco se prueba de verdad; lo que no tiene claves no se marca como falla.
+  const service = (state) => page.locator('#admin-services li[data-state="' + state + '"]');
+  await service('ok').waitFor();
+  assert.match(await service('ok').textContent(), /Guardado de reservas.*Normal/);
+  assert.equal(await service('off').count(), 3);
 
   // Una nota escrita sin guardar sobrevive a cerrar la ventana, filtros, búsqueda y cambios de estado de otra reserva.
   await openDetail(ANA);

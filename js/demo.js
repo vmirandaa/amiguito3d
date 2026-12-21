@@ -396,6 +396,10 @@ async function handle(method, path, options) {
         states: ORDER_STATES,
         previews: { month: Object.keys(data.tasks).length, creditsEach: 5 }
       });
+    if (route === 'GET /api/admin/services')
+      return json(200, {
+        services: ['tripo', 'webpay', 'mail', 'disk'].map((id) => ({ id, state: 'ok', detail: 'Ejemplo de la demo.' }))
+      });
     if (route === 'GET /api/admin/contact')
       return json(200, {
         contacts: data.contacts.map((contact, index) => ({ ...contact, id: String(index) })).reverse()

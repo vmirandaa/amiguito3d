@@ -70,6 +70,31 @@
 }
 .admin-count { font-size: var(--text-sm); color: var(--color-muted); &:empty { display: none; } }
 
+// Estado de los servicios: un punto por servicio (verde, rojo o gris) y al lado siempre el estado en palabras.
+.admin-services-box { display: grid; gap: var(--space-sm); p { margin: 0; } }
+.admin-services {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  @include tablet { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.admin-service {
+  --dot: var(--color-muted);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding-left: var(--space-md);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+  &::before { content: ""; position: absolute; left: 0; top: 0.45em; width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--dot); }
+  &[data-state="ok"] { --dot: var(--color-success); }
+  &[data-state="error"] { --dot: var(--color-error); .admin-service-state { color: var(--color-error); font-weight: 600; } }
+  small { font-size: inherit; color: var(--color-muted); }
+}
+
 // Resumen del mes: cifras con su etiqueta, separadas por líneas finas
 .admin-stats {
   display: grid;

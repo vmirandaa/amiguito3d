@@ -3651,6 +3651,62 @@ legend {
   display: none;
 }
 
+.admin-services-box {
+  display: grid;
+  gap: var(--space-sm);
+}
+.admin-services-box p {
+  margin: 0;
+}
+
+.admin-services {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (max-width: 60rem) {
+  .admin-services {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.admin-service {
+  --dot: var(--color-muted);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding-left: var(--space-md);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.admin-service::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.45em;
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  background: var(--dot);
+}
+.admin-service[data-state=ok] {
+  --dot: var(--color-success);
+}
+.admin-service[data-state=error] {
+  --dot: var(--color-error);
+}
+.admin-service[data-state=error] .admin-service-state {
+  color: var(--color-error);
+  font-weight: 600;
+}
+.admin-service small {
+  font-size: inherit;
+  color: var(--color-muted);
+}
+
 .admin-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
