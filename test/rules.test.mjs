@@ -58,3 +58,22 @@ test('el buscador del panel encuentra las reservas por su boleta: enviada, sin e
   ])
     assert.equal(receiptSearchText(order), '', JSON.stringify(order));
 });
+
+// Con las cookies bloqueadas, leer localStorage lanza SecurityError: api.js debe cargar igual (sin demo).
+test('api.js carga aunque el almacenamiento esté bloqueado', async () => {
+  const saved = ['location', 'localStorage'].map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
+  Object.defineProperty(globalThis, 'location', { configurable: true, value: { hostname: 'amiguito3d.cl' } });
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    get() {
+      throw new DOMException('Access is denied for this document.', 'SecurityError');
+    }
+  });
+  try {
+    assert.equal((await import('../js/api.js')).DEMO, false);
+  } finally {
+    for (const [key, descriptor] of saved)
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete globalThis[key];
+  }
+});

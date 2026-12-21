@@ -29,7 +29,6 @@
   --color-field-ink: oklch(96.5% 0.01 70);
   // Sobre el naranja de la galería y el pie, el texto secundario va en blanco cálido: un gris no se lee.
   --color-field-muted: oklch(97% 0.015 70);
-  --color-highlight: oklch(80% 0.14 62);
   --color-stage: oklch(74% 0.045 60);
   // Detrás de la figura blanca de la portada: un foco naranja medio, lo bastante oscuro para que el blanco resalte.
   --color-hero-halo: oklch(68% 0.13 48);
@@ -76,7 +75,6 @@
   --color-field: oklch(19.5% 0.018 40);
   --color-field-ink: oklch(96% 0.01 70);
   --color-field-muted: oklch(78% 0.03 60);
-  --color-highlight: oklch(84% 0.13 65);
   --color-stage: oklch(20.5% 0.018 40);
   --color-error: oklch(74% 0.14 18);
   --color-error-soft: oklch(30% 0.05 18);
@@ -95,5 +93,4 @@
   --color-st-pagada: oklch(78% 0.1 150);
   --color-st-enviada: oklch(74% 0.02 60);
   --color-st-cancelada: oklch(50% 0.02 60);
-  --shadow-card: none;
 }

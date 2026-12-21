@@ -1,16 +1,26 @@
 // Prueba del tope diario de vistas previas, que protege los créditos del servicio 3D. Se corre con: npm test
-import { test } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import http from 'node:http';
 import { Readable } from 'node:stream';
 import { listen } from '../tools/ports.mjs';
 
+// El registro de vistas previas va a una carpeta temporal: en pedidos/ inflaría el contador del panel.
+process.env.ORDERS_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'amiguito-previas-'));
+// El registro se escribe sin esperar: si la carpeta reaparece o está ocupada, no es un fallo de la prueba.
+after(async () => {
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  fs.rmSync(process.env.ORDERS_DIR, { recursive: true, force: true, maxRetries: 3 });
+});
 // Un servicio 3D "configurado" que apunta a una dirección donde no hay nada: nunca gasta créditos reales.
 process.env.TRIPO_API_KEY = 'prueba';
 process.env.TRIPO_API_BASE = 'http://127.0.0.1:9';
 process.env.PREVIEW_DAILY_BUDGET = '1';
 process.env.PORT = '0';
-const { handleGenerate } = await import('../lib/previews.mjs');
+const { handleGenerate, handleAgain, tasks } = await import('../lib/previews.mjs');
 const { issuePass } = await import('../lib/pass.mjs');
 const { photoType } = await import('../lib/previews.mjs');
 // El comienzo de un JPG: el servidor revisa los primeros bytes, no el tipo que dice el navegador.
@@ -96,5 +106,53 @@ test('se procesan como máximo 3 subidas a la vez; las demás esperan su turno y
   } finally {
     Object.assign(process.env, { TRIPO_API_BASE: 'http://127.0.0.1:9', PREVIEW_DAILY_BUDGET: '1' });
     service.close();
+  }
+});
+
+// Pide otra vista previa de una tarea ya creada, como lo hace el creador.
+async function again(id) {
+  const request = Readable.from([Buffer.from('{}')]);
+  request.headers = {};
+  request.socket = { remoteAddress: '203.0.113.250' };
+  const response = { writeHead: (status) => (response.status = status), end() {} };
+  await handleAgain(id, request, response);
+  return response.status;
+}
+
+test('dos "otra vista previa" simultáneas: solo una llega al servicio 3D y la otra espera', async () => {
+  let calls = 0;
+  const service = http.createServer(async (request, response) => {
+    for await (const chunk of request) void chunk;
+    calls += 1;
+    response.end(JSON.stringify({ code: 0, data: { task_id: 't' } }));
+  });
+  await listen(service);
+  Object.assign(process.env, {
+    TRIPO_API_BASE: 'http://127.0.0.1:' + service.address().port,
+    PREVIEW_DAILY_BUDGET: '0'
+  });
+  tasks.set('doble', { state: 'done', ref: { fileToken: 'f' }, attempts: 2, options: {}, createdAt: Date.now() });
+  try {
+    const statuses = await Promise.all([again('doble'), again('doble')]);
+    assert.deepEqual(statuses.sort(), [202, 409]);
+    assert.equal(calls, 1);
+    assert.equal(tasks.get('doble').attempts, 3);
+  } finally {
+    Object.assign(process.env, { TRIPO_API_BASE: 'http://127.0.0.1:9', PREVIEW_DAILY_BUDGET: '1' });
+    tasks.delete('doble');
+    service.close();
+  }
+});
+
+test('si "otra vista previa" falla partiendo de una fallida, la tarea sigue fallida (no "lista" sin imagen)', async () => {
+  process.env.PREVIEW_DAILY_BUDGET = '0';
+  tasks.set('fallida', { state: 'failed', ref: { fileToken: 'f' }, attempts: 1, options: {}, createdAt: Date.now() });
+  try {
+    // El servicio 3D no responde (puerto sin nada).
+    assert.equal(await again('fallida'), 502);
+    assert.equal(tasks.get('fallida').state, 'failed');
+  } finally {
+    process.env.PREVIEW_DAILY_BUDGET = '1';
+    tasks.delete('fallida');
   }
 });

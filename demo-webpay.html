@@ -13,7 +13,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <!-- Solo para la demo de GitHub Pages: hace de la página de pago de Webpay. En el sitio real, Transbank tiene la suya. -->
-<body class="error-page">
+<body>
   <script src="js/theme-boot.js"></script>
   <main class="error-main">
     <div class="container error-copy">
@@ -29,9 +29,9 @@
   </main>
   <script type="module">
     import { requestJson } from './js/api.js';
-    import { formatPrice } from './js/rules.js';
+    import { formatPrice, ORDER_CODE } from './js/rules.js';
     const params = new URLSearchParams(location.search);
-    const code = /^F-[0-9A-F]{8}$/.test(params.get('codigo') || '') ? params.get('codigo') : '';
+    const code = ORDER_CODE.test(params.get('codigo') || '') ? params.get('codigo') : '';
     document.querySelector('#code').textContent = code;
     document.querySelector('#amount').textContent = formatPrice(Number(params.get('monto')) || 0);
     for (const button of document.querySelectorAll('[data-result]'))

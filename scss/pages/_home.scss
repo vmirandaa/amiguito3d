@@ -51,8 +51,8 @@
 .has-figure .hero-poster { visibility: hidden; }
 .has-figure model-viewer { opacity: 1; transition: opacity var(--dur-long) var(--ease-out); }
 .hero-stage figcaption { font-size: var(--text-sm); color: var(--color-ink-2); text-align: center; }
-// De día la figura blanca se veía pálida sobre el fondo claro: detrás de ella va un halo azul grisáceo (el tono del
-// visor del creador de día), dentro del mismo recuadro de la figura, así acompaña su avance y su tamaño al bajar.
+// De día la figura blanca se veía pálida sobre el fondo claro: detrás de ella va un halo naranja
+// (--color-hero-halo), dentro del mismo recuadro de la figura, así acompaña su avance y su tamaño al bajar.
 :root:not([data-mode="dark"]) .hero-model {
   isolation: isolate;
   &::before {
@@ -127,7 +127,7 @@
       radial-gradient(90% 65% at 50% 105%, var(--color-dusk-blue), transparent 78%);
     mask-image: linear-gradient(to bottom, #000 55%, transparent);
   }
-  .compare-frame img { box-shadow: 0 30px 60px -24px oklch(5% 0.02 262 / 0.9); }
+  .compare-frame img { box-shadow: 0 30px 60px -24px var(--color-figure-shadow); }
 }
 // Ruleta de ejemplos: cada uno muestra la foto original y su figura lado a lado; pasan de lado y se detienen uno a la vez.
 .compare { display: grid; gap: var(--space-lg); padding-top: var(--space-2xl); }
@@ -187,8 +187,6 @@
   color: var(--color-band-muted);
 }
 .pair-name { font-family: var(--font-display); font-size: var(--text-title); line-height: 1; color: var(--color-band-ink); }
-
-// --- Qué fotos sirven: título a la izquierda, consejos en lista a la derecha ---
 
 // --- Tallas: la figura dibujada a escala sobre cada precio ---
 .sizes { padding-block: var(--space-3xl); }

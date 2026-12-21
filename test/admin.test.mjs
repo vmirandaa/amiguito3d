@@ -1,6 +1,6 @@
 // Pruebas del panel: sesión, códigos de respuesta y el aviso de "enviada". Se corren con: npm test
 // Los correos van a un servidor SMTP falso en esta misma máquina: nunca sale un correo real.
-import { test, after } from 'node:test';
+import { test, after, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import net from 'node:net';
@@ -42,7 +42,10 @@ Object.assign(process.env, {
   SMTP_HOST: '127.0.0.1',
   SMTP_PORT: String(smtp.address().port),
   SMTP_USER: 'taller@prueba.test',
-  SMTP_PASS: 'falsa'
+  SMTP_PASS: 'falsa',
+  // En blanco para que el .env local (que no pisa lo ya definido) no cambie la cookie ni la IP de cada llamada.
+  COOKIE_SECURE: '',
+  TRUST_PROXY: ''
 });
 const { handleAdminLogin, handleAdmin, adminAccounts } = await import('../lib/admin.mjs');
 after(() => {
@@ -71,21 +74,22 @@ fs.writeFileSync(
     .join('\n') + '\n'
 );
 
-// Llama a una ruta como lo haría el servidor y devuelve { status, body, cookie }.
-function call(handler, { method = 'POST', body = '', cookie = '', headers = {} } = {}, ...args) {
+// Llama a una ruta como lo haría el servidor y devuelve { status, body, cookie, setCookie } (setCookie: la cabecera
+// completa, con sus atributos).
+function call(handler, { method = 'POST', body = '', cookie = '', headers = {}, ip = '127.0.0.1' } = {}, ...args) {
   const bytes = Buffer.isBuffer(body) ? body : Buffer.from(typeof body === 'string' ? body : JSON.stringify(body));
   const request = Readable.from([bytes]);
-  Object.assign(request, { method, headers: { cookie, ...headers }, socket: { remoteAddress: '127.0.0.1' } });
+  Object.assign(request, { method, headers: { cookie, ...headers }, socket: { remoteAddress: ip } });
   return new Promise((resolve) => {
     const response = {
       setHeader(name, value) {
-        if (name === 'set-cookie') this.cookie = value.split(';')[0];
+        if (name === 'set-cookie') [this.setCookie, this.cookie] = [value, value.split(';')[0]];
       },
       writeHead(status) {
         this.status = status;
       },
       end(text) {
-        resolve({ status: this.status, body: JSON.parse(text), cookie: this.cookie });
+        resolve({ status: this.status, body: JSON.parse(text), cookie: this.cookie, setCookie: this.setCookie });
       }
     };
     handler(request, response, ...args);
@@ -103,7 +107,7 @@ test('ADMIN_ACCOUNTS suma cuentas a la de ADMIN_USER, y cada una entra solo con 
     adminAccounts({
       ADMIN_USER: 'taller',
       ADMIN_PASSWORD: 'a',
-      ADMIN_ACCOUNTS: ' juan:clave:con:dos , sin-clave:, :x,maria:b'
+      ADMIN_ACCOUNTS: ' juan:clave:con:dos , sin-clave:, :x,sin-dos-puntos,maria:b'
     }),
     [
       { user: 'taller', password: 'a' },
@@ -131,6 +135,57 @@ test('sin sesión responde 401; código inexistente, 404; cuerpo dañado o vací
     assert.equal((await admin(orderPath('status'), { body })).status, 400, 'estado: ' + body);
   assert.equal((await admin(orderPath('shipping'), { body: '{dañado' })).status, 400);
   assert.equal((await admin('/api/admin/no-existe', { method: 'GET' })).status, 404);
+});
+
+test('10 claves malas desde una IP bloquean el ingreso desde ella (429), incluso con la clave buena', async () => {
+  const ip = '10.0.0.8';
+  for (let attempt = 1; attempt <= 10; attempt++)
+    assert.equal((await call(handleAdminLogin, { ip, body: { user: 'taller', password: 'mala' } })).status, 401);
+  assert.equal((await call(handleAdminLogin, { ip, body: { user: 'taller', password: 'mala' } })).status, 429);
+  assert.equal(
+    (await call(handleAdminLogin, { ip, body: { user: 'taller', password: 'clave-de-prueba' } })).status,
+    429
+  );
+  assert.equal(
+    (await call(handleAdminLogin, { ip: '10.0.0.9', body: { user: 'taller', password: 'clave-de-prueba' } })).status,
+    200,
+    'otra IP no queda bloqueada'
+  );
+});
+
+test('la cookie de sesión es HttpOnly y SameSite=Strict, y con COOKIE_SECURE=true además Secure', async () => {
+  assert.match(login.setCookie, /; HttpOnly(;|$)/);
+  assert.match(login.setCookie, /; SameSite=Strict(;|$)/);
+  assert.doesNotMatch(login.setCookie, /Secure(;|$)/);
+  const before = process.env.COOKIE_SECURE;
+  process.env.COOKIE_SECURE = 'true';
+  try {
+    const { status, setCookie } = await call(handleAdminLogin, {
+      body: { user: 'taller', password: 'clave-de-prueba' }
+    });
+    assert.equal(status, 200);
+    assert.match(setCookie, /^amiguito_admin=[0-9a-f]{64}; /);
+    for (const part of ['HttpOnly', 'SameSite=Strict', 'Path=/', 'Max-Age=43200', 'Secure'])
+      assert.ok(setCookie.split('; ').includes(part), part + ' en ' + setCookie);
+  } finally {
+    if (before === undefined) delete process.env.COOKIE_SECURE;
+    else process.env.COOKIE_SECURE = before;
+  }
+});
+
+test('una sesión vence a las 12 horas: después responde 401', async () => {
+  const { cookie } = await call(handleAdminLogin, { body: { user: 'taller', password: 'clave-de-prueba' } });
+  const orders = () => call(handleAdmin, { method: 'GET', cookie }, '/api/admin/orders');
+  mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  try {
+    mock.timers.tick(12 * 60 * 60 * 1000 - 60_000);
+    assert.equal((await orders()).status, 200, 'un minuto antes sigue válida');
+    mock.timers.tick(2 * 60_000);
+    assert.equal((await orders()).status, 401);
+  } finally {
+    mock.timers.reset();
+  }
+  assert.equal((await orders()).status, 401, 'vencida se borra: no revive al volver la hora');
 });
 
 test('una nota con un cuerpo que no la trae se rechaza y no borra la guardada', async () => {

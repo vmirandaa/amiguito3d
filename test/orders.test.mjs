@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { Readable } from 'node:stream';
+import http from 'node:http';
+import { listen } from '../tools/ports.mjs';
 
 // Todo en una carpeta temporal, sin tocar pedidos/ ni las fotos de un servidor que esté corriendo.
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiguito-prueba-'));
@@ -16,6 +18,8 @@ process.env.TRIPO_API_KEY = ' ';
 process.env.SMTP_HOST = ' ';
 // Sin datos bancarios salvo en la prueba de transferencia (el .env local puede tenerlos).
 process.env.BANK_NAME = ' ';
+// Sin Webpay: con claves en el .env local, una reserva de prueba crearía una transacción en Transbank.
+process.env.WEBPAY_COMMERCE_CODE = ' ';
 const {
   handleOrder,
   handleTracking,
@@ -26,10 +30,13 @@ const {
   notifyStatusChange,
   purgeOldPhotos,
   purgeOldOrderData,
-  purgeUnpaidOrders
+  purgeUnpaidOrders,
+  checkOrderModels,
+  retryOrderModel
 } = await import('../lib/orders.mjs');
 const { tasks } = await import('../lib/previews.mjs');
 const { startFakeWebpay, webpayEnv } = await import('../tools/fake-webpay.mjs');
+const { startFakeTripo } = await import('../tools/fake-tripo.mjs');
 const { webpayConfig, createWebpayPayment } = await import('../lib/webpay.mjs');
 after(() => fs.rmSync(dir, { recursive: true, force: true }));
 const catalog = JSON.parse(fs.readFileSync(new URL('../data/catalog.json', import.meta.url), 'utf8'));
@@ -548,5 +555,161 @@ test('reserva por transferencia: visible como "nueva", con los datos bancarios e
   } finally {
     for (const key of Object.keys(bank)) delete process.env[key];
     process.env.BANK_NAME = ' ';
+  }
+});
+
+test('si pedidos.jsonl quedó sin salto de línea final, la reserva siguiente no se pega a la última', async () => {
+  const ordersFile = path.join(dir, 'pedidos', 'pedidos.jsonl');
+  const last = await newOrder('antes-del-corte');
+  // Por ejemplo, editado a mano en el VPS o una escritura cortada.
+  fs.writeFileSync(ordersFile, fs.readFileSync(ordersFile, 'utf8').trimEnd());
+  const next = await newOrder('despues-del-corte');
+  assert.ok(await findOrder(last), 'la última sigue');
+  assert.ok(await findOrder(next), 'la nueva quedó en su propia línea');
+});
+
+// Deja una sola reserva esperando su 3D (ya pedido) y un servicio 3D configurado en `base`; devuelve cómo deshacerlo.
+function onlyOrderWaitingModel(code, base) {
+  const ordersFile = path.join(dir, 'pedidos', 'pedidos.jsonl');
+  const kept = [fs.readFileSync(ordersFile, 'utf8'), fs.readFileSync(statesFile(), 'utf8')];
+  fs.writeFileSync(ordersFile, JSON.stringify({ code, createdAt: new Date().toISOString(), imageTaskId: 'i' }) + '\n');
+  fs.writeFileSync(statesFile(), JSON.stringify({ [code]: { model3d: { taskId: 't' } } }));
+  Object.assign(process.env, { TRIPO_API_KEY: 'prueba', TRIPO_API_BASE: base });
+  return () => {
+    Object.assign(process.env, { TRIPO_API_KEY: ' ', TRIPO_API_BASE: '' });
+    fs.writeFileSync(ordersFile, kept[0]);
+    fs.writeFileSync(statesFile(), kept[1]);
+  };
+}
+
+test('si el disco se llena al guardar el 3D, no queda un .glb cortado que cuente como modelo listo', async () => {
+  const code = 'F-0000E001';
+  const service = http.createServer((request, response) => {
+    if (request.url.endsWith('.glb')) return response.end('modelo completo');
+    const output = { model_url: 'http://127.0.0.1:' + service.address().port + '/modelo.glb' };
+    response.end(JSON.stringify({ code: 0, data: { status: 'success', output } }));
+  });
+  await listen(service);
+  const undo = onlyOrderWaitingModel(code, 'http://127.0.0.1:' + service.address().port);
+  const writeFile = fs.promises.writeFile;
+  const spy = mock.method(fs.promises, 'writeFile', async (file, ...rest) => {
+    if (!String(file).includes('.glb')) return writeFile(file, ...rest);
+    fs.writeFileSync(file, 'mod');
+    throw Object.assign(new Error('ENOSPC: no queda espacio'), { code: 'ENOSPC' });
+  });
+  try {
+    await checkOrderModels();
+    assert.equal((await findOrder(code)).hasModel, false);
+    spy.mock.restore();
+    // Con espacio de nuevo, la revisión siguiente lo descarga entero.
+    await checkOrderModels();
+    assert.equal(fs.readFileSync(path.join(dir, 'pedidos', code + '.glb'), 'utf8'), 'modelo completo');
+    assert.ok((await findOrder(code)).model3d.doneAt);
+  } finally {
+    spy.mock.restore();
+    undo();
+    service.close();
+  }
+});
+
+test('un error inesperado en la revisión del 3D no queda sin atrapar (botaría el servidor)', async () => {
+  const undo = onlyOrderWaitingModel('F-0000E002', 'http://127.0.0.1:9');
+  // JSON válido que no es un objeto: readOrders lanza al leer el estado de la reserva.
+  fs.writeFileSync(statesFile(), 'null');
+  try {
+    await checkOrderModels();
+  } finally {
+    undo();
+  }
+});
+
+test('si el servicio 3D no responde, los reintentos se espacian (5 y 10 min) y al agotarse sale un solo aviso al taller', async () => {
+  const code = 'F-0000E003';
+  const undo = onlyOrderWaitingModel(code, 'http://127.0.0.1:9');
+  fs.writeFileSync(statesFile(), '{}'); // pagada, sin 3D pedido todavía
+  const job = async () => (await findOrder(code)).model3d;
+  // Corre la falla anterior `minutes` minutos hacia atrás, como si hubiera pasado ese tiempo.
+  const backdate = (minutes) => {
+    const states = JSON.parse(fs.readFileSync(statesFile(), 'utf8'));
+    states[code].model3d.failedAt = new Date(Date.now() - minutes * 60_000).toISOString();
+    fs.writeFileSync(statesFile(), JSON.stringify(states));
+  };
+  try {
+    await checkOrderModels();
+    assert.equal((await job()).tries, 1);
+    await checkOrderModels();
+    assert.equal((await job()).tries, 1, 'la revisión siguiente (15 s después) no reintenta');
+    backdate(6);
+    await checkOrderModels();
+    assert.equal((await job()).tries, 2, 'pasados 5 minutos, reintenta');
+    backdate(6);
+    await checkOrderModels();
+    assert.equal((await job()).tries, 2, 'el tercero espera 10 minutos');
+    backdate(11);
+    await checkOrderModels();
+    assert.equal((await findOrder(code)).modelState, 'error');
+    assert.equal((await job()).alertedAt, undefined);
+    await checkOrderModels();
+    const alertedAt = (await job()).alertedAt;
+    assert.ok(alertedAt, 'se avisa al taller');
+    await checkOrderModels();
+    assert.equal((await job()).alertedAt, alertedAt, 'una sola vez, no en cada revisión');
+    assert.equal((await job()).tries, 3);
+  } finally {
+    undo();
+  }
+});
+
+test('si el taller reintenta el 3D mientras la revisión está en curso, no sale el aviso de la falla vieja', async () => {
+  const code = 'F-0000E005';
+  const undo = onlyOrderWaitingModel(code, 'http://127.0.0.1:9');
+  const failed = { taskId: 't', failedAt: new Date().toISOString(), error: 'falló' };
+  fs.writeFileSync(statesFile(), JSON.stringify({ [code]: { model3d: failed } }));
+  const readFile = fs.promises.readFile;
+  let swapped = false;
+  // Apenas la revisión lee la reserva en error, el taller pulsa «Reintentar 3D» y el 3D nuevo queda en camino.
+  const spy = mock.method(fs.promises, 'readFile', async (file, ...rest) => {
+    const text = await readFile(file, ...rest);
+    if (!swapped && String(file) === statesFile()) {
+      swapped = true;
+      const retried = { taskId: 't2', startedAt: new Date().toISOString(), tries: 1 };
+      fs.writeFileSync(statesFile(), JSON.stringify({ [code]: { model3d: retried } }));
+    }
+    return text;
+  });
+  try {
+    await checkOrderModels();
+    assert.ok(swapped);
+    const job = (await findOrder(code)).model3d;
+    assert.equal(job.taskId, 't2');
+    assert.equal(job.alertedAt, undefined, 'el 3D nuevo podrá avisar si falla');
+  } finally {
+    spy.mock.restore();
+    undo();
+  }
+});
+
+test('pasados 7 días (el servicio ya no tiene la imagen, código 2006), el 3D se pide desde la copia local de la vista previa', async () => {
+  const fake = await startFakeTripo({ delayMs: 60_000 });
+  const code = 'F-0000E004';
+  const undo = onlyOrderWaitingModel(code, fake.apiBase);
+  const copy = path.join(dir, 'pedidos', code + '-vista.png');
+  try {
+    fs.writeFileSync(
+      statesFile(),
+      JSON.stringify({ [code]: { model3d: { failedAt: new Date().toISOString(), tries: 3 } } })
+    );
+    // Sin copia local no hay de dónde pedirlo: sigue en falla.
+    await retryOrderModel(code, 'i');
+    assert.match((await findOrder(code)).model3d.error, /código 2006/);
+    fs.copyFileSync(new URL('../assets/images/vista-previa-muestra.png', import.meta.url), copy);
+    await retryOrderModel(code, 'i');
+    const job = (await findOrder(code)).model3d;
+    assert.ok(job.taskId && !job.failedAt, 'el 3D quedó en camino');
+    assert.equal(fake.tasks.get(job.taskId).type, 'image_to_model');
+  } finally {
+    fs.rmSync(copy, { force: true });
+    undo();
+    await fake.close();
   }
 });

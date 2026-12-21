@@ -1,5 +1,7 @@
 // Tarjetas de reservas. Cada una se dibuja una sola vez al cargar: buscar, filtrar o cambiar un estado solo la
 // muestra, la oculta o ajusta lo que cambió, así lo escrito sin guardar (notas, envío) nunca se pierde.
+// En la lista va una cartita resumida por reserva; su "Vista detallada" abre la tarjeta completa en una ventana.
+// La tarjeta completa vive aparte (fuera de la página mientras está cerrada), con lo escrito sin guardar intacto.
 import {
   formatPrice,
   figureText,
@@ -12,7 +14,7 @@ import {
   RECEIPT_MAX_BYTES,
   RECEIPT_ACCEPT
 } from '../rules.js';
-import { el, setMessage } from '../dom.js';
+import { el, setMessage, PHONE_QUERY } from '../dom.js';
 import { DEMO, requestJson } from '../api.js';
 import { boardMessage, field, shortDate, postOrder, endSessionOn401 } from './shared.js';
 import { photoThumb } from './photos.js';
@@ -25,6 +27,103 @@ const ordersBox = document.querySelector('#admin-orders');
 const cards = new Map();
 const emptyLine = el('p', { className: 'admin-empty', hidden: true });
 const SHIPPING_STATES = ['pagada', 'fabricacion', 'enviada'];
+
+// --- La vista detallada: la tarjeta completa de una reserva, en una ventana sobre la lista ---
+const detailDialog = document.querySelector('#order-dialog');
+const detailTitle = document.querySelector('#order-dialog-title');
+const detailBody = document.querySelector('#order-dialog-body');
+const detailHead = document.querySelector('#order-dialog-head');
+const detailState = document.querySelector('#order-dialog-state');
+const board = document.querySelector('#admin-board');
+// Dónde estaba la lista al abrir la vista detallada como sección (celular), para volver ahí.
+let listScroll = 0;
+// El aviso del panel pasa a la barra de la ventana mientras está abierta (detrás quedaría tapado) y vuelve a su lugar
+// al cerrarla. En esa barra, fija arriba, también va el selector de estado: siempre a mano aunque se baje por la ficha.
+const messageSpot = document.createComment('aviso del panel');
+boardMessage.before(messageSpot);
+let openEntry = null;
+let openedByPointer = false;
+// La vista detallada queda en la dirección (#reserva-<código>), como un paso más del historial: el gesto o el botón
+// "atrás" del celular vuelven a la lista en vez de salir del panel, y al recargar (F5) se abre la misma reserva.
+const detailHash = (code) => '#reserva-' + code;
+function openDetail(entry, event) {
+  if (window.location.hash !== detailHash(entry.order.code))
+    window.history.pushState({ reserva: entry.order.code }, '', detailHash(entry.order.code));
+  openEntry = entry;
+  // event.detail es 0 cuando el botón se apretó con el teclado.
+  openedByPointer = Boolean(event?.detail);
+  detailTitle.textContent = (entry.order.petName || 'Sin nombre') + ', ' + entry.order.code;
+  detailState.replaceChildren(entry.select);
+  detailHead.append(boardMessage);
+  detailBody.replaceChildren(entry.card);
+  applyFolds(entry);
+  // En el celular, una sección aparte del panel en vez de una ventana encima (en el iPhone, la ventana daba problemas
+  // con el foco y el desplazamiento): la lista se oculta y la reserva se ve como una página más. Así queda hasta
+  // cerrarla, aunque se gire el teléfono. En pantallas más anchas, ventana sobre la lista.
+  const asPage = phoneScreen.matches;
+  // Antes de ocultar la lista: al ocultarla la página se acorta y se pierde la altura.
+  if (asPage && !board.classList.contains('is-detail')) listScroll = window.scrollY;
+  detailDialog.classList.toggle('is-page', asPage);
+  board.classList.toggle('is-detail', asPage);
+  if (asPage) {
+    detailDialog.show();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  } else detailDialog.showModal();
+}
+export function closeDetail() {
+  if (detailDialog.open) detailDialog.close();
+}
+detailDialog.addEventListener('close', () => {
+  // Ya se abrió otra (con "adelante" del navegador): esta cerrada no tiene nada que deshacer.
+  if (detailDialog.open) return;
+  const tile = openEntry?.summary.box;
+  const code = openEntry?.order.code;
+  if (board.classList.contains('is-detail')) {
+    board.classList.remove('is-detail');
+    // De vuelta a la lista, a la altura donde estaba. Si se cerró para ir a otra vista (Mensajes), no.
+    const hash = window.location.hash;
+    if (!hash || hash === detailHash(code)) window.scrollTo({ top: listScroll, behavior: 'instant' });
+  }
+  openEntry = null;
+  // Cerrada con "Volver al panel", Esc o un clic afuera, la dirección sigue en su #reserva-…: se deshace ese paso del
+  // historial (si se llegó por el enlace o recargando no hay paso, y solo se quita). Cerrada con "atrás", ya cambió.
+  if (code && window.location.hash === detailHash(code)) {
+    if (window.history.state?.reserva === code) window.history.back();
+    else window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
+  messageSpot.after(boardMessage);
+  detailBody.replaceChildren();
+  detailState.replaceChildren();
+  // El foco vuelve al botón "Vista detallada". Si el filtro ocultó la cartita mientras estaba abierta (o la lista se
+  // volvió a dibujar), ese botón ya no está: el foco va al filtro en vez de perderse al inicio de la página.
+  if (!tile || tile.hidden || !tile.isConnected) document.querySelector('#admin-filter').focus();
+  // Abierta con el mouse: con el foco de vuelta en su botón la cartita quedaba abierta, tapando la fila de abajo.
+  else if (openedByPointer && tile.contains(document.activeElement)) document.activeElement.blur();
+});
+document.querySelector('#order-close').addEventListener('click', closeDetail);
+// "Atrás" (o "adelante") del navegador: abre o cierra la vista detallada según la dirección.
+window.addEventListener('popstate', openDetailFromHash);
+export function openDetailFromHash() {
+  const entry = window.location.hash.startsWith('#reserva-') && cards.get(window.location.hash.slice(9));
+  if (entry) {
+    if (openEntry !== entry) {
+      closeDetail();
+      openDetail(entry);
+    }
+  } else closeDetail();
+}
+// Se cierra al hacer clic fuera de la ventana, solo si el clic también empezó afuera: al seleccionar texto de una nota
+// y soltar fuera, el clic llega a la ventana y la cerraba.
+let pressedOutside = false;
+const outside = (event) => {
+  const box = detailDialog.getBoundingClientRect();
+  return (
+    event.target === detailDialog &&
+    (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom)
+  );
+};
+detailDialog.addEventListener('pointerdown', (event) => (pressedOutside = outside(event)));
+detailDialog.addEventListener('click', (event) => pressedOutside && outside(event) && closeDetail());
 
 // Reservas cuyo 3D se está armando: una sola consulta cada 15 s para todas, hasta que llega o falla.
 const watching = new Map();
@@ -53,6 +152,7 @@ async function checkModels() {
 
 // onStatusChange: se llama después de cada cambio de estado, para poner al día el resumen y los filtros.
 export function renderCards(orders, states, onStatusChange) {
+  closeDetail();
   cards.clear();
   watching.clear();
   ordersBox.replaceChildren(...orders.map((order) => buildCard(order, states, onStatusChange)), emptyLine);
@@ -60,16 +160,17 @@ export function renderCards(orders, states, onStatusChange) {
 // Reordena las tarjetas ya dibujadas sin rehacerlas: lo escrito en sus campos se mantiene.
 export function arrangeCards(compare) {
   const sorted = [...cards.values()].sort((a, b) => compare(a.order, b.order));
-  ordersBox.replaceChildren(...sorted.map((entry) => entry.card), emptyLine);
+  ordersBox.replaceChildren(...sorted.map((entry) => entry.summary.box), emptyLine);
 }
 export function clearCards() {
+  closeDetail();
   cards.clear();
   watching.clear();
   ordersBox.replaceChildren();
 }
 // Deja a la vista solo las reservas de visibleCodes; si no queda ninguna, el aviso que corresponde.
 export function showCards(visibleCodes, total) {
-  for (const [code, entry] of cards) entry.card.hidden = !visibleCodes.has(code);
+  for (const [code, entry] of cards) entry.summary.box.hidden = !visibleCodes.has(code);
   emptyLine.hidden = visibleCodes.size > 0;
   emptyLine.textContent = total
     ? 'No hay reservas que coincidan con el filtro o la búsqueda.'
@@ -112,6 +213,8 @@ function showStatus(entry) {
   entry.overdue.hidden = !entry.order.overdue;
   entry.card.classList.toggle('is-overdue', Boolean(entry.order.overdue));
   entry.select.value = entry.order.status;
+  // El punto de color del selector (fuera de la tarjeta, en la barra de la ventana, no hereda el --st de la tarjeta).
+  entry.select.style.setProperty('--st', 'var(--color-st-' + entry.order.status + ')');
   // Los estados anteriores quedan desactivados: no se puede volver atrás (el servidor también lo rechaza).
   for (const option of entry.select.options) option.disabled = !canMoveTo(entry.order.status, option.value);
   // También en pagada: así el envío queda guardado antes de marcarla enviada y va en el correo de "va en camino".
@@ -122,6 +225,7 @@ function showStatus(entry) {
   entry.payment.textContent = payment.text;
   entry.payment.hidden = !payment.text;
   entry.payment.classList.toggle('is-pending', payment.pending);
+  refreshSummary(entry);
 }
 // Cómo pagó (o debe pagar) el cliente. Por transferencia, mientras no esté pagada, qué buscar en la cuenta.
 function paymentText(order) {
@@ -143,6 +247,99 @@ function paymentText(order) {
     };
   if (order.payment === 'webpay') return { text: 'Pagada con Webpay.', pending: false };
   return { text: '', pending: false };
+}
+
+// --- La cartita de la lista: lo justo para reconocer la reserva; al pasar el cursor (o con el foco) asoma el resto
+// y el botón de la vista detallada. En pantallas táctiles se ve todo de una vez ---
+// Ícono de ficha para "Vista detallada" (texto fijo, sin datos del cliente).
+const CLEAR_ICON =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" ' +
+  'aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const DETAIL_ICON =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
+  'stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>' +
+  '<path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>';
+function buildSummary(order, onOpen) {
+  const box = el('article', { className: 'order-tile' });
+  const status = el('span', { className: 'tile-status' });
+  const overdue = el('p', { className: 'tile-overdue' });
+  const payment = el('p', { className: 'tile-payment' });
+  const receipt = el('p', { className: 'tile-receipt' });
+  // Un ícono chico al lado de los datos (no un botón grande debajo): la cartita crece menos al abrirse.
+  const open = el('button', {
+    type: 'button',
+    className: 'tile-open',
+    title: 'Vista detallada',
+    'aria-label': 'Vista detallada de la reserva ' + order.code,
+    innerHTML: DETAIL_ICON
+  });
+  open.addEventListener('click', onOpen);
+  const date = shortDate(order.createdAt);
+  box.append(
+    el(
+      'header',
+      { className: 'tile-head' },
+      order.hasPreview &&
+        el('img', {
+          className: 'tile-thumb',
+          alt: '',
+          loading: 'lazy',
+          width: 52,
+          height: 52,
+          src: previewSrc(order)
+        }),
+      el(
+        'div',
+        { className: 'tile-title' },
+        el('h2', order.code),
+        el(
+          'p',
+          [order.petName || 'Sin nombre', (SPECIES_LABELS[order.species] || order.species || '').toLowerCase()]
+            .filter(Boolean)
+            .join(', ')
+        )
+      ),
+      status
+    ),
+    el('p', { className: 'tile-client' }, order.dataDeletedAt ? 'Datos borrados' : order.name),
+    el('p', { className: 'tile-price' }, el('strong', formatPrice(order.price)), date && ' · ' + date),
+    overdue,
+    el(
+      'div',
+      { className: 'tile-more' },
+      el(
+        'div',
+        { className: 'tile-info' },
+        el('p', figureText(order) + (order.extrasText ? '. ' + order.extrasText : '')),
+        payment,
+        receipt
+      ),
+      open
+    )
+  );
+  return { box, status, overdue, payment, receipt };
+}
+// Pone la cartita al día con la tarjeta completa: estado, atraso, pago y boleta.
+function refreshSummary(entry) {
+  const { order, summary } = entry;
+  summary.box.dataset.status = order.status;
+  summary.box.classList.toggle('is-overdue', Boolean(order.overdue));
+  summary.status.textContent = STATE_LABELS[order.status] || order.status;
+  summary.overdue.textContent = order.overdue || '';
+  summary.overdue.hidden = !order.overdue;
+  const payment = paymentText(order);
+  // En la cartita, corto: la instrucción completa (qué buscar en la cuenta) está en la vista detallada.
+  summary.payment.textContent = payment.pending ? 'Transferencia por comprobar.' : payment.text;
+  summary.payment.hidden = !payment.text;
+  summary.payment.classList.toggle('is-pending', payment.pending);
+  const receipt = order.receipt;
+  summary.receipt.hidden = !entry.receiptBox || !SHIPPING_STATES.includes(order.status);
+  summary.receipt.textContent = !receipt
+    ? 'Sin boleta todavía.'
+    : receipt.mailed
+      ? 'Boleta enviada el ' + shortDate(receipt.sentAt) + '.'
+      : 'Boleta guardada, pero el correo no salió.';
+  summary.receipt.classList.toggle('is-pending', !receipt || !receipt.mailed);
 }
 
 function buildCard(order, states, onStatusChange) {
@@ -192,7 +389,7 @@ function buildCard(order, states, onStatusChange) {
 
   const select = el(
     'select',
-    { 'aria-label': 'Estado de la reserva ' + order.code },
+    { className: 'order-state', 'aria-label': 'Estado de la reserva ' + order.code },
     ...states.map((state) => el('option', { value: state }, STATE_LABELS[state] || state))
   );
   // Sin 3D todavía: se está generando (el panel revisa solo hasta que llega), falló (se puede volver a pedir) o no hay copia.
@@ -236,6 +433,7 @@ function buildCard(order, states, onStatusChange) {
     view.disabled = state === 'generando';
     download.hidden = state !== 'listo';
     if (state === 'generando') watchModel(order.code, showModelState);
+    refreshSummary(entry);
   }
   const download = el(
     'button',
@@ -253,7 +451,7 @@ function buildCard(order, states, onStatusChange) {
       download.disabled = false;
     }
   });
-  card.append(el('div', { className: 'order-actions' }, select, view, download));
+  card.append(el('div', { className: 'order-actions' }, view, download));
 
   const notesField = (label, ...content) =>
     card.append(Object.assign(field(label, ...content), { className: 'order-notes' }));
@@ -303,8 +501,10 @@ function buildCard(order, states, onStatusChange) {
     );
 
   const entry = { order, card, select, overdue, payment, ...shippingEditor(order), ...notesEditor(order) };
+  entry.summary = buildSummary(order, (event) => openDetail(entry, event));
   // Con los datos ya borrados (borrado anual) no hay correo a quién enviarla.
-  if (order.payment === 'transfer' && !order.dataDeletedAt) entry.receiptBox = receiptEditor(order);
+  if (order.payment === 'transfer' && !order.dataDeletedAt)
+    entry.receiptBox = receiptEditor(order, () => refreshSummary(entry));
   card.append(
     el(
       'div',
@@ -359,6 +559,7 @@ function buildCard(order, states, onStatusChange) {
             'No se pudo guardar el envío.'
           )
         ).shipping;
+        entry.showShippingHint();
       }
       const result = await postOrder(order, 'status', { status: select.value }, 'No se pudo guardar el estado.');
       order.status = result.status;
@@ -380,7 +581,7 @@ function buildCard(order, states, onStatusChange) {
     // Deshabilitado mientras guardaba, el selector pierde el foco: vuelve a él (si sigue a la vista con el filtro).
     if (document.activeElement === document.body) select.focus();
   }
-  return card;
+  return entry.summary.box;
 }
 
 // --- Datos que el taller agrega a la reserva: envío y notas internas ---
@@ -388,9 +589,36 @@ function textField(id, label, input) {
   input.id = id;
   return el('div', { className: 'field-block' }, el('label', { htmlFor: id }, label), input);
 }
+// Un formulario del taller (envío, notas, boleta). En el celular se pliega en una fila con su título y un resumen de
+// lo guardado (hint); en pantallas más anchas queda siempre abierto, con el título arriba como los demás datos.
 function editor(label, ...content) {
-  return Object.assign(field(label, el('div', { className: 'order-edit' }, ...content)), { className: 'order-notes' });
+  const hint = el('span', { className: 'fold-hint' });
+  const fold = el(
+    'details',
+    { className: 'order-fold', open: true },
+    el('summary', {}, el('span', { className: 'fold-title' }, label), hint),
+    el('div', { className: 'order-edit' }, ...content)
+  );
+  return { box: Object.assign(field(label, fold), { className: 'order-notes' }), hint };
 }
+function setHint(hint, text, pending = false) {
+  hint.textContent = text;
+  hint.classList.toggle('is-pending', pending);
+}
+const phoneScreen = window.matchMedia(PHONE_QUERY);
+// En el celular envío, notas y boleta empiezan plegados, salvo el que tenga algo escrito sin guardar o un archivo
+// elegido. En pantallas más anchas, siempre abiertos.
+function applyFolds(entry) {
+  const unsaved = [
+    [entry.shippingBox, shippingChanged(entry)],
+    [entry.notesBox, entry.notes.value !== (entry.order.internalNotes || '')],
+    [entry.receiptBox, Boolean(entry.receiptBox?.querySelector('input[type="file"]').files.length)]
+  ];
+  for (const [box, pending] of unsaved) {
+    if (box) box.querySelector('.order-fold').open = !phoneScreen.matches || pending;
+  }
+}
+phoneScreen.addEventListener('change', () => openEntry && applyFolds(openEntry));
 async function saveDetail(order, kind, payload, button, onSaved) {
   button.disabled = true;
   try {
@@ -410,22 +638,26 @@ function shippingEditor(order) {
     { type: 'button', className: 'button button-light', 'aria-label': 'Guardar el envío de la reserva ' + order.code },
     'Guardar envío'
   );
-  save.addEventListener('click', () =>
-    saveDetail(order, 'shipping', { carrier: carrier.value, number: number.value }, save, (result) => {
-      order.shipping = result.shipping;
-      setMessage(boardMessage, 'Envío de la reserva ' + order.code + ' guardado.');
-    })
-  );
-  const shippingBox = editor(
+  const { box: shippingBox, hint } = editor(
     'Envío',
     textField('carrier-' + order.code, 'Empresa de envío', carrier),
     textField('shipping-number-' + order.code, 'Número de seguimiento', number),
     save
   );
-  return { shippingBox, carrier, number };
+  const showHint = () =>
+    setHint(hint, [order.shipping?.carrier, order.shipping?.number].filter(Boolean).join(' · ') || 'Sin datos');
+  save.addEventListener('click', () =>
+    saveDetail(order, 'shipping', { carrier: carrier.value, number: number.value }, save, (result) => {
+      order.shipping = result.shipping;
+      showHint();
+      setMessage(boardMessage, 'Envío de la reserva ' + order.code + ' guardado.');
+    })
+  );
+  showHint();
+  return { shippingBox, carrier, number, showShippingHint: showHint };
 }
 // Boleta de una reserva por transferencia: el taller elige el archivo y se envía adjunto al cliente.
-function receiptEditor(order) {
+function receiptEditor(order, onChange) {
   const id = 'receipt-' + order.code;
   const input = el('input', { type: 'file', accept: RECEIPT_ACCEPT });
   const send = el(
@@ -434,10 +666,46 @@ function receiptEditor(order) {
     'Enviar boleta'
   );
   const sent = el('p', { className: 'receipt-sent', id: id + '-sent' });
+  // Vista previa del archivo elegido, con una X para quitarlo antes de enviar (por si se eligió el equivocado).
+  const pick = el('div', { className: 'receipt-pick', hidden: true });
+  let previewUrl = '';
+  function showPick() {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = '';
+    const file = input.files[0];
+    pick.hidden = !file;
+    if (!file) return pick.replaceChildren();
+    const isImage = file.type.startsWith('image/');
+    if (isImage) previewUrl = URL.createObjectURL(file);
+    const clear = el('button', {
+      type: 'button',
+      className: 'receipt-clear',
+      title: 'Quitar el archivo',
+      'aria-label': 'Quitar el archivo elegido, ' + file.name,
+      innerHTML: CLEAR_ICON
+    });
+    clear.addEventListener('click', () => {
+      input.value = '';
+      showPick();
+      input.focus();
+    });
+    pick.replaceChildren(
+      el(
+        'div',
+        { className: 'receipt-thumb' },
+        isImage ? el('img', { src: previewUrl, alt: '' }) : el('span', { 'aria-hidden': 'true' }, 'PDF'),
+        clear
+      ),
+      el('span', { className: 'receipt-name' }, file.name)
+    );
+  }
+  input.addEventListener('change', showPick);
+  const { box, hint } = editor('Boleta', textField(id, 'Archivo: PDF, JPG o PNG, hasta 5 MB', input), pick, send, sent);
   function showSent() {
     const receipt = order.receipt;
     sent.hidden = !receipt;
-    if (!receipt) return;
+    if (!receipt) return setHint(hint, 'Sin enviar', true);
+    setHint(hint, receipt.mailed ? 'Enviada el ' + shortDate(receipt.sentAt) : 'Correo pendiente', !receipt.mailed);
     const text = receipt.mailed
       ? 'Enviada al cliente el ' + shortDate(receipt.sentAt) + '. '
       : 'Guardada el ' + shortDate(receipt.sentAt) + ', pero el correo no salió. ';
@@ -479,7 +747,10 @@ function receiptEditor(order) {
       ).catch(endSessionOn401);
       order.receipt = result.receipt;
       // Si el correo no salió, el archivo queda elegido para reintentar.
-      if (result.mail === 'sent') input.value = '';
+      if (result.mail === 'sent') {
+        input.value = '';
+        showPick();
+      }
       if (result.mail === 'sent')
         setMessage(boardMessage, 'Boleta de la reserva ' + order.code + ' enviada a ' + order.email + '.');
       else
@@ -495,11 +766,11 @@ function receiptEditor(order) {
     } finally {
       send.disabled = false;
       showSent();
+      onChange();
     }
   });
   showSent();
   input.setAttribute('aria-describedby', id + '-sent');
-  const box = editor('Boleta', textField(id, 'Archivo: PDF, JPG o PNG, hasta 5 MB', input), send, sent);
   box.classList.add('order-receipt');
   return box;
 }
@@ -510,15 +781,19 @@ function notesEditor(order) {
     { type: 'button', className: 'button button-light', 'aria-label': 'Guardar la nota de la reserva ' + order.code },
     'Guardar nota'
   );
+  const box = textField('notes-' + order.code, 'Nota interna de la reserva ' + order.code, notes);
+  // El título "Notas internas" ya lo dice a la vista: la etiqueta queda solo para el lector de pantalla.
+  box.querySelector('label').className = 'visually-hidden';
+  const { box: notesBox, hint } = editor('Notas internas (solo las ves tú)', box, save);
+  const showHint = () => setHint(hint, order.internalNotes || 'Sin nota');
   save.addEventListener('click', () =>
     saveDetail(order, 'notes', { notes: notes.value }, save, (result) => {
       order.internalNotes = result.notes;
       notes.value = result.notes;
+      showHint();
       setMessage(boardMessage, 'Nota de la reserva ' + order.code + ' guardada.');
     })
   );
-  const box = textField('notes-' + order.code, 'Nota interna de la reserva ' + order.code, notes);
-  // El título "Notas internas" ya lo dice a la vista: la etiqueta queda solo para el lector de pantalla.
-  box.querySelector('label').className = 'visually-hidden';
-  return { notesBox: editor('Notas internas (solo las ves tú)', box, save), notes };
+  showHint();
+  return { notesBox, notes };
 }

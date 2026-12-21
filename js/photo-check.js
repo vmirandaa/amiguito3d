@@ -2,7 +2,6 @@
 // Trabaja sobre los píxeles de una copia chica (unos 256 px de lado), que el navegador saca de un canvas.
 
 // Umbrales calibrados con las fotos de fotos-prueba/ (ninguna da aviso) y con copias oscurecidas y desenfocadas.
-// El detalle de la calibración está en PENDIENTES.md.
 const DARK_BELOW = 60; // luminancia media, de 0 a 255
 const BLURRY_BELOW = 60; // varianza del Laplaciano sobre la copia chica
 export const CHECK_SIDE = 256;

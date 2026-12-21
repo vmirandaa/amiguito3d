@@ -2,7 +2,8 @@
 // - Vista previa: imagen a imagen. La foto principal (la de frente, o la primera) más una instrucción
 //   (lib/prompts.mjs) dan una imagen 2D de la pieza en blanco. Es barata y rápida; se puede pedir otra con la misma
 //   foto ya subida (again).
-// - Al reservar: el 3D se genera desde esa misma imagen (startModel), así se parece a lo que vio el cliente.
+// - Al pagar (sin forma de pago, al reservar): el 3D se genera desde esa misma imagen (startModel), así se parece a lo que vio el cliente.
+//   Pasados 7 días se sube la copia guardada en la reserva (uploadImage) y se pide desde ella.
 // Las demás fotos y las indicaciones (cola, orejas…) no llegan a Tripo: quedan en la reserva para el taller.
 //
 // .env: TRIPO_API_KEY (obligatoria). Opcionales: TRIPO_MODEL (versión del modelo 3D), TRIPO_IMAGE_MODEL (modelo de
@@ -110,14 +111,17 @@ export const tripo = {
   },
   // Otra vista previa con la foto ya subida (el cliente cambió las opciones o no le gustó la anterior).
   again: ({ fileToken, prompt }) => imageTask(fileToken, prompt),
-  // El 3D desde la imagen elegida (Tripo la guarda 7 días: se llama al reservar).
-  async startModel(imageTaskId) {
+  // El 3D desde la imagen elegida: `input` es el id de su tarea o el file_token de la imagen subida. Tripo guarda
+  // el resultado de la tarea 7 días; pasado eso responde el código 2006 y lib/orders.mjs sube su copia local.
+  async startModel(input) {
     const data = await call('/generation/image-to-model', {
       method: 'POST',
-      json: { input: imageTaskId, model: model(), texture: false, pbr: false }
+      json: { input, model: model(), texture: false, pbr: false }
     });
     return { taskId: data.task_id };
   },
+  // Sube una imagen (PNG o JPG, hasta 20 MB) y devuelve su file_token.
+  uploadImage: (blob, filename) => upload({ blob, filename }),
 
   async status(ref) {
     const data = await call('/tasks/' + encodeURIComponent(ref.taskId));

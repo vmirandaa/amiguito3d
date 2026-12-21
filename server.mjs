@@ -101,6 +101,15 @@ const server = http.createServer(async (request, response) => {
     else response.destroy();
   }
 });
+// Caddy reutiliza conexiones inactivas hasta 2 min: si Node las cerrara antes (5 s por defecto) habría 502 sueltos.
+server.keepAliveTimeout = 125_000;
+server.headersTimeout = 126_000;
+// systemctl restart manda SIGTERM: se deja terminar lo que está en curso, con un tope de 10 s.
+process.on('SIGTERM', () => {
+  server.close(() => process.exit(0));
+  server.closeIdleConnections();
+  setTimeout(() => process.exit(0), 10_000).unref();
+});
 server.listen(PORT, HOST, () => {
   console.log('AMIGUITO 3D disponible en http://' + HOST + ':' + PORT);
   console.log(

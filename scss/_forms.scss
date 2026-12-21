@@ -49,30 +49,6 @@ legend { padding: 0; }
   background-repeat: no-repeat;
 }
 
-// Opciones tipo píldora (la cola de la mascota)
-.choice {
-  position: relative;
-  input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-  span {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 0 var(--space-md);
-    border: var(--rule-hair) solid var(--color-edge);
-    border-radius: var(--radius-pill);
-    background: var(--color-surface);
-    font-size: var(--text-sm);
-    cursor: pointer;
-    transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
-  }
-  span:hover { border-color: var(--color-ink-2); }
-  input:checked + span { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); }
-  input:focus-visible + span { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-  &:focus-within { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: var(--radius-pill); }
-  &:has(input:focus:not(:focus-visible)) { outline: none; }
-  input:active + span { transform: translateY(1px); }
-}
-
 // Campo trampa (creador y contacto): fuera de la pantalla, no oculto con display (algunos programas se saltan los ocultos)
 .hp-field { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
 

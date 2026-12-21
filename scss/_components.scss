@@ -214,7 +214,6 @@
     transform: translateY(140%);
   }
   .sticky-cta {
-    transition: transform var(--dur-long) var(--ease-out), opacity var(--dur-short) var(--ease-out);
     small { font-size: var(--text-sm); color: var(--color-muted); }
     .button { min-height: 44px; }
   }

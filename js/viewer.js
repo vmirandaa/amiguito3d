@@ -1,5 +1,6 @@
 // Visor 3D (model-viewer): lo comparten la portada, el creador, Mi pedido y el panel.
-const VIEWER_SCRIPT = 'https://ajax.googleapis.com/ajax/libs/model-viewer/4.4.0/model-viewer.min.js';
+// Copia propia de model-viewer 4.4.0 (bajada de ajax.googleapis.com). Relativa a este archivo: funciona igual en GitHub Pages.
+const VIEWER_SCRIPT = new URL('../assets/vendor/model-viewer-4.4.0.min.js', import.meta.url).href;
 let viewerLoading = null;
 // Carga model-viewer una sola vez por página (la única copia de su dirección). Si falla, el siguiente intento
 // vuelve a pedirlo.

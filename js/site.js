@@ -20,7 +20,7 @@ export function loadSite() {
 export function payMode({ webpay, transfer } = {}) {
   return webpay && transfer ? 'ambos' : transfer ? 'transferencia' : webpay ? 'webpay' : 'manual';
 }
-const SHIPPING = ' La enviamos por courier a todo Chile. Envío por pagar.';
+const SHIPPING = ' Lo enviamos por courier a todo Chile. Envío por pagar.';
 // Textos que cambian con la forma de pago. En "manual" no se tocan: valen los de las páginas.
 export const PAY_TEXTS = {
   intro: {
@@ -35,9 +35,9 @@ export const PAY_TEXTS = {
   },
   faq: {
     transferencia:
-      'Al reservar te mostramos los datos para transferir el valor de la figura, y te llegan por correo.' + SHIPPING,
-    webpay: 'Pagas el valor de la figura al reservar, en línea con Webpay.' + SHIPPING,
-    ambos: 'Pagas el valor de la figura al reservar, por transferencia o en línea con Webpay.' + SHIPPING
+      'Al reservar te mostramos los datos para transferir el valor del amiguito, y te llegan por correo.' + SHIPPING,
+    webpay: 'Pagas el valor del amiguito al reservar, en línea con Webpay.' + SHIPPING,
+    ambos: 'Pagas el valor del amiguito al reservar, por transferencia o en línea con Webpay.' + SHIPPING
   },
   terminos: {
     transferencia:
@@ -46,11 +46,6 @@ export const PAY_TEXTS = {
       'Al reservar pagas la figura en línea con Webpay. Si el pago no se completa, la reserva no se crea y no se cobra nada.',
     ambos:
       'Al reservar eliges cómo pagar la figura: por transferencia (te damos los datos y la reserva queda confirmada al recibir el pago) o en línea con Webpay (si el pago no se completa, no se cobra nada).'
-  },
-  envio: {
-    transferencia: 'Envío por pagar.',
-    webpay: 'Envío por pagar.',
-    ambos: 'Envío por pagar.'
   },
   espera: {
     transferencia:

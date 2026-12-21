@@ -27,7 +27,7 @@ after(async () => {
 });
 
 browser = await launchBrowser();
-test('creador en el navegador', { timeout: 90_000, skip: !browser && 'no hay Edge ni Chrome' }, async () => {
+test('creador en el navegador', { timeout: 120_000, skip: !browser && 'no hay Edge ni Chrome' }, async () => {
   fake = await startFakeTripo({ delayMs: 600 });
   const port = await freePort();
   // Un espacio deja vacía la variable y evita que .env la llene.
@@ -47,7 +47,9 @@ test('creador en el navegador', { timeout: 90_000, skip: !browser && 'no hay Edg
   });
   site = await startSite(env);
 
-  const page = await browser.newPage();
+  // Con su propio contexto, para abrir otra pestaña con el mismo almacenamiento (paso 5).
+  const context = await browser.newContext();
+  const page = await context.newPage();
   const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
   const base = 'http://127.0.0.1:' + port;
@@ -141,13 +143,42 @@ test('creador en el navegador', { timeout: 90_000, skip: !browser && 'no hay Edg
     timeout: 40_000
   });
 
-  // 5. Después de reservar el borrador se borra: al volver, el creador parte vacío.
-  await page.reload();
-  await page.waitForTimeout(1200); // al recargar, la página baja con una animación hasta donde estaba
-  await page.waitForFunction(() => !document.querySelector('#size-options .size-skeleton'));
-  await page.waitForTimeout(500);
-  assert.ok(await page.locator('#draft-notice').isHidden(), 'el borrador debería haberse borrado');
-  assert.equal(await page.inputValue('#pet-name'), '');
+  // 5. Después de reservar el borrador se borra: en otra pestaña el creador parte vacío (esta sigue con el 3D).
+  const other = await context.newPage();
+  await other.goto(base + '/crear.html');
+  await other.waitForFunction(() => !document.querySelector('#size-options .size-skeleton'));
+  await other.waitForTimeout(500);
+  assert.ok(await other.locator('#draft-notice').isHidden(), 'el borrador debería haberse borrado');
+  assert.equal(await other.inputValue('#pet-name'), '');
+  await other.close();
+
+  // 6. Otro amiguito sin recargar: la vista previa nueva reemplaza al 3D de la reserva, con su pista y su aviso.
+  // El permiso no queda en el borrador (se recargó en el paso 2): se acepta antes de la foto, y así "Ver cómo
+  // quedaría" se habilita recién cuando la foto termina de prepararse.
+  await page.evaluate(() => {
+    const consent = document.querySelector('#consent');
+    consent.checked = true;
+    consent.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await page.setInputFiles('#reference-images', {
+    name: 'otra-foto.jpg',
+    mimeType: 'image/jpeg',
+    buffer: fs.readFileSync(PHOTO)
+  });
+  await page.waitForFunction(() => !document.querySelector('#generate-model').disabled);
+  await page.evaluate(() => document.querySelector('#generate-model').click());
+  await page.waitForFunction(() => document.querySelector('#figure-title').textContent === 'Tu amiguito 2D', null, {
+    timeout: 30_000
+  });
+  assert.deepEqual(
+    await page.evaluate(() => ({
+      visor: document.querySelector('#model-viewer').hidden,
+      pista: document.querySelector('#viewer-hint').hidden,
+      imagen: document.querySelector('#preview-image').hidden,
+      avisos: document.querySelectorAll('.model-note').length
+    })),
+    { visor: true, pista: true, imagen: false, avisos: 0 }
+  );
 
   assert.deepEqual(pageErrors, []);
 });

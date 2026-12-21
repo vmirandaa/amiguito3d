@@ -71,7 +71,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-sm);
-    padding: var(--space-lg) var(--space-md) 0 0;
+    padding: calc(var(--space-lg) + 6px) var(--space-md) 0 0;
     border-top: var(--rule-hair) solid var(--color-rule);
     color: var(--color-muted);
     > span:last-child { display: flex; flex-direction: column; gap: var(--space-3xs); }
@@ -103,7 +103,6 @@
   .done > & { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); }
   .current > & { border: 2px solid var(--color-accent); color: var(--color-accent-text, var(--color-accent)); box-shadow: 0 0 0 6px color-mix(in oklab, var(--color-dusk-glow) 22%, transparent); }
 }
-.tracking-steps li { padding-top: calc(var(--space-lg) + 6px); }
 .tracking-updated { font-size: var(--text-sm); color: var(--color-muted); &:empty { display: none; } }
 .tracking-details {
   display: grid;

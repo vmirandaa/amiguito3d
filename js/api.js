@@ -2,9 +2,15 @@
 const CONNECTION_ERROR = 'No pudimos conectar con el sitio. Inténtalo de nuevo.';
 // La copia en GitHub Pages es solo páginas, sin servidor: ahí demo.js responde /api dentro del navegador.
 // Para probar la demo en otro lado (un servidor de archivos simple): localStorage 'amiguito-demo' = '1'.
-export const DEMO =
-  (globalThis.location?.hostname.endsWith('.github.io') ?? false) ||
-  globalThis.localStorage?.getItem('amiguito-demo') === '1';
+// Con el almacenamiento bloqueado (cookies bloqueadas), leer localStorage lanza: ahí no es la demo.
+function demoFlag() {
+  try {
+    return globalThis.localStorage?.getItem('amiguito-demo') === '1';
+  } catch {
+    return false;
+  }
+}
+export const DEMO = (globalThis.location?.hostname.endsWith('.github.io') ?? false) || demoFlag();
 if (DEMO) await import('./demo.js');
 
 // La respuesta como JSON. Si llega otra cosa (la página de error del hosting mientras se reinicia, o no hay servidor),
@@ -38,9 +44,33 @@ export function jsonPost(data, headers = {}) {
   return { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(data) };
 }
 // Pase del servidor contra envíos automáticos (sirve una vez); '' sin servidor (se avisa al enviar).
-export function fetchPass() {
+function fetchPass() {
   return requestJson('/api/pass', { cache: 'no-store' }).then(
     (result) => result.pass || '',
     () => ''
   );
+}
+// Lo usan generar (creador) y el formulario de contacto. Pide el pase al abrir la página y devuelve
+// send(makeRequest), que llama makeRequest(pase). Si el servidor rechaza el pase (vencido, por ejemplo tras reiniciarse,
+// o ya usado), pide otro, espera a que valga (no se acepta en sus primeros 4 s) y reintenta una vez. Al terminar pide
+// uno nuevo: cada pase sirve una vez.
+export function passSender() {
+  let pass = '';
+  const refresh = async () => {
+    pass = await fetchPass();
+  };
+  refresh();
+  return async (makeRequest) => {
+    if (!pass) await refresh();
+    try {
+      return await makeRequest(pass).catch(async (error) => {
+        if (error.status !== 403 || error.code !== 'pass') throw error;
+        await refresh();
+        await new Promise((resolve) => setTimeout(resolve, 4500));
+        return makeRequest(pass);
+      });
+    } finally {
+      refresh();
+    }
+  };
 }

@@ -17,12 +17,13 @@ export const state = {
 };
 
 // Cada parte avisa cuando cambia algo que afecta a los botones; creator.js decide qué se habilita.
-let listener = () => {};
+// Varios escuchan (creator.js y order.js): uno solo dejaba los botones sin revisar al terminar de preparar una foto.
+const listeners = [];
 export function onChange(fn) {
-  listener = fn;
+  listeners.push(fn);
 }
 export function notifyChange() {
-  listener();
+  listeners.forEach((fn) => fn());
 }
 
 // Mensaje bajo el formulario de fotos. kind: 'success' o vacío.

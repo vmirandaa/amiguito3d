@@ -80,6 +80,7 @@ test('panel en el navegador', { timeout: 60_000, skip: !browser && 'no hay Edge 
     ADMIN_USER: ADMIN.user,
     ADMIN_PASSWORD: ADMIN.password,
     TRIPO_API_KEY: ' ',
+    WEBPAY_COMMERCE_CODE: ' ',
     SMTP_HOST: ' ',
     SMTP_USER: ' ',
     TRUST_PROXY: ' ',
@@ -98,7 +99,25 @@ test('panel en el navegador', { timeout: 60_000, skip: !browser && 'no hay Edge 
   });
   const status = (code) => page.getByLabel('Estado de la reserva ' + code);
   const note = (code) => page.getByLabel('Nota interna de la reserva ' + code);
-  const visibleCards = () => page.locator('#admin-orders .order-card:visible');
+  const visibleCards = () => page.locator('#admin-orders .order-tile:visible');
+  const summary = (code) => page.locator('#admin-orders .order-tile').filter({ hasText: code });
+  const detail = page.locator('#order-dialog');
+  // La tarjeta completa se abre con "Vista detallada", que asoma al pasar el cursor por la cartita.
+  async function openDetail(code) {
+    await summary(code).hover();
+    await page.getByRole('button', { name: 'Vista detallada de la reserva ' + code }).click();
+    await detail.waitFor();
+  }
+  async function closeDetail() {
+    await page.locator('#order-close').click();
+    await detail.waitFor({ state: 'hidden' });
+  }
+  const noteOf = async (code) => {
+    await openDetail(code);
+    const value = await note(code).inputValue();
+    await closeDetail();
+    return value;
+  };
   const filter = (state) => page.locator('#admin-filter').selectOption(state);
   const savedOrders = async () =>
     (await page.evaluate(() => fetch('/api/admin/orders').then((response) => response.json()))).orders;
@@ -111,16 +130,46 @@ test('panel en el navegador', { timeout: 60_000, skip: !browser && 'no hay Edge 
   await page.locator('#admin-password').press('Enter');
   await visibleCards().first().waitFor();
   assert.equal(await visibleCards().count(), 3);
-  const carlosCard = page.locator('#admin-orders .order-card').filter({ hasText: CARLOS });
-  assert.match(await carlosCard.textContent(), /Transferencia por comprobar: busca \$22\.990 con el código F-0000C003/);
+  // La tarjeta completa no está en la lista: solo la cartita, con lo que asoma al pasar el cursor.
+  assert.equal(await page.locator('#admin-orders .order-card').count(), 0);
+  assert.match(await summary(CARLOS).textContent(), /Transferencia por comprobar\./);
 
-  // Una nota escrita sin guardar sobrevive a filtros, búsqueda y cambios de estado de otra reserva.
+  // Una nota escrita sin guardar sobrevive a cerrar la ventana, filtros, búsqueda y cambios de estado de otra reserva.
+  await openDetail(ANA);
+  // Al abrir, el foco queda en el título (en el iPhone, el selector de estado enfocado abría su lista).
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'order-dialog-title');
+  // La vista detallada es un paso del historial: "atrás" vuelve a la lista sin salir del panel.
+  assert.match(page.url(), /#reserva-F-0000A001$/);
+  await page.goBack();
+  await detail.waitFor({ state: 'hidden' });
+  assert.match(page.url(), /admin\.html$/);
+  // Y recargando con #reserva-… se abre la misma reserva.
+  await page.goto(page.url() + '#reserva-' + ANA);
+  await page.reload();
+  await detail.waitFor();
+  assert.match(await page.locator('#order-dialog-title').textContent(), /F-0000A001/);
+  await closeDetail();
+  await page.waitForURL(/admin\.html$/);
+  await openDetail(ANA);
   await note(ANA).fill('Llamar el lunes');
+  // Esc cierra la ventana y el aviso del panel vuelve a la página.
+  await page.keyboard.press('Escape');
+  await detail.waitFor({ state: 'hidden' });
+  await page.locator('#admin-board > #board-message').waitFor({ state: 'attached' });
+  await openDetail(BERTA);
   answerConfirm(true);
   await status(BERTA).selectOption('fabricacion');
   await page.waitForFunction(() =>
     document.querySelector('#board-message').textContent.includes('como en fabricación')
   );
+  // El aviso se ve dentro de la ventana mientras está abierta.
+  assert.equal(await page.locator('#order-dialog #board-message').count(), 1);
+  await closeDetail();
+  // Abierta con el mouse, al cerrar el foco no se queda en la cartita (la dejaba abierta tapando la fila de abajo).
+  assert.equal(await page.evaluate(() => Boolean(document.activeElement?.closest('.order-tile'))), false);
+  assert.match(await summary(BERTA).locator('.tile-status').textContent(), /En fabricación/);
+  // Una reserva en fabricación ya está pagada: cuenta en "Vendido en <mes>".
+  assert.match(await page.locator('#admin-stats').textContent(), /Vendido en \S+\$22\.990/);
   await filter('fabricacion');
   assert.equal(await visibleCards().count(), 1);
   assert.match(await page.locator('#admin-count').textContent(), /Mostrando 1 de 3 reservas/);
@@ -134,15 +183,18 @@ test('panel en el navegador', { timeout: 60_000, skip: !browser && 'no hay Edge 
   assert.equal(await page.locator('#admin-csv').isDisabled(), true);
   await page.locator('#admin-search').fill('');
   assert.equal(await visibleCards().count(), 3);
-  assert.equal(await note(ANA).inputValue(), 'Llamar el lunes');
+  assert.equal(await noteOf(ANA), 'Llamar el lunes');
 
   // "Actualizar" vuelve a pedir las reservas y la nota sin guardar sigue ahí.
   await page.locator('#admin-refresh').click();
   await page.waitForFunction(() => !document.querySelector('#board-message').textContent.includes('Cargando'));
-  assert.equal(await note(ANA).inputValue(), 'Llamar el lunes');
+  assert.equal(await noteOf(ANA), 'Llamar el lunes');
 
   // Pasar a "Pagada" pide confirmación: si se cancela, el estado vuelve atrás y no se guarda nada.
   const before = saves.length;
+  await openDetail(CARLOS);
+  // El detalle dice qué buscar en la cuenta.
+  assert.match(await detail.textContent(), /Transferencia por comprobar: busca \$22\.990 con el código F-0000C003/);
   answerConfirm(false);
   await status(CARLOS).selectOption('pagada');
   assert.equal(await status(CARLOS).inputValue(), 'nueva');
@@ -150,7 +202,21 @@ test('panel en el navegador', { timeout: 60_000, skip: !browser && 'no hay Edge 
   answerConfirm(true);
   await status(CARLOS).selectOption('pagada');
   await page.locator('#carrier-' + CARLOS).waitFor();
-  assert.match(await carlosCard.textContent(), /Pagada por transferencia/);
+  assert.match(await detail.textContent(), /Pagada por transferencia/);
+  // La cartita se pone al día sin cerrar la ventana: pago y boleta pendiente.
+  assert.match(await summary(CARLOS).textContent(), /Pagada por transferencia/);
+  assert.match(await summary(CARLOS).textContent(), /Sin boleta todavía/);
+  // Al elegir la boleta aparece su vista previa con una X que la quita antes de enviarla.
+  const receiptInput = detail.locator('.order-receipt input[type="file"]');
+  await receiptInput.setInputFiles({
+    name: 'boleta-123.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4')
+  });
+  assert.match(await detail.locator('.receipt-pick').textContent(), /boleta-123\.pdf/);
+  await detail.getByRole('button', { name: 'Quitar el archivo elegido, boleta-123.pdf' }).click();
+  await detail.locator('.receipt-pick').waitFor({ state: 'hidden' });
+  assert.equal(await receiptInput.evaluate((input) => input.files.length), 0);
 
   // Con el envío escrito sin guardar, pasar a "Enviada" lo guarda primero.
   await page.locator('#carrier-' + CARLOS).fill('Starken');
@@ -158,12 +224,42 @@ test('panel en el navegador', { timeout: 60_000, skip: !browser && 'no hay Edge 
   answerConfirm(true);
   await status(CARLOS).selectOption('enviada');
   await page.waitForFunction(() => document.querySelector('#board-message').textContent.includes('como enviada'));
+  await closeDetail();
   const carlos = (await savedOrders()).find((order) => order.code === CARLOS);
   assert.equal(carlos.status, 'enviada');
   assert.deepEqual(carlos.shipping, { carrier: 'Starken', number: '123456789' });
 
+  // En el celular envío, notas y boleta van plegados, con lo guardado en su fila; se abren al tocarlos.
+  await page.setViewportSize({ width: 375, height: 800 });
+  await openDetail(CARLOS);
+  // En el celular es una sección del panel, no una ventana: la lista se oculta mientras tanto.
+  assert.equal(await page.evaluate(() => document.querySelector('#order-dialog').matches(':modal')), false);
+  assert.equal(await page.locator('#admin-orders').isVisible(), false);
+  const folds = detail.locator('.order-fold');
+  assert.deepEqual(await folds.evaluateAll((list) => list.map((fold) => fold.open)), [false, false, false]);
+  assert.match(await folds.first().locator('summary').textContent(), /Starken · 123456789/);
+  assert.match(await folds.last().locator('summary').textContent(), /Sin enviar/);
+  await detail.locator('summary', { hasText: 'Notas internas' }).click();
+  await note(CARLOS).waitFor();
+  // El gesto de "atrás" vuelve a la lista.
+  await page.goBack();
+  await detail.waitFor({ state: 'hidden' });
+  await page.locator('#admin-orders').waitFor();
+  // Desde una reserva abierta, "Mensajes" la cierra y muestra los mensajes; "atrás" vuelve a la reserva.
+  await openDetail(CARLOS);
+  await page.locator('#admin-messages').click();
+  await page.locator('#messages-view').waitFor();
+  await detail.waitFor({ state: 'hidden' });
+  await page.goBack();
+  await detail.waitFor();
+  await page.goBack();
+  await detail.waitFor({ state: 'hidden' });
+  await page.locator('#admin-orders').waitFor();
+  await page.setViewportSize({ width: 1280, height: 720 });
+
   // Con el teclado, las flechas no guardan; Enter guarda una sola vez el estado elegido.
   const beforeKeys = saves.length;
+  await openDetail(ANA);
   await status(ANA).focus();
   // Nueva → Pagada (una flecha).
   await page.keyboard.press('ArrowDown');
@@ -177,9 +273,10 @@ test('panel en el navegador', { timeout: 60_000, skip: !browser && 'no hay Edge 
   // Guardar la nota y recargar: queda guardada.
   await page.getByLabel('Guardar la nota de la reserva ' + ANA).click();
   await page.waitForFunction(() => document.querySelector('#board-message').textContent.includes('Nota'));
+  await closeDetail();
   await page.reload();
   await visibleCards().first().waitFor();
-  assert.equal(await note(ANA).inputValue(), 'Llamar el lunes');
+  assert.equal(await noteOf(ANA), 'Llamar el lunes');
 
   // Mensajes de contacto: el de fecha dañada aparece sin fecha (no 1970).
   await page.locator('#admin-messages').click();

@@ -23,7 +23,7 @@ const LIMITS = { newHours: 24, paidHours: 168 };
 const GENERATE_MS = 6000;
 // El 3D de una reserva "tarda" esto en quedar listo, como el del servicio real.
 const MODEL_MS = 20000;
-export const DEMO_LOGIN = { user: 'demo', password: 'demo' };
+const DEMO_LOGIN = { user: 'demo', password: 'demo' };
 
 const realFetch = globalThis.fetch.bind(globalThis);
 let catalog;
@@ -261,7 +261,7 @@ async function handle(method, path, options) {
       attempts: 1,
       petName: cleanText(body.get('petName'), 40),
       species: body.get('species') || '',
-      petNotes: cleanText(body.get('notes'), 400),
+      petNotes: cleanText(body.get('notes'), 300),
       photos
     };
     save(data);

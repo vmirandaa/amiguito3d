@@ -1,5 +1,5 @@
 // Resumen del mes, filtro por estado, buscador y exportación a CSV, sobre las tarjetas de cards.js.
-import { formatPrice, SPECIES_LABELS, STATE_LABELS, receiptSearchText } from '../rules.js';
+import { formatPrice, SPECIES_LABELS, STATE_LABELS, PAID_STATES, receiptSearchText } from '../rules.js';
 import { el, setMessage } from '../dom.js';
 import { toCsv, csvDate } from '../csv.js';
 import { boardMessage, plainText, byText, rememberChoice } from './shared.js';
@@ -40,7 +40,7 @@ function renderStats(orders) {
   });
   const sum = (list) => list.reduce((total, order) => total + (Number(order.price) || 0), 0);
   const figures = (list) => list.reduce((total, order) => total + (Number(order.quantity) || 1), 0);
-  const sold = inMonth.filter((order) => order.status === 'pagada' || order.status === 'enviada');
+  const sold = inMonth.filter((order) => PAID_STATES.includes(order.status));
   const pending = orders.filter((order) => order.status === 'nueva');
   const month = now.toLocaleString('es-CL', { month: 'long' });
   const active = inMonth.filter((order) => order.status !== 'cancelada').length;
@@ -60,7 +60,7 @@ function renderStats(orders) {
     stat(
       'Vendido en ' + month,
       formatPrice(sum(sold)),
-      figures(sold) + (figures(sold) === 1 ? ' figura pagada o enviada' : ' figuras pagadas o enviadas')
+      figures(sold) + (figures(sold) === 1 ? ' figura pagada' : ' figuras pagadas')
     ),
     stat(
       'Por cobrar',

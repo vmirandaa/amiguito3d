@@ -36,8 +36,18 @@ async function stopAll() {
 after(async () => {
   await stopAll();
   fs.rmSync(ordersDir, { recursive: true, force: true });
-  // Fotos temporales de la vista previa (lib/config.mjs PHOTO_TMP).
-  if (sitePort) fs.rmSync(path.join(os.tmpdir(), 'amiguito-photos-' + sitePort), { recursive: true, force: true });
+});
+
+test('el sitio de prueba nunca hereda las claves de Webpay del equipo', () => {
+  const before = process.env.WEBPAY_COMMERCE_CODE;
+  process.env.WEBPAY_COMMERCE_CODE = 'del-equipo';
+  try {
+    assert.equal(siteEnv({ apiBase: 'x' }).WEBPAY_COMMERCE_CODE.trim(), '');
+    assert.equal(siteEnv({ apiBase: 'x' }, { WEBPAY_COMMERCE_CODE: 'simulado' }).WEBPAY_COMMERCE_CODE, 'simulado');
+  } finally {
+    if (before === undefined) delete process.env.WEBPAY_COMMERCE_CODE;
+    else process.env.WEBPAY_COMMERCE_CODE = before;
+  }
 });
 
 test('flujo completo: vista previa, reserva, seguimiento y panel', { timeout: 60_000 }, async () => {
@@ -314,5 +324,7 @@ test('flujo completo: vista previa, reserva, seguimiento y panel', { timeout: 60
     await stopAll();
   }
   assert.ok(await portIsClosed(sitePort), 'el sitio sigue escuchando');
+  // Fotos temporales de la vista previa (lib/config.mjs PHOTO_TMP): las borra stop().
+  assert.ok(!fs.existsSync(path.join(os.tmpdir(), 'amiguito-photos-' + sitePort)), 'quedó la carpeta de fotos');
   assert.ok(await portIsClosed(Number(new URL(fake.url).port)), 'el simulador sigue escuchando');
 });

@@ -87,6 +87,13 @@ test('el sexto mensaje de la hora desde la misma conexión se rechaza', async ()
   assert.equal((await send(valid, { ip: '198.51.100.8' })).status, 201, 'otra conexión sigue pudiendo');
 });
 
+test('muchos mensajes simultáneos desde la misma conexión no pasan el límite de la hora', async () => {
+  const before = await saved();
+  const results = await Promise.all(Array.from({ length: 12 }, () => send(valid, { ip: '198.51.100.9' })));
+  assert.equal(results.filter((result) => result.status === 201).length, 5);
+  assert.equal(await saved(), before + 5);
+});
+
 const config = mailConfig({ SMTP_HOST: 'smtp.prueba.test', SMTP_USER: 'taller@prueba.test', SMTP_PASS: 'x' });
 
 test('el correo de contacto va al taller, responde al cliente y escapa el HTML', () => {

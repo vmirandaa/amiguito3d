@@ -5,7 +5,7 @@ import { request, requestJson, jsonPost } from './api.js';
 import { boardMessage, session, endSessionOn401 } from './admin/shared.js';
 import { setMessage } from './dom.js';
 import { showOrders } from './admin/board.js';
-import { clearCards, unsavedDrafts } from './admin/cards.js';
+import { clearCards, unsavedDrafts, openDetailFromHash } from './admin/cards.js';
 import { loadContacts } from './admin/contacts.js';
 
 const loginBox = document.querySelector('#admin-login');
@@ -67,6 +67,8 @@ async function loadOrders() {
   // "Actualizar" vuelve a dibujar las tarjetas: lo escrito sin guardar (y lo rescatado del reingreso) pasa a ellas.
   showOrders(result.orders, result.states, result.previews || null, { ...takeDrafts(), ...unsavedDrafts() });
   setMessage(boardMessage, '');
+  // Recargando con una vista detallada abierta (#reserva-…), se vuelve a abrir.
+  openDetailFromHash();
   // Con reservas y mensajes ya dibujados, main.js devuelve la página a donde estaba antes de recargar.
   contacts.then(() => document.dispatchEvent(new Event('amiguito:cargado')));
 }

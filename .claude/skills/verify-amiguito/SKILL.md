@@ -23,7 +23,7 @@ What `start` sets up (from an empty `.verify/run-4180/`):
 
 - `ORDERS_DIR=.verify/run-4180/pedidos` with one seed order `F-0000C0DE` (email `prueba@example.test`, size M, perro "Toby", status nueva), its model (a copy of `assets/models/sample-figure.glb`) and, if `fotos-prueba/corgi-800.jpg` exists, one photo. Source: `fixtures/order.json`.
 - Test admin account `verify-admin` with a random password written to `.verify/run-4180/admin.txt`. Read it with `amiguito.sh creds`; never paste it into chat.
-- `TRIPO_API_KEY` and `SMTP_PASS` forced empty, so `.env` cannot turn them on: **no paid 3D previews and no real emails** from this instance. `/api/health` answers `{"ready":false}` by design.
+- `TRIPO_API_KEY`, `SMTP_PASS` and `WEBPAY_COMMERCE_CODE` forced empty, so `.env` cannot turn them on: **no paid 3D previews, no real emails and no calls to Transbank** from this instance. `/api/health` answers `{"ready":false}` by design.
 - Records `git rev-parse --short HEAD` so doctor can tell a stale build.
 
 ### With the fake Tripo (free previews)
@@ -32,7 +32,7 @@ What `start` sets up (from an empty `.verify/run-4180/`):
 bash .claude/skills/verify-amiguito/scripts/amiguito.sh start --fake-tripo        # port 4180, simulator on 5180
 ```
 
-Same seed data, but it also starts `tools/fake-tripo.mjs` on port+1000 and gives the server `TRIPO_API_KEY=simulada` and `TRIPO_API_BASE` pointing at the simulator, so `/api/health` answers `{"ready":true}` and the creator can generate a preview and reserve end to end. The real Tripo is never called and no credits are spent. Each preview takes `DEMORA_MS` (default 6000 ms here) and returns `assets/models/sample-figure.glb`. Its log is `.verify/run-<port>/fake-tripo.log`. `stop` kills it too.
+Same seed data, but it also starts `tools/fake-tripo.mjs` on port+1000 and gives the server `TRIPO_API_KEY=simulada` and `TRIPO_API_BASE` pointing at the simulator, so `/api/health` answers `{"ready":true}` and the creator can generate a preview and reserve end to end. The real Tripo is never called and no credits are spent. Each preview takes `DEMORA_MS` (default 6000 ms here) and returns the image `assets/images/vista-previa-muestra.png`; the 3D model asked for after reserving is `assets/models/sample-figure.glb`. Its log is `.verify/run-<port>/fake-tripo.log`. `stop` kills it too.
 
 Teardown is `amiguito.sh stop` (see Cleanup). Static files are read from disk on each request, so edits to HTML/JS/CSS show up on reload; edits to `server.mjs`, `lib/`, `providers/` or `mailer.mjs` need `stop` + `start`. Edits to `scss/` need `npm run build:css` first (pages load `css/main.css`).
 
@@ -50,9 +50,9 @@ Open pages with `mcp__Claude_Browser__navigate` at `http://127.0.0.1:4180/<page>
 
 Stable handles (ids and accessible names in the HTML):
 
-- Mi pedido (`seguimiento.html`): textboxes `F-0A1B2C3D` (`#tracking-code`) and `nombre@correo.cl` (`#tracking-email`), button `Ver mi pedido`; result `#tracking-result`, `#tracking-title`, `#tracking-steps`, `#tracking-details`, `#tracking-message`, button `Ver su figura en 3D`.
+- Mi pedido (`seguimiento.html`): textboxes `F-0A1B2C3D` (`#tracking-code`) and `nombre@correo.cl` (`#tracking-email`), button `Ver mi pedido`; result `#tracking-result`, `#tracking-title`, `#tracking-steps`, `#tracking-details`, `#tracking-message`, button `Ver su amiguito en 3D`.
 - Admin login (`admin.html`, shown when there is no session): textboxes `Usuario` / `Clave`, button `Ingresar al panel`, messages in `#login-message`.
-- Panel (`admin.html`): `#admin-board`, `#admin-orders` (cards `.order-card[data-status]`), combobox `Estado de la reserva F-0000C0DE`, search `Buscar reservas`, button `Actualizar`, `#board-message`.
+- Panel (`admin.html`): `#admin-board`, `#admin-orders` (cartitas `.order-tile[data-status]`; button `Vista detallada de la reserva F-0000C0DE` opens `#order-dialog` with the full `.order-card`, where combobox `Estado de la reserva F-0000C0DE` and the rest live), search `Buscar reservas`, button `Actualizar`, `#board-message`.
 - Creator (`crear.html`): `#generation-form`, `#generate-model`, `#generation-state`, `#order-form`, `#order-submit`, `#order-status`.
 
 API checks (side effects and second views):

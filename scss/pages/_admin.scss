@@ -1,5 +1,5 @@
 // Panel de reservas (admin.html): pantalla de trabajo densa. Resumen del mes, filtros, buscador y una fila por reserva.
-// Estilo Cinematográfica sin escenas: cifras en serif grande e hilos finos, y sin animaciones con el scroll (se usa a diario).
+// Estilo Cinematográfica sin escenas: cifras en Nunito grande e hilos finos, y sin animaciones con el scroll (se usa a diario).
 // Solo los diálogos del modelo y de las fotos llevan el escenario con luz.
 
 @use '../mixins' as *;
@@ -59,7 +59,8 @@
 // El aviso de lo que acaba de pasar en el panel ("Reserva … marcada como …") va en el naranja suave de la paleta,
 // con borde naranja: destaca sobre la página y sigue al modo (durazno en el claro, café cálido en el oscuro).
 // Los errores siguen en rojo.
-.admin-board > .admin-message:not(.error) {
+.admin-board > .admin-message:not(.error),
+.order-dialog-head > .admin-message:not(.error) {
   color: var(--color-ink);
   background: var(--color-accent-soft);
   border-color: var(--color-accent);
@@ -133,10 +134,215 @@
   &:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 0; }
 }
 
-// Una fila por reserva: datos en columnas, acciones a la derecha, notas y fotos debajo
-.admin-orders { display: flex; flex-direction: column; border-top: var(--rule-hair) solid var(--color-edge); }
-.admin-empty { padding-block: var(--space-xl); color: var(--color-ink-2); }
-// Mensajes de contacto: se respetan los saltos de línea que escribió el cliente.
+// Las reservas como cartitas en grilla (3 por fila en el computador, 2 en tablet, una en el celular). Al pasar el cursor
+// la cartita crece un poco y asoma por debajo el resto (sobre la fila siguiente, sin mover la grilla) con el botón
+// "Vista detallada". Con el teclado pasa lo mismo al llegar al botón; en pantallas táctiles se ve todo siempre.
+.admin-orders {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  @include tablet { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @include phone { grid-template-columns: minmax(0, 1fr); }
+  gap: var(--space-md);
+  align-items: start;
+}
+.admin-empty { grid-column: 1 / -1; padding-block: var(--space-xl); color: var(--color-ink-2); }
+.order-tile {
+  position: relative;
+  display: grid;
+  gap: var(--space-2xs);
+  min-width: 0;
+  padding: var(--space-md);
+  border: var(--rule-hair) solid var(--color-edge);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  p { margin: 0; overflow-wrap: anywhere; }
+  &.is-overdue { box-shadow: inset 3px 0 0 var(--color-error); }
+}
+.tile-head { display: flex; align-items: flex-start; gap: var(--space-sm); }
+.tile-thumb {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  object-fit: cover;
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-field);
+  background: var(--color-paper-2);
+}
+.tile-title {
+  flex: 1;
+  min-width: 0;
+  // El código, en la fuente de títulos, como el nombre de una ficha.
+  h2 { font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-lg); line-height: 1.15; }
+  p { font-size: var(--text-sm); color: var(--color-ink-2); }
+}
+// El estado con el punto del color de la etapa (--st), como en el selector de la vista detallada.
+.tile-status {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.15em 0.6em;
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--color-ink-2);
+  white-space: nowrap;
+  &::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--st, transparent); }
+}
+.tile-client { font-weight: 600; }
+.tile-price { font-size: var(--text-sm); color: var(--color-ink-2); strong { color: var(--color-ink); font-variant-numeric: tabular-nums; } }
+.tile-overdue { font-size: var(--text-sm); font-weight: 600; color: var(--color-error); }
+.tile-more {
+  display: grid;
+  gap: var(--space-2xs);
+  padding-top: var(--space-xs);
+  border-top: var(--rule-hair) solid var(--color-rule);
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+  // Transferencia por comprobar: el texto en tinta (el naranja de "nueva" no llega a AA en el modo claro) y un punto naranja.
+  .tile-payment.is-pending {
+    color: var(--color-ink);
+    font-weight: 600;
+    &::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 0.4em; border-radius: 50%; background: var(--color-st-nueva); vertical-align: 0.1em; }
+  }
+  .tile-receipt.is-pending { color: var(--color-error); font-weight: 600; }
+}
+// Datos a la izquierda y el ícono de "Vista detallada" abajo a la derecha, en la misma fila.
+.tile-more { grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: var(--space-sm); }
+.tile-info { display: grid; gap: var(--space-2xs); min-width: 0; }
+// Se ve chico (ícono de 22 px, sin borde), pero el área para tocarlo sigue siendo de 44 px.
+.tile-open {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: calc(-1 * var(--space-xs)) calc(-1 * var(--space-xs)) calc(-1 * var(--space-xs)) 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-field);
+  background: transparent;
+  color: var(--color-ink-2);
+  cursor: pointer;
+  svg { width: 22px; height: 22px; }
+  &:hover { color: var(--color-accent); background: var(--color-accent-soft); }
+  &:active { transform: translateY(1px); }
+  &:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 0; }
+}
+@media (hover: hover) {
+  .order-tile { z-index: 0; }
+  // Cerrado queda dentro de la propia cartita y recortado: abajo, aunque invisible, alargaba la página.
+  .order-tile .tile-more {
+    position: absolute;
+    z-index: 1;
+    inset: 0 calc(-1 * var(--rule-hair));
+    overflow: clip;
+    padding: var(--space-xs) var(--space-md) var(--space-md);
+    border: var(--rule-hair) solid var(--color-edge);
+    border-top-color: var(--color-rule);
+    border-radius: 0 0 var(--radius-card) var(--radius-card);
+    background: var(--color-surface);
+    // Escondido sin sacarlo del recorrido con Tab: al llegar al botón con el teclado, la cartita se abre igual.
+    opacity: 0;
+    pointer-events: none;
+  }
+  .order-tile:is(:hover, :focus-within) {
+    z-index: 3;
+    border-color: var(--color-accent);
+    border-bottom-color: transparent;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    // Se eleva 2 px en vez de agrandarse: con scale los bordes caían entre píxeles y la franja roja y la línea del
+    // desplegable se veían difuminadas, con una juntura fina.
+    transform: translateY(-2px);
+    filter: drop-shadow(0 12px 24px var(--color-figure-shadow));
+    // Monta 1 px sobre la cartita, por si la unión cae entre píxeles (pantallas al 125 %): ese píxel tiene los
+    // mismos colores, así que no se nota.
+    .tile-more {
+      top: calc(100% - 1px);
+      bottom: auto;
+      overflow: visible;
+      opacity: 1;
+      pointer-events: auto;
+      border-color: var(--color-accent);
+      // Sin borde arriba: un borde, aunque fuera transparente, dejaba un corte oscuro en la franja roja de
+      // "atrasada". La línea entre la cartita y el desplegable va aparte y empieza después de la franja.
+      border-top-width: 0;
+      padding-top: calc(var(--space-xs) + var(--rule-hair) + 1px);
+      &::before {
+        content: '';
+        position: absolute;
+        top: 1px;
+        left: 0;
+        right: 0;
+        border-top: var(--rule-hair) solid var(--color-rule);
+      }
+    }
+  }
+  // La franja roja de "atrasada" sigue por el desplegable, como una sola tarjeta.
+  .order-tile.is-overdue .tile-more { box-shadow: inset 3px 0 0 var(--color-error); &::before { left: 3px; } }
+  // El fondo del desplegable aparece de una vez (con fundido dejaba ver la cartita de abajo, como si la tapara) y solo
+  // su contenido aparece con un fundido; al salir se va de inmediato. Al salir, la cartita baja de capa en escalones (3 → 2 → 1 → 0)
+  // mientras vuelve a su tamaño: sigue encima de la fila de abajo, pero ya bajo la que se está abriendo (3), así al
+  // pasar de una cartita a otra la nueva nunca queda un instante detrás de la anterior.
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes tile-in { from { opacity: 0; } }
+    .order-tile { transition: transform var(--dur-short) var(--ease-out), z-index var(--dur-short) steps(2, jump-both); }
+    .order-tile:is(:hover, :focus-within) {
+      transition: transform var(--dur-short) var(--ease-out);
+      .tile-more > * { animation: tile-in var(--dur-short) var(--ease-out); }
+    }
+  }
+}
+
+// La vista detallada: la tarjeta completa de antes, dentro de una ventana más ancha que la del modelo.
+// Con las dos clases: .model-dialog se define más abajo y si no, su ancho ganaba.
+.model-dialog.order-dialog {
+  --dialog-pad: var(--space-lg);
+  width: min(1120px, calc(100% - 2 * var(--gutter)));
+  padding: 0 var(--dialog-pad) var(--dialog-pad);
+  overflow-y: auto;
+  // Lo que recibe el foco no queda bajo la barra fija de arriba (título, estado y aviso).
+  scroll-padding-top: 9rem;
+}
+// En el celular la vista detallada es una sección del panel (no una ventana): ocupa el lugar de la lista y se
+// desplaza con la página. La clase la pone cards.js al abrirla y queda hasta cerrarla.
+.admin-board.is-detail > :not(.order-dialog) { display: none; }
+.model-dialog.order-dialog.is-page {
+  --dialog-pad: 0px;
+  position: static;
+  width: auto;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+  // La barra queda pegada bajo la barra del sitio, con el fondo de la página.
+  .order-dialog-head { top: var(--nav-height); padding-top: var(--space-sm); background: var(--color-paper); }
+}
+// Barra fija arriba de la ventana: título, selector de estado y Cerrar; debajo, el aviso del panel cuando hay uno.
+// Con las dos clases: .model-dialog-head (flex) se define más abajo y ganaba.
+.model-dialog-head.order-dialog-head {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 13rem) auto;
+  align-items: center;
+  gap: var(--space-sm) var(--space-md);
+  margin-bottom: var(--space-sm);
+  padding-block: var(--dialog-pad) var(--space-sm);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  background: var(--color-surface);
+  h2 { min-width: 0; overflow-wrap: anywhere; }
+  // Al abrir, el foco va al título (no al selector de estado: en el iPhone abría su lista de opciones).
+  h2:focus { outline: none; }
+  .order-state { width: 100%; }
+  > .admin-message { grid-column: 1 / -1; position: static; }
+}
+.order-dialog-body .order-card { padding-block: var(--space-xs) 0; border-bottom: 0; }
 // Mensajes de contacto: cada uno en su propia tarjeta, con quién escribe arriba y el texto destacado.
 .admin-contacts { display: grid; gap: var(--space-md); }
 .contact-card {
@@ -174,7 +380,7 @@
   dt { font-size: var(--text-sm); color: var(--color-muted); margin-bottom: var(--space-3xs); }
   dd { overflow-wrap: anywhere; }
   dd strong { font-weight: 600; font-variant-numeric: tabular-nums; }
-  // El código de la reserva, en serif como un título de ficha.
+  // El código de la reserva, en la fuente de títulos, como una ficha.
   > div:first-child dd strong { font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-xl); line-height: 1.1; }
   dd small { display: block; font-size: var(--text-sm); color: var(--color-ink-2); }
   dd a { color: var(--color-ink); }
@@ -200,7 +406,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
-  select, button {
+}
+// Los botones de la tarjeta y el selector de estado (en la barra de la ventana), con el mismo estilo.
+.order-actions button,
+.order-state {
     min-height: 40px;
     padding: 0 var(--space-sm);
     border: var(--rule-hair) solid var(--color-edge);
@@ -213,24 +422,68 @@
     &:active:not(:disabled) { transform: translateY(1px); }
     &:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 0; }
     &:disabled { opacity: 0.55; cursor: not-allowed; }
-  }
-  // El estado se lee en el selector: un punto del color de la etapa antes del nombre (--st, abajo).
-  select {
-    padding-left: calc(var(--space-sm) + 18px);
-    background: radial-gradient(circle at calc(var(--space-sm) + 5px) 50%, var(--st, transparent) 0 5px, transparent 5.5px) no-repeat, var(--color-surface);
-  }
 }
-.order-card[data-status="nueva"] { --st: var(--color-st-nueva); }
+// El estado se lee en el selector: un punto del color de la etapa antes del nombre (--st, lo pone cards.js).
+.order-state {
+  min-height: 44px;
+  padding-left: calc(var(--space-sm) + 18px);
+  background: radial-gradient(circle at calc(var(--space-sm) + 5px) 50%, var(--st, transparent) 0 5px, transparent 5.5px) no-repeat, var(--color-surface);
+}
+:is(.order-card, .order-tile)[data-status="nueva"] { --st: var(--color-st-nueva); }
 // Reserva atrasada (plazos ALERT_* del .env): borde y aviso en el rojo de los errores.
 .order-card.is-overdue { box-shadow: inset 3px 0 0 var(--color-error); padding-left: var(--space-sm); }
 .order-card dd .order-overdue { color: var(--color-error); font-weight: 600; }
 // Transferencia por comprobar: en el color de las reservas nuevas, para que se vea qué falta revisar en la cuenta.
 .order-card dd .order-payment.is-pending { color: var(--color-st-nueva); font-weight: 600; }
-.order-card[data-status="fabricacion"] { --st: var(--color-st-fabricacion); }
-.order-card[data-status="pagada"] { --st: var(--color-st-pagada); }
-.order-card[data-status="enviada"] { --st: var(--color-st-enviada); }
-.order-card[data-status="cancelada"] { --st: var(--color-st-cancelada); opacity: 0.7; }
+:is(.order-card, .order-tile)[data-status="fabricacion"] { --st: var(--color-st-fabricacion); }
+:is(.order-card, .order-tile)[data-status="pagada"] { --st: var(--color-st-pagada); }
+:is(.order-card, .order-tile)[data-status="enviada"] { --st: var(--color-st-enviada); }
+:is(.order-card, .order-tile)[data-status="cancelada"] { --st: var(--color-st-cancelada); }
+// Cancelada, apagada en la lista; el detalle se sigue leyendo completo.
+.order-tile[data-status="cancelada"]:not(:hover, :focus-within) { opacity: 0.7; }
 
+// Envío, notas y boleta plegables: en pantallas anchas siempre abiertos, sin la fila de resumen (el título es el dt).
+.order-fold > summary { display: none; }
+@include phone {
+  // En el celular, cada uno es una fila con su título, lo guardado a la derecha y una flecha; se abre al tocarla.
+  .order-notes:has(> dd > .order-fold) > dt { display: none; }
+  .order-fold > summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    min-height: 44px;
+    padding-block: var(--space-2xs);
+    border-bottom: var(--rule-hair) solid var(--color-rule);
+    list-style: none;
+    cursor: pointer;
+    &::-webkit-details-marker { display: none; }
+    // Flecha que apunta abajo con el plegable cerrado y arriba abierto.
+    &::after {
+      content: '';
+      flex: none;
+      width: 8px;
+      height: 8px;
+      margin-right: 4px;
+      border-right: 2px solid var(--color-ink-2);
+      border-bottom: 2px solid var(--color-ink-2);
+      transform: translateY(-2px) rotate(45deg);
+    }
+    &:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+  }
+  .order-fold[open] > summary { margin-bottom: var(--space-sm); &::after { transform: translateY(2px) rotate(225deg); } }
+  .fold-title { flex: none; font-weight: 600; color: var(--color-ink); }
+  .fold-hint {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-align: right;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+    &.is-pending { color: var(--color-error); font-weight: 600; }
+  }
+}
 // Envío y notas internas: campos en fila con su botón al final (bajan si no caben).
 .receipt-sent { flex: 1 1 100%; margin: 0; font-size: var(--text-sm); color: var(--color-muted);
   &.is-pending { color: var(--color-error); font-weight: 600; }
@@ -254,6 +507,59 @@
     cursor: pointer;
   }
 }
+// El nombre del archivo ya se ve en la vista previa: el texto propio del selector ("Sin archivos…") se oculta.
+.order-receipt input[type="file"] { color: transparent; }
+// El archivo elegido para la boleta: miniatura (o "PDF") con una X arriba a la derecha para quitarlo, y su nombre.
+.receipt-pick {
+  flex: 1 1 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+.receipt-thumb {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: var(--rule-hair) solid var(--color-edge);
+  border-radius: var(--radius-field);
+  background: var(--color-paper-2);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--color-ink-2);
+  img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+}
+// Se ve chica (28 px) sobre la esquina, pero el área para tocarla es de 44 px.
+.receipt-clear {
+  position: absolute;
+  top: -22px;
+  right: -22px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 8px;
+    border: var(--rule-hair) solid var(--color-edge);
+    border-radius: 50%;
+    background: var(--color-surface);
+  }
+  svg { position: relative; width: 14px; height: 14px; }
+  &:hover::before { border-color: var(--color-error); }
+  &:hover { color: var(--color-error); }
+  &:focus-visible { outline: none; &::before { outline: 2px solid var(--color-focus); } }
+}
+.receipt-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); }
 // "Enviar boleta" queda separado del selector de archivo: en el celular era fácil tocar uno por el otro.
 .order-receipt .order-edit { row-gap: var(--space-lg); }
 .order-edit {
@@ -399,6 +705,43 @@
   .order-card { grid-template-columns: minmax(0, 1fr); }
   .admin-search { max-width: none; }
   // 16 px en celular, como el resto de los campos (design.md): con menos, Safari en iPhone acerca la página al tocarlos.
-  .admin-search input, .admin-pick select, .order-card select { font-size: 16px; }
+  .admin-search input, .admin-pick select, .order-state { font-size: 16px; }
+  // El menú mide lo que su opción más larga ("Nombre de la mascota (A–Z)") y con 16 px se salía de la pantalla:
+  // se ajusta al ancho disponible (la opción elegida sigue cabiendo) y con menos relleno a los lados.
+  .admin-pick { max-width: 100%; }
+  .admin-pick select { min-width: 0; max-width: 100%; padding-left: var(--space-sm); padding-right: var(--space-xl); }
   .model-dialog { padding: var(--space-md); }
+  // La barra de la vista detallada: título y "Volver al panel" arriba, el estado debajo.
+  .model-dialog-head.order-dialog-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+    h2 { font-size: var(--text-lg); }
+    .order-dialog-state { grid-column: 1 / -1; grid-row: 2; }
+  }
+  // La ficha en secciones con título y una línea fina entre ellas: Pedido, Cliente, Mascota y Taller (al final).
+  .order-dialog-body .order-card {
+    row-gap: var(--space-sm);
+    > div:first-child::before,
+    > div:nth-child(3)::before,
+    > .order-actions + .order-notes::before,
+    > .order-actions::before {
+      display: block;
+      flex-basis: 100%;
+      margin: var(--space-sm) 0 var(--space-xs);
+      padding-top: var(--space-md);
+      border-top: var(--rule-hair) solid var(--color-rule);
+      font-size: var(--text-xs);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+    }
+    > div:first-child::before { content: 'Pedido'; margin-top: 0; padding-top: 0; border-top: 0; }
+    > div:nth-child(3)::before { content: 'Cliente'; }
+    // El título de la sección ya dice "Cliente".
+    > div:nth-child(3) > dt { display: none; }
+    > .order-actions + .order-notes::before { content: 'Mascota'; }
+    > .order-actions::before { content: 'Taller'; }
+    > .order-actions { order: 1; }
+    > .order-edits { order: 2; }
+  }
 }

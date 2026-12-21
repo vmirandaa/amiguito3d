@@ -277,7 +277,7 @@ if (legalLinks.length && 'IntersectionObserver' in window) {
   document.querySelectorAll('.legal-section').forEach((section) => observer.observe(section));
 }
 
-// Botón fijo "Crear mi figura" en celular: se muestra una vez que el botón de la portada quedó atrás
+// Botón fijo "Crear mi amiguito" en celular: se muestra una vez que el botón de la portada quedó atrás
 // y se esconde cuando hay otro botón para crear la figura a la vista (las tallas, que lo traen) o al llegar al pie.
 const stickyCta = document.querySelector('#sticky-cta');
 if (stickyCta) {

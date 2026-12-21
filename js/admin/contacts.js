@@ -2,6 +2,7 @@
 import { requestJson, jsonPost } from '../api.js';
 import { el, setMessage } from '../dom.js';
 import { boardMessage, endSessionOn401, plainText, byText, rememberChoice } from './shared.js';
+import { closeDetail } from './cards.js';
 
 const contactsBox = document.querySelector('#admin-contacts');
 const messagesView = document.querySelector('#messages-view');
@@ -37,8 +38,12 @@ function setView(messages) {
 // en vez de salir del panel. Si se llegó por el enlace o recargando, "Volver a reservas" solo quita el #mensajes.
 messagesButton.addEventListener('click', () => {
   if (!showingMessages) {
+    // Con una reserva abierta (en el celular ocupa el lugar de la lista y de los mensajes), se cierra primero.
+    // "Atrás" desde los mensajes vuelve a esa reserva.
+    closeDetail();
     window.history.pushState({ mensajes: true }, '', '#mensajes');
     setView(true);
+    window.scrollTo({ top: 0, behavior: 'instant' });
   } else if (window.history.state?.mensajes) {
     window.history.back();
   } else {

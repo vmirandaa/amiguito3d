@@ -33,7 +33,7 @@
       <section class="admin-login" id="admin-login" hidden>
         <h1>Reservas</h1>
         <p class="admin-message" id="login-message" role="status" aria-live="polite">Revisando tu sesión…</p>
-        <form class="account-card account-form admin-login-form" id="admin-form" novalidate>
+        <form class="account-card account-form" id="admin-form" novalidate>
           <h2>Ingreso de administrador</h2>
           <div class="field-block">
             <label for="admin-user">Usuario</label>
@@ -93,9 +93,19 @@
         <p class="admin-count" id="contact-count"></p>
         <div class="admin-contacts" id="admin-contacts"></div>
         </div>
+      <!-- Vista detallada de una reserva: ventana sobre la lista; en el celular, sección del panel en su lugar. -->
+        <dialog class="model-dialog order-dialog" id="order-dialog" aria-labelledby="order-dialog-title">
+          <div class="model-dialog-head order-dialog-head" id="order-dialog-head">
+            <h2 id="order-dialog-title" tabindex="-1" autofocus></h2>
+            <div class="order-dialog-state" id="order-dialog-state"></div>
+            <button class="theme-toggle" id="order-close" type="button">Volver al panel</button>
+          </div>
+          <div class="order-dialog-body" id="order-dialog-body"></div>
+        </dialog>
       </section>
     </div>
   </main>
+
 
   <dialog class="model-dialog" id="model-dialog" aria-labelledby="model-dialog-title">
     <div class="model-dialog-head">

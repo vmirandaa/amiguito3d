@@ -12,7 +12,8 @@ import {
   unitPrice,
   pickOption,
   formatPrice,
-  transferRows
+  transferRows,
+  ORDER_CODE
 } from '../rules.js';
 import { loadSite, payMode } from '../site.js';
 import { state, notifyChange, onChange } from './shared.js';
@@ -123,7 +124,7 @@ function showSummary() {
     ['Amiguito', lookSummary(state.lookOptions) || 'Realista · Amiguito · Sin base'],
     ['Tamaño', size ? size.medida + ' (' + size.nombre + ')' : ''],
     ['Acabado', selectedFinish() === 'pintada' ? 'Pintado por el taller' : 'En blanco, listo para pintar'],
-    ['Cantidad', extras.quantity > 1 ? extras.quantity + ' figuras' : '1 figura'],
+    ['Cantidad', extras.quantity > 1 ? extras.quantity + ' amiguitos' : '1 amiguito'],
     ['Total', (orderTotal.querySelector('strong')?.textContent || '') + ' más envío']
   ];
   orderSummaryList.replaceChildren(...rows.flatMap(([label, value]) => [el('dt', label), el('dd', value)]));
@@ -302,8 +303,8 @@ function buildExtras(extras) {
 
   // Cantidad, con botones para sumar y restar.
   const max = maxQuantity(extras);
-  const minus = el('button', { type: 'button', 'aria-label': 'Una menos' }, '−');
-  const plus = el('button', { type: 'button', 'aria-label': 'Una más' }, '+');
+  const minus = el('button', { type: 'button', 'aria-label': 'Uno menos' }, '−');
+  const plus = el('button', { type: 'button', 'aria-label': 'Uno más' }, '+');
   quantityInput = el('input', {
     id: 'order-quantity',
     name: 'quantity',
@@ -595,7 +596,7 @@ export function readPaymentResult() {
   const params = new URLSearchParams(window.location.search);
   const result = params.get('pago');
   if (!result) return { paid: false, notice: null };
-  const code = /^F-[0-9A-F]{8}$/.test(params.get('codigo') || '') ? params.get('codigo') : '';
+  const code = ORDER_CODE.test(params.get('codigo') || '') ? params.get('codigo') : '';
   window.history.replaceState(null, '', window.location.pathname);
   let paying = '';
   try {

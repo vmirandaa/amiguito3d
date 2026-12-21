@@ -1,6 +1,6 @@
 # AMIGUITO 3D · Figuras 3D de mascotas
 
-La portada (`index.html`) presenta el servicio: una figura 3D de tu mascota hecha desde su foto. El creador (`crear.html`) sigue tres pasos: subir la foto y elegir estilo, formato y base; ver una vista previa (una imagen 2D, hasta 3 por figura) y reservar la figura en el tamaño elegido. Al reservar se genera el 3D desde la imagen elegida, y el cliente lo ve en la confirmación y en Mi pedido.
+La portada (`index.html`) presenta el servicio: una figura 3D de tu mascota hecha desde su foto. El creador (`crear.html`) sigue tres pasos: subir la foto y elegir estilo, formato y base; ver una vista previa (una imagen 2D, hasta 3 por figura) y reservar la figura en el tamaño elegido. Al pagar (sin forma de pago, al reservar) se genera el 3D desde la imagen elegida, y el cliente lo ve en la confirmación y en Mi pedido.
 
 ## Ponerlo en marcha
 
@@ -33,7 +33,7 @@ No pongas la clave dentro de los archivos HTML o JavaScript del navegador ni la 
   - `webpay.mjs` (pago con Webpay), `contact.mjs` (formulario de contacto) y `health.mjs` (la ruta de salud para el monitoreo).
 - `mailer.mjs`: los correos.
 - `test/`: pruebas automáticas (ver "Revisar el código"): reglas, pase, correos, pagos, respaldos, el recorrido completo (`e2e.test.mjs`), el panel y el creador en un navegador, y que el menú y el pie sean iguales en las 7 páginas.
-- `tools/`: herramientas que se corren a mano y no se publican. `fake-tripo.mjs` y `fake-webpay.mjs` (Tripo y Webpay de mentira, ver "Probar sin gastar créditos"), `backup.mjs` (respaldar y restaurar, ver "Respaldos"), `mail-check.mjs` (`npm run mail:test`, ver "Avisos por correo"), `ver-correos.mjs` (`npm run correos`: arma `.verify/correos.html`, una página con todos los correos de ejemplo, para revisarlos sin enviar nada) y `marca/` (`node tools/marca/render.mjs` genera la imagen para compartir y el ícono del iPhone).
+- `tools/`: herramientas que se corren a mano. `fake-tripo.mjs` y `fake-webpay.mjs` (Tripo y Webpay de mentira, ver "Probar sin gastar créditos"), `ports.mjs` y `sitio-prueba.mjs` (ayudas de las pruebas: puertos libres y levantar el sitio), `backup.mjs` (respaldar y restaurar, ver "Respaldos"; es la única que también corre en el servidor publicado), `mail-check.mjs` (`npm run mail:test`, ver "Avisos por correo"), `ver-correos.mjs` (`npm run correos`: arma `.verify/correos.html`, una página con todos los correos de ejemplo, para revisarlos sin enviar nada) y `marca/` (`node tools/marca/render.mjs` genera la imagen para compartir y el ícono del iPhone).
 - `providers/`: el servicio de generación 3D (`tripo.mjs`) y sus utilidades (`shared.mjs`).
 - `pedidos/`: las reservas guardadas (y los mensajes de contacto en `contacto.jsonl`). No entra a git.
 - `respaldos/`: copias de `pedidos/` hechas con `npm run backup`. No entra a git.
@@ -68,7 +68,7 @@ Límites de gasto y protección contra spam:
 
 - `PREVIEW_LIMIT_PER_HOUR` y `PREVIEW_LIMIT_PER_DAY` limitan cuántas puede pedir una misma conexión por hora y por día (por defecto, 6 y 15).
 - `PREVIEW_DAILY_BUDGET` es el tope del sitio completo en 24 horas (por defecto, 100): acota el gasto diario aunque lleguen muchas visitas.
-- Al publicar el servidor detrás de un servicio como Render o Railway, define `TRUST_PROXY=true` para que los límites usen la dirección real de cada visitante, y `HOST=0.0.0.0`: por defecto el servidor solo escucha en `127.0.0.1` (este computador) y el hosting no podría alcanzarlo. El puerto sale de `PORT` (por defecto 4173).
+- Al publicar el servidor detrás de Caddy en el VPS, define `TRUST_PROXY=true` para que los límites usen la dirección real de cada visitante, y deja `HOST` vacío: el servidor escucha solo en `127.0.0.1` y Caddy, en la misma máquina, le pasa las visitas. `HOST=0.0.0.0` (abierto a la red) solo si el hosting lo exige. El puerto sale de `PORT` (por defecto 4173).
 
 Además, el creador tiene protecciones invisibles contra envíos automáticos:
 
@@ -112,7 +112,7 @@ La portada dibuja la figura de muestra a escala sobre el precio de cada talla, a
 
 ## Reservas
 
-Al reservar, el servidor agrega una línea a `pedidos/pedidos.jsonl` (código, talla, precio, nombre, correo, mascota y comentarios), guarda el modelo como `pedidos/<código>.glb` y copia las fotos del cliente como `pedidos/<código>-foto-N.jpg`. Esa carpeta no se sirve por la web ni entra a git.
+Al reservar, el servidor agrega una línea a `pedidos/pedidos.jsonl` (código, talla, precio, nombre, correo, mascota y comentarios), copia la vista previa elegida como `pedidos/<código>-vista.png` y las fotos del cliente como `pedidos/<código>-foto-N.jpg`; el modelo llega después (al pagar) como `pedidos/<código>.glb`. Esa carpeta no se sirve por la web ni entra a git.
 
 **Pago con Webpay.** Con `WEBPAY_COMMERCE_CODE` y `WEBPAY_API_KEY` en `.env`, reservar lleva al cliente a pagar en Webpay Plus de Transbank (`lib/webpay.mjs`), con tarjeta de crédito, débito o prepago. La reserva se guarda "por pagar" y no aparece en el panel, en Mi pedido ni en los correos hasta que el pago queda confirmado. Transbank no avisa al servidor: cuando el cliente vuelve al sitio (`/api/webpay/return`, por GET o por POST según el caso), el servidor confirma el pago con Transbank y solo lo da por bueno si responde aprobado y por el monto de la reserva. Pagada, queda como "pagada" y salen los correos. Si el banco rechaza la tarjeta, el cliente anula la compra o se le acaba el tiempo (unos minutos), vuelve al creador con todo lo que había elegido y puede reintentar. Volver a reservar la misma figura reutiliza el pago abierto (no hay cobro doble). Pasada una hora, antes de borrar una reserva sin pagar se intenta confirmar su pago: si el cliente pagó pero cerró el navegador antes de volver, se confirma; si el monto no calza queda marcada para revisar y llega un aviso al taller; lo demás se borra. Para cobrar de verdad hace falta `SITE_URL` con https (la dirección pública); sin ella el pago no se activa y el servidor lo dice al arrancar. Sin las claves, Webpay no se ofrece.
 
@@ -138,7 +138,7 @@ En `seguimiento.html` el cliente escribe el código de su reserva y el correo co
 
 ## Avisos por correo
 
-Cada reserva envía dos correos: un aviso al taller (al responderlo le escribes al cliente) y una confirmación al cliente con su código. También salen correos al cliente cuando la reserva pasa a pagada, en fabricación, enviada o cancelada (el de enviada espera a que anotes el número de seguimiento, para incluirlo); al taller cuando alguien escribe por el formulario de contacto, y al taller cuando Tripo se queda sin créditos, rechaza la clave o no responde por más de una hora, cuando hay reservas atrasadas (una vez al día) o cuando un pago de Webpay hay que revisarlo. Si el cliente paga por transferencia, su correo trae los datos de la cuenta. `npm run correos` muestra todos los correos con datos de ejemplo, sin enviarlos. Los textos están en `mailer.mjs`. Se activan definiendo `SMTP_HOST`, `SMTP_USER` y `SMTP_PASS` en `.env`. Si el envío falla, todo queda guardado igual y el error aparece en la consola del servidor.
+Cada reserva envía dos correos: un aviso al taller (al responderlo le escribes al cliente) y una confirmación al cliente con su código. También salen correos al cliente cuando la reserva pasa a pagada, en fabricación, enviada o cancelada (el de enviada espera a que anotes el número de seguimiento, para incluirlo); al taller cuando alguien escribe por el formulario de contacto, y al taller cuando Tripo se queda sin créditos, rechaza la clave o no responde por más de una hora, cuando hay reservas atrasadas (una vez al día) o cuando un pago de Webpay hay que revisarlo. Si el cliente paga por transferencia, su correo trae los datos de la cuenta. Con `SITE_URL` en `.env`, la confirmación y los avisos de estado terminan con la dirección de Mi pedido (`/seguimiento.html`) y el aviso de reserva al taller con la del panel (`/admin.html`); sin ella van sin enlace. `npm run correos` muestra todos los correos con datos de ejemplo, sin enviarlos. Los textos están en `mailer.mjs`. Se activan definiendo `SMTP_HOST`, `SMTP_USER` y `SMTP_PASS` en `.env`. Si el envío falla, todo queda guardado igual y el error aparece en la consola del servidor.
 
 El envío usa el paquete `nodemailer`: ejecuta `npm install` una vez antes de `npm start`. Funciona con cualquier servicio SMTP; estas son las dos opciones recomendadas (datos consultados el 26-11-2026):
 
@@ -175,10 +175,9 @@ En las preguntas frecuentes de la portada hay un formulario (nombre, correo y me
 Programarlo una vez al día:
 
 - **Windows (Programador de tareas):** Crear tarea básica → Diariamente → Iniciar un programa: `cmd`, con los argumentos `/c cd /d C:\ruta\a\amiguito3d && npm run backup >> respaldos\registro.txt 2>&1`.
-- **Linux o Mac (cron):** `crontab -e` y una línea como `0 3 * * * cd /ruta/a/amiguito3d && npm run backup >> respaldos/registro.txt 2>&1`.
-- **En el hosting:** la mayoría (Render, Railway…) tiene "cron jobs" o tareas programadas: el comando es `npm run backup`.
+- **En el VPS (cron):** lo deja armado el kit de publicación (paso 8 de su guía `PUBLICAR.md`; el kit se copia al proyecto como `deploy/`): `0 3 * * * sh /home/amiguito/amiguito3d/deploy/respaldo.sh >> /home/amiguito/amiguito3d/respaldos/registro.txt 2>&1`.
 
-Un respaldo en el mismo servidor no sirve si el servidor se pierde. Cada cierto tiempo, saca una copia de `respaldos/` fuera: a Google Drive (la aplicación de escritorio sincroniza una carpeta) o a un almacenamiento como Cloudflare R2. Ese paso queda a cargo del dueño; no está automatizado.
+Un respaldo en el mismo servidor no sirve si el servidor se pierde: `deploy/respaldo.sh` corre `npm run backup` y además sube `respaldos/` a Google Drive con rclone (allá se guardan 30 días).
 
 ## Monitoreo
 
@@ -200,7 +199,7 @@ GitHub Pages solo publica las páginas, sin servidor. Ahí `js/api.js` carga `js
 
 ## Cabeceras de seguridad
 
-El servidor (`lib/http.mjs`) agrega a todas sus respuestas cabeceras que piden al navegador más cuidado: no adivinar tipos de archivo, no mandar la dirección completa a otros sitios, no dejar que otro sitio muestre AMIGUITO 3D dentro de un marco y no usar cámara, micrófono, ubicación ni pagos. A las páginas les agrega además una política de contenido (`Content-Security-Policy`) que solo deja cargar scripts del propio sitio, de model-viewer (ajax.googleapis.com) y los pequeños scripts escritos dentro de cada página. Estos últimos se autorizan por su huella (hash), que el servidor calcula solo al entregar la página: si cambias uno, no hay que tocar nada más. Las fuentes son del propio sitio. Si agregas un servicio externo nuevo (otra fuente, un script de estadísticas…), hay que sumarlo en `contentSecurityPolicy`; si no, el navegador lo bloquea y lo avisa en la consola. GitHub Pages no envía estas cabeceras: rigen solo con `npm start` o al publicar el servidor.
+El servidor (`lib/http.mjs`) agrega a todas sus respuestas cabeceras que piden al navegador más cuidado: no adivinar tipos de archivo, no mandar la dirección completa a otros sitios, no dejar que otro sitio muestre AMIGUITO 3D dentro de un marco y no usar cámara, micrófono, ubicación ni pagos. A las páginas les agrega además una política de contenido (`Content-Security-Policy`) que solo deja cargar scripts del propio sitio (model-viewer, el visor 3D, es una copia propia en `assets/vendor/`), del decodificador de modelos comprimidos de www.gstatic.com y los pequeños scripts escritos dentro de cada página. Estos últimos se autorizan por su huella (hash), que el servidor calcula solo al entregar la página: si cambias uno, no hay que tocar nada más. Las fuentes son del propio sitio. Si agregas un servicio externo nuevo (otra fuente, un script de estadísticas…), hay que sumarlo en `contentSecurityPolicy`; si no, el navegador lo bloquea y lo avisa en la consola. GitHub Pages no envía estas cabeceras: rigen solo con `npm start` o al publicar el servidor.
 
 ## Estilos (Sass)
 
@@ -224,7 +223,7 @@ Con `npm install` hecho, estos comandos revisan el JavaScript (no cambian nada d
   - `e2e.test.mjs` levanta el servidor de verdad contra los simuladores y recorre vista previa, reserva, Mi pedido y el panel, con sus casos de error.
   - `admin-ui.test.mjs` y `creator-ui.test.mjs` abren el panel y el creador en Edge o Chrome (sin ventana, con `playwright-core`) y hacen lo que haría una persona. Si el equipo no tiene ninguno de los dos, se saltan y lo avisan.
   - `pages.test.mjs` revisa que el menú y el pie sean iguales en las 7 páginas.
-  - En total tarda unos 20 segundos.
+  - En total tarda unos 40 segundos.
 - `npm run lint`: ESLint avisa de variables sin uso, nombres mal escritos y errores comunes.
 - `npm run format`: Prettier deja el formato parejo en todos los `.js` y `.mjs` (comillas, sangría, largo de línea).
 - `npm run check`: los tres a la vez, sin modificar archivos. Conviene correrlo antes de cada commit.

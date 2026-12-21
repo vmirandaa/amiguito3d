@@ -5,7 +5,7 @@
 //   waiting.js  pantalla de espera mientras se genera
 //   order.js   tamaño, extras, total y reserva
 import { loadViewer, VIEWER_HINT } from './viewer.js';
-import { requestJson, jsonPost, fetchPass, DEMO } from './api.js';
+import { requestJson, jsonPost, passSender, DEMO } from './api.js';
 import { PHONE_QUERY } from './dom.js';
 import { MAX_PREVIEWS } from './rules.js';
 import { loadSite, readLastOrder } from './site.js';
@@ -58,6 +58,8 @@ const draftText = document.querySelector('#draft-text');
 let pendingTaskId = null;
 // Mientras se lee el borrador no se guarda nada: se pisaría con el creador todavía vacío.
 let draftLoaded = false;
+// Cuenta las esperas del 3D tras reservar: si sube (llegó una vista previa nueva), la espera anterior se corta.
+let run3d = 0;
 // Las fotos con que se creó la vista previa: con las mismas, "Ver cómo quedaría" pide otra imagen sin volver a subirlas.
 let uploadedKey = '';
 const photosKey = () =>
@@ -137,20 +139,8 @@ async function checkServer() {
 }
 checkServer();
 
-// --- Pase del creador (protección contra envíos automáticos) ---
-// El servidor lo entrega al abrir la página y lo exige para generar. Cada pase sirve una vez.
-let previewPass = '';
-async function refreshPass() {
-  previewPass = await fetchPass();
-}
-refreshPass();
-function startGeneration(payload) {
-  return requestJson(
-    '/api/generate',
-    { method: 'POST', body: payload, headers: { 'x-amiguito-pass': previewPass } },
-    'No se pudo iniciar la vista previa.'
-  );
-}
+// Pase contra envíos automáticos: el servidor lo exige para generar (se pide al abrir la página).
+const sendWithPass = passSender();
 
 // --- Generación de la vista previa (una imagen 2D; el 3D se genera al reservar) ---
 function loadImage(source) {
@@ -217,6 +207,12 @@ async function runGeneration({ id = null, done = false, again = false, quiet = f
     showAttempts(completed.attempts);
     showChoices(id, completed.images || [], completed.chosen ?? 0);
     modelStage.classList.add('ready');
+    // Un amiguito nuevo tras reservar otro: se quita el 3D anterior (visor, pista y aviso) y se corta su espera.
+    run3d += 1;
+    viewer.hidden = true;
+    viewer.removeAttribute('src');
+    viewerHint.hidden = true;
+    document.querySelectorAll('.model-note').forEach((note) => note.remove());
     previewImage.hidden = false;
     previewImage.alt = 'Vista previa del amiguito: ' + lookSummary(completed.options);
     previewActions.hidden = false;
@@ -265,20 +261,13 @@ async function uploadPhotos(petName) {
   payload.append('notes', petNotesInput.value.trim());
   for (const [key, value] of Object.entries(lookChoices())) payload.append(key, value);
   payload.append('website', document.querySelector('#website').value);
-  if (!previewPass) await refreshPass();
-  let started;
-  try {
-    started = await startGeneration(payload).catch(async (error) => {
-      // Si el pase venció (por ejemplo, el servidor se reinició), se pide uno nuevo y se reintenta una vez.
-      if (error.status !== 403 || error.code !== 'pass') throw error;
-      await refreshPass();
-      await wait(4500);
-      return startGeneration(payload);
-    });
-  } finally {
-    // Cada pase sirve una vez: se pide otro para la siguiente vista previa.
-    refreshPass();
-  }
+  const started = await sendWithPass((pass) =>
+    requestJson(
+      '/api/generate',
+      { method: 'POST', body: payload, headers: { 'x-amiguito-pass': pass } },
+      'No se pudo iniciar la vista previa.'
+    )
+  );
   return started.id;
 }
 // Con las mismas fotos se pide otra imagen de la misma figura (cuenta para el máximo); con otras, es una figura nueva.
@@ -350,6 +339,7 @@ function showChoices(id, images, chosen) {
 
 // --- Después de reservar: el 3D se genera desde la vista previa elegida y aparece aquí cuando está listo ---
 async function show3d(code, email, awaitingPayment) {
+  const run = ++run3d;
   previewActions.hidden = true;
   // Por transferencia, el 3D se arma recién cuando el taller confirma el pago: no hay nada que esperar aquí.
   if (awaitingPayment) {
@@ -375,13 +365,16 @@ async function show3d(code, email, awaitingPayment) {
     const tracking = await ask('/api/tracking')
       .then((response) => (response.ok ? response.json() : null))
       .catch(() => null);
+    if (run !== run3d) return;
     if (tracking?.modelState === 'error') break;
     if (tracking?.modelState !== 'listo') continue;
     try {
       const model = await ask('/api/tracking/model');
       if (!model.ok) break;
       await loadViewer();
-      viewer.src = URL.createObjectURL(await model.blob());
+      const blob = await model.blob();
+      if (run !== run3d) return;
+      viewer.src = URL.createObjectURL(blob);
       viewer.hidden = false;
       previewImage.hidden = true;
       viewerHint.textContent = VIEWER_HINT;
@@ -394,8 +387,11 @@ async function show3d(code, email, awaitingPayment) {
       break;
     }
   }
+  // Un error del 3D viejo no pisa el estado de una vista previa nueva que llegó mientras se descargaba.
+  if (run !== run3d) return;
   setModelState('El 3D está tardando: lo verás en Mi pedido', false);
-  note.textContent = 'El 3D está tardando más de lo normal: lo verás en Mi pedido cuando esté listo.';
+  note.textContent =
+    'Si tu amiguito en 3D no aparece, vuelve a intentarlo más tarde en Mi pedido con tu código de reserva.';
 }
 onReserved((code, email, { awaitingPayment } = {}) => show3d(code, email, awaitingPayment));
 

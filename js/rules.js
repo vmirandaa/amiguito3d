@@ -28,9 +28,10 @@ export const STATE_LABELS = {
 export const ORDER_STATES = Object.keys(STATE_LABELS);
 // Los estados solo avanzan (se pueden saltar), nunca vuelven a uno anterior; una reserva cancelada queda así.
 export const canMoveTo = (from, to) => ORDER_STATES.indexOf(to) >= ORDER_STATES.indexOf(from || 'nueva');
+// Estados de una reserva ya pagada.
+export const PAID_STATES = ['pagada', 'fabricacion', 'enviada'];
 // Por transferencia, el 3D (que se paga al servicio) se pide recién cuando el taller marca la reserva pagada.
-export const transferPaid = (order) =>
-  order.payment !== 'transfer' || ['pagada', 'fabricacion', 'enviada'].includes(order.status);
+export const transferPaid = (order) => order.payment !== 'transfer' || PAID_STATES.includes(order.status);
 // Boleta que el taller sube en el panel para las reservas por transferencia (el servidor revisa además el contenido).
 export const RECEIPT_MAX_BYTES = 5 * 1024 * 1024;
 export const RECEIPT_ACCEPT = '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png';
@@ -48,7 +49,7 @@ export function receiptSearchText(order) {
     ]
       .filter(Boolean)
       .join(' ');
-  return ['pagada', 'fabricacion', 'enviada'].includes(order.status) ? 'sin boleta falta boleta' : '';
+  return PAID_STATES.includes(order.status) ? 'sin boleta falta boleta' : '';
 }
 // Estados que se avisan al cliente por correo. "Nueva" solo se ve en Mi pedido.
 // Las reservas antiguas en "contactada" (estado que ya no existe) se leen como nueva.

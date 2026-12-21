@@ -31,8 +31,9 @@ Preconditions:
 - Doctor is all `ok`. Get the password with `bash .claude/skills/verify-amiguito/scripts/amiguito.sh creds` and type it into the field; do not echo it into chat or evidence.
 
 - **Sign in.** `navigate` to `http://127.0.0.1:4180/admin.html`; `#login-message` reads `Ingresa con tu usuario y tu clave.` Type `verify-admin` into `Usuario`, the password into `Clave`, click `Ingresar al panel`. The page reloads and `#admin-board` is visible. `Salir` reloads `admin.html` showing the login form again.
-- **List.** `#admin-orders` contains one `.order-card` with `F-0000C0DE`, `Cliente Prueba` and `data-status="nueva"`.
-- **Change state.** Use `form_input` on combobox `Estado de la reserva F-0000C0DE` with `fabricacion`. `#board-message` reads `Reserva F-0000C0DE marcada como contactada…` and the card's `data-status` is `contactada`.
+- **List.** `#admin-orders` contains one `.order-tile` (a summary card) with `F-0000C0DE`, `Cliente Prueba` and `data-status="nueva"`. Hovering it (or tabbing into it) shows the rest and the button `Vista detallada de la reserva F-0000C0DE`; on a touch screen everything is always shown.
+- **Detail.** Every step below (state, photos, 3D, shipping, notes) happens in the full `.order-card`, which exists only while `#order-dialog` is open: hover the card and click `Vista detallada…` first. While it is open, `#board-message` moves inside the dialog; `Cerrar` or Esc puts it back. Close the dialog before searching or filtering.
+- **Change state.** Use `form_input` on combobox `Estado de la reserva F-0000C0DE` with `fabricacion`. `#board-message` reads `Reserva F-0000C0DE marcada como en fabricación.` and the card's `data-status` is `fabricacion`.
 - **Second view.** `curl /api/tracking` for the seed pair returns `"status":"fabricacion"`; `.verify/run-4180/pedidos/estados.json` has the code. Then set it back to `nueva`.
 - **Search.** Type `Toby` in `Buscar reservas`: one card. Type `zzz`: `No hay reservas que coincidan…`.
 - **Photos and model.** `find` "Ver foto 1" and click it: the photo shows. Click the card's view button (accessible name `Ver en 3D la reserva F-0000C0DE`): `#model-dialog` opens and `#model-dialog-status` has no error. The download button (`Descargar el modelo de la reserva F-0000C0DE`) triggers a `GET /api/admin/model/F-0000C0DE` 200.

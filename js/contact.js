@@ -1,6 +1,6 @@
 // Formulario de contacto de la portada (preguntas frecuentes). Lo recibe el servidor en /api/contact, con la misma
 // protección que el creador: un pase firmado que se pide al abrir la página y que sirve una vez.
-import { requestJson, jsonPost, fetchPass } from './api.js';
+import { requestJson, jsonPost, passSender } from './api.js';
 import { CONTACT_EMAIL } from './rules.js';
 import { showFieldError, clearFieldError, setMessage, PHONE_QUERY } from './dom.js';
 
@@ -11,7 +11,7 @@ const messageInput = document.querySelector('#contact-message');
 const submit = document.querySelector('#contact-submit');
 const statusBox = document.querySelector('#contact-status');
 const FALLBACK = ' También puedes escribirnos a ' + CONTACT_EMAIL + '.';
-let pass = '';
+const sendWithPass = passSender();
 
 // En celular el formulario parte plegado tras un botón "Escríbenos", para que las preguntas no se alarguen tanto.
 const openButton = document.querySelector('#contact-open');
@@ -27,13 +27,6 @@ if (openButton && window.matchMedia(PHONE_QUERY).matches) {
   });
 }
 
-async function refreshPass() {
-  pass = await fetchPass();
-}
-function post(body) {
-  return requestJson('/api/contact', jsonPost(body, { 'x-amiguito-pass': pass }), 'No pudimos enviar tu mensaje.');
-}
-refreshPass();
 form.addEventListener('input', (event) => clearFieldError(event.target));
 
 form.addEventListener('submit', async (event) => {
@@ -52,20 +45,14 @@ form.addEventListener('submit', async (event) => {
   submit.disabled = true;
   setMessage(statusBox, 'Enviando tu mensaje…');
   try {
-    if (!pass) await refreshPass();
-    await post(body).catch(async (error) => {
-      // El pase vence o se usa al primer intento: se pide otro y se reintenta una vez (no vale en sus primeros segundos).
-      if (error.status !== 403 || error.code !== 'pass') throw error;
-      await refreshPass();
-      await new Promise((resolve) => window.setTimeout(resolve, 4500));
-      return post(body);
-    });
+    await sendWithPass((pass) =>
+      requestJson('/api/contact', jsonPost(body, { 'x-amiguito-pass': pass }), 'No pudimos enviar tu mensaje.')
+    );
     form.reset();
     setMessage(statusBox, 'Recibimos tu mensaje. Te responderemos a ' + body.email + '.', 'success');
   } catch (error) {
     setMessage(statusBox, (error.message || 'No pudimos enviar tu mensaje.') + FALLBACK, 'error');
   } finally {
     submit.disabled = false;
-    refreshPass();
   }
 });

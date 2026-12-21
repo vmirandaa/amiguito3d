@@ -8,7 +8,9 @@ import {
   sendStatusEmail,
   buildOverdueEmail,
   buildReceiptEmail,
-  sendReceiptEmail
+  sendReceiptEmail,
+  buildModelFailedEmail,
+  sendModelFailedAlert
 } from '../mailer.mjs';
 
 const config = mailConfig({ SMTP_HOST: 'smtp.prueba.test', SMTP_USER: 'taller@prueba.test', SMTP_PASS: 'x' });
@@ -174,4 +176,43 @@ test('la boleta va al cliente con el archivo adjunto y sin notas internas; sin c
   assert.deepEqual(await sendReceiptEmail(order, file, { config, transport }), { configured: true, sent: true });
   assert.equal(sent[0].attachments[0].filename, file.filename);
   assert.deepEqual(await sendReceiptEmail(order, file, { config: null }), { configured: false, sent: false });
+});
+
+test('con SITE_URL los correos enlazan a Mi pedido (cliente) y al panel (taller); sin ella el texto no cambia', () => {
+  const site = mailConfig({
+    SMTP_HOST: 'smtp.prueba.test',
+    SMTP_USER: 'taller@prueba.test',
+    SMTP_PASS: 'x',
+    SITE_URL: ' https://amiguito.test/ '
+  });
+  const [shop, customer] = buildOrderEmails(order, site);
+  assert.match(customer.text, /Mi pedido: https:\/\/amiguito\.test\/seguimiento\.html\n$/);
+  assert.match(customer.html, /https:\/\/amiguito\.test\/seguimiento\.html/);
+  assert.match(shop.text, /Panel: https:\/\/amiguito\.test\/admin\.html\n$/);
+  assert.match(buildStatusEmail(order, 'pagada', site).text, /Mi pedido: https:\/\/amiguito\.test\/seguimiento\.html/);
+
+  const [plainShop, plainCustomer] = buildOrderEmails(order, config);
+  assert.doesNotMatch(plainCustomer.text + plainShop.text, /https?:|seguimiento\.html|admin\.html/);
+  assert.doesNotMatch(buildStatusEmail(order, 'pagada', config).text, /https?:/);
+  assert.equal(
+    mailConfig({ ...process.env, SMTP_HOST: 'h', SMTP_USER: 'u', SMTP_PASS: 'p', SITE_URL: ' ' }).siteUrl,
+    ''
+  );
+});
+
+test('el aviso de una figura sin 3D va al taller con el código y cómo reintentarlo; sin SMTP no sale', async () => {
+  const mail = buildModelFailedEmail('F-ABCDEF12', 3, 'Tripo: sin respuesta', config);
+  assert.equal(mail.to, config.notifyTo);
+  assert.equal(mail.subject, 'La figura F-ABCDEF12 quedó sin 3D · AMIGUITO 3D');
+  assert.match(
+    mail.text,
+    /No se pudo generar el 3D de la reserva F-ABCDEF12 después de 3 intentos\. Reinténtalo desde el panel con «Reintentar 3D»\./
+  );
+  assert.match(mail.text, /Tripo: sin respuesta/);
+  // Falló dentro del servicio: no se cuentan intentos.
+  assert.match(buildModelFailedEmail('F-ABCDEF12', 0, '', config).text, /reserva F-ABCDEF12\. Reinténtalo/);
+  assert.deepEqual(await sendModelFailedAlert('F-ABCDEF12', 3, '', { config: null }), {
+    configured: false,
+    sent: false
+  });
 });

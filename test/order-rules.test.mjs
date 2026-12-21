@@ -119,6 +119,8 @@ test('buildOrder calcula el precio en el servidor y rechaza lo que no correspond
   assert.match(buildOrder(catalog, { ...body, phone: '+56 9 1234 5678 <b>' }, task).error, /teléfono/);
   assert.equal(order.petName, 'Luna');
   assert.equal(order.giftTo, '', 'sin regalo no guarda destinatario');
+  // El mismo largo que el maxlength="300" de #pet-notes en crear.html.
+  assert.equal(buildOrder(catalog, { ...body, notes: 'x'.repeat(400) }, task).order.notes.length, 300);
   assert.match(buildOrder(catalog, { ...body, size: 'no-existe' }, task).error, /tamaño/);
   assert.match(buildOrder(catalog, { ...body, name: ' ' }, task).error, /nombre/);
   assert.match(buildOrder(catalog, { ...body, email: 'a@b.cl?subject=x' }, task).error, /correo/);

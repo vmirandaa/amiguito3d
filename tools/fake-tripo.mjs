@@ -1,9 +1,10 @@
 // Simulador de la API v3 de Tripo para probar la vista previa y la reserva sin gastar créditos.
 // Imita lo que usa providers/tripo.mjs: POST /v3/files, POST /v3/generation/image-to-image (vista previa 2D),
-// POST /v3/generation/image-to-model (el 3D desde la tarea de la imagen) y GET /v3/tasks/{id}. La imagen "lista" es
+// POST /v3/generation/image-to-model (el 3D desde la tarea de la imagen o desde una imagen subida) y GET /v3/tasks/{id}. La imagen "lista" es
 // assets/images/vista-previa-muestra.png y el modelo, assets/models/sample-figure.glb.
 // Una instrucción (prompt) que contenga "FALLA" hace que esa tarea termine en error.
 // Claves especiales: "clave-mala" → 401 (código 1002); "sin-creditos" → 403 al crear la tarea (código 2010).
+// Una tarea de imagen borrada de `fake.tasks` simula una vencida (Tripo las guarda 7 días): el 3D responde 2006.
 //
 // Por línea de comandos:
 //   node tools/fake-tripo.mjs [puerto]          solo el simulador (por defecto 4399)
@@ -27,6 +28,8 @@ const SAMPLE_PNG = path.join(ROOT, 'assets', 'images', 'vista-previa-muestra.png
 export function startFakeTripo({ port = 0, delayMs = Number(process.env.DEMORA_MS || 8000), log = () => {} } = {}) {
   const tasks = new Map();
   let files = 0;
+  let made = 0; // ids de tarea: no se repiten aunque una prueba borre tareas (imagen vencida)
+  const uploaded = new Set();
   const fake = { forceKey: '', tasks }; // tasks: para que las pruebas cuenten lo que se pidió
   const send = (res, status, body) => {
     res.writeHead(status, { 'content-type': 'application/json' });
@@ -56,6 +59,7 @@ export function startFakeTripo({ port = 0, delayMs = Number(process.env.DEMORA_M
       if (!['image/jpeg', 'image/png', 'image/webp'].includes(type))
         return fail(res, 400, 2004, 'Unsupported file type ' + type);
       files += 1;
+      uploaded.add('file_' + files);
       log('subida file_' + files + ' ' + type + ' ' + raw.length + ' bytes');
       return send(res, 200, { code: 0, data: { file_token: 'file_' + files } });
     }
@@ -73,9 +77,10 @@ export function startFakeTripo({ port = 0, delayMs = Number(process.env.DEMORA_M
       const image = generation[1] === 'image-to-image';
       if (image && !body.prompt) return fail(res, 400, 1004, 'prompt is required');
       if (!image && !body.model) return fail(res, 400, 1004, 'model is required');
-      // El 3D se pide con el id de una tarea de imagen ya lista, como en la API real.
-      if (!image && tasks.get(body.input)?.type !== 'image_to_image') return fail(res, 400, 2006, 'Invalid input task');
-      const id = 'tarea-' + (tasks.size + 1);
+      // El 3D se pide con el id de una tarea de imagen ya lista o con el file_token de una imagen subida, como en la API real.
+      if (!image && !uploaded.has(body.input) && tasks.get(body.input)?.type !== 'image_to_image')
+        return fail(res, 400, 2006, 'Invalid input task');
+      const id = 'tarea-' + (made += 1);
       tasks.set(id, {
         started: Date.now(),
         type: generation[1].replace(/-/g, '_'),
@@ -115,8 +120,16 @@ export function startFakeTripo({ port = 0, delayMs = Number(process.env.DEMORA_M
 
 // Variables para que el sitio use el simulador: clave simulada (pisa la de .env, que nunca se lee) y sin correos.
 // Un espacio en SMTP_PASS evita que .env lo llene (lib/config.mjs no pisa variables ya definidas) y queda vacío al recortarlo.
+// Lo mismo con Webpay: con las claves del equipo, una reserva de prueba llamaría a Transbank.
 export function siteEnv(fake, extra = {}) {
-  return { ...process.env, TRIPO_API_KEY: 'simulada', TRIPO_API_BASE: fake.apiBase, SMTP_PASS: ' ', ...extra };
+  return {
+    ...process.env,
+    TRIPO_API_KEY: 'simulada',
+    TRIPO_API_BASE: fake.apiBase,
+    SMTP_PASS: ' ',
+    WEBPAY_COMMERCE_CODE: ' ',
+    ...extra
+  };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

@@ -53,11 +53,11 @@ case "$CMD" in
       echo fake > "$RUN/mode"
     fi
     # A single space keeps .env from filling these in (lib/config.mjs skips set vars) and trims to empty:
-    # no Tripo key = no paid previews; no SMTP password = no real emails.
+    # no Tripo key = no paid previews; no SMTP password = no real emails; no Webpay code = no calls to Transbank.
     (
       cd "$REPO"
       PORT="$PORT" HOST=127.0.0.1 ORDERS_DIR="$RUN/pedidos" \
-      TRIPO_API_KEY="$TRIPO_KEY" TRIPO_API_BASE="$TRIPO_BASE" SMTP_PASS=" " TRUST_PROXY=" " COOKIE_SECURE=" " \
+      TRIPO_API_KEY="$TRIPO_KEY" TRIPO_API_BASE="$TRIPO_BASE" SMTP_PASS=" " WEBPAY_COMMERCE_CODE=" " TRUST_PROXY=" " COOKIE_SECURE=" " \
       ADMIN_USER=verify-admin ADMIN_PASSWORD="$ADMIN_PASS" \
       nohup node server.mjs > "$RUN/server.log" 2>&1 &
       echo $! > "$RUN/pid"

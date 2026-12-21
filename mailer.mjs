@@ -22,8 +22,13 @@ export function mailConfig(env = process.env) {
     user,
     pass,
     from: env.MAIL_FROM?.trim() || user,
-    notifyTo: env.NOTIFY_TO?.trim() || user
+    notifyTo: env.NOTIFY_TO?.trim() || user,
+    siteUrl: env.SITE_URL?.trim().replace(/\/+$/, '') || ''
   };
+}
+// Con SITE_URL, el cierre termina con la dirección de la página (Mi pedido o el panel); sin ella, queda igual.
+function withLink(closing, config, label, page) {
+  return config.siteUrl ? closing + ' ' + label + ': ' + config.siteUrl + page : closing;
 }
 
 function layout(title, rows, closing) {
@@ -108,8 +113,12 @@ export function buildOrderEmails(order, config) {
   if (paid) shopRows.push(['Pago', 'Pagada con Webpay']);
   if (order.bank) shopRows.push(['Pago', 'Por transferencia: márcala pagada al ver el depósito']);
   const shopTitle = (paid ? 'Nueva reserva pagada ' : 'Nueva reserva ') + order.code;
-  const shopClosing =
-    'Responde este correo para escribirle directamente al cliente. El detalle y el modelo están en el panel de reservas.';
+  const shopClosing = withLink(
+    'Responde este correo para escribirle directamente al cliente. El detalle y el modelo están en el panel de reservas.',
+    config,
+    'Panel',
+    '/admin.html'
+  );
 
   const customerRows = [
     ['Código de reserva', order.code],
@@ -128,7 +137,7 @@ export function buildOrderEmails(order, config) {
     ...(order.bank ? transferRows(order.bank) : [])
   ];
   const customerTitle = 'Hola ' + order.name + (paid ? ', recibimos tu pago' : ', recibimos tu reserva');
-  const customerClosing =
+  const customerClosing = withLink(
     (paid
       ? 'Te avisaremos cuando empecemos a fabricar tu amiguito.'
       : order.bank
@@ -138,7 +147,11 @@ export function buildOrderEmails(order, config) {
           order.code +
           ' en el comentario de la transferencia. Te avisaremos apenas la recibamos.'
         : 'Pronto te escribiremos para confirmar el pago y el envío.') +
-    ' Puedes ver en qué etapa va tu amiguito en la sección "Mi pedido" del sitio, con este código y tu correo. Si tienes alguna duda, responde este correo.';
+      ' Puedes ver en qué etapa va tu amiguito en la sección "Mi pedido" del sitio, con este código y tu correo. Si tienes alguna duda, responde este correo.',
+    config,
+    'Mi pedido',
+    '/seguimiento.html'
+  );
 
   return [
     {
@@ -195,9 +208,13 @@ export function buildStatusEmail(order, status, config) {
   if (status === 'enviada' && order.shipping?.carrier) rows.push(['Empresa de envío', order.shipping.carrier]);
   if (status === 'enviada' && order.shipping?.number) rows.push(['Número de seguimiento', order.shipping.number]);
   const title = 'Hola ' + order.name + ', ' + copy.title.charAt(0).toLowerCase() + copy.title.slice(1);
-  const closing =
+  const closing = withLink(
     copy.text +
-    ' Puedes revisar en qué etapa va en la sección "Mi pedido" del sitio, con tu código y tu correo. Si tienes alguna duda, responde este correo.';
+      ' Puedes revisar en qué etapa va en la sección "Mi pedido" del sitio, con tu código y tu correo. Si tienes alguna duda, responde este correo.',
+    config,
+    'Mi pedido',
+    '/seguimiento.html'
+  );
   return {
     from: { name: 'AMIGUITO 3D', address: config.from },
     to: { name: order.name, address: order.email },
@@ -235,7 +252,11 @@ function createTransport(nodemailer, config) {
     host: config.host,
     port: config.port,
     secure: config.secure,
-    auth: { user: config.user, pass: config.pass }
+    auth: { user: config.user, pass: config.pass },
+    // Sin estos topes nodemailer espera 2 min para conectar y 10 de inactividad: subir una boleta quedaría colgado.
+    connectionTimeout: 15_000,
+    greetingTimeout: 15_000,
+    socketTimeout: 30_000
   });
 }
 
@@ -312,6 +333,24 @@ export function buildProviderAlertEmail(kind, detail, config) {
 }
 export const sendProviderAlert = (kind, detail, options) =>
   sendOne((config) => buildProviderAlertEmail(kind, detail, config), options);
+
+// --- Aviso al taller cuando una reserva pagada queda sin 3D. tries: los pedidos que fallaron (0 = falló en el servicio) ---
+export function buildModelFailedEmail(code, tries, detail, config) {
+  const subject = 'La figura ' + code + ' quedó sin 3D';
+  const reason = tries ? ' después de ' + tries + (tries === 1 ? ' intento' : ' intentos') : '';
+  return shopMessage(config, {
+    subject,
+    title: 'Aviso del sitio: ' + subject.charAt(0).toLowerCase() + subject.slice(1),
+    rows: [
+      ['Fecha', new Date().toLocaleString('es-CL')],
+      ['Detalle técnico', detail || '']
+    ],
+    closing:
+      'No se pudo generar el 3D de la reserva ' + code + reason + '. Reinténtalo desde el panel con «Reintentar 3D».'
+  });
+}
+export const sendModelFailedAlert = (code, tries, detail, options) =>
+  sendOne((config) => buildModelFailedEmail(code, tries, detail, config), options);
 
 // --- Aviso diario al taller con las reservas atrasadas (ver overdueReason en lib/order-rules.mjs) ---
 export function buildOverdueEmail(items, config) {

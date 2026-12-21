@@ -2,3 +2,4 @@ node_modules/
 css/
 pedidos/
 package-lock.json
+assets/vendor/
