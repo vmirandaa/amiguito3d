@@ -76,6 +76,9 @@ export function startWaiting() {
   // Las opciones se acaban de ocultar: se espera ese cambio y se centra la espera, para que se note que ya empezó.
   window.requestAnimationFrame(() => progressText.scrollIntoView({ behavior: 'smooth', block: 'center' }));
 }
+export function hideWaiting() {
+  progressBox.hidden = true;
+}
 export function stopWaiting(ok) {
   window.clearInterval(waitState.clock);
   progressBox.classList.add(ok ? 'finished' : 'failed');

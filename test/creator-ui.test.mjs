@@ -90,11 +90,47 @@ test('creador en el navegador', { timeout: 120_000, skip: !browser && 'no hay Ed
   assert.equal(await page.inputValue('#pet-name'), 'Toby');
   await modelReady();
 
+  // 2b. El servidor se reinicia (como al actualizar el sitio) y olvida las vistas previas. "Probar otra" y
+  // "Reservar" (paso 4) llevan a crear una nueva con las mismas fotos, sin recargar ni quedar pegado.
+  const restart = async () => {
+    await site.stop();
+    site = await startSite(env);
+  };
+  const createAgain = async (style) => {
+    await page.waitForFunction(() =>
+      /ya no está disponible/.test(document.querySelector('#generation-state').textContent)
+    );
+    assert.ok(await page.locator('#panel-prepare').isVisible());
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'generation-state', 'el aviso queda a la vista');
+    assert.ok(await page.locator('#tab-view').isDisabled());
+    // Al recargar, el formulario vuelve a su primera parte y el permiso se acepta de nuevo.
+    if (await page.locator('.wizard-next').isVisible()) {
+      await page.click('.wizard-next');
+      await page.check('#consent', { force: true });
+    }
+    await page.waitForFunction(() => !document.querySelector('#generate-model').disabled);
+    await page.check('input[name="style"][value="' + style + '"]', { force: true });
+    await page.click('#generate-model');
+    await modelReady();
+    assert.match(await page.textContent('#preview-left'), /2 vistas previas más/);
+  };
+  await restart();
+  await page.click('#preview-again');
+  await createAgain('realista');
+  // Mirar otras opciones sin pedir la imagen no cambia el total: se cobra lo de la vista previa.
+  const looking = await page.textContent('#order-total');
+  await page.click('#preview-change');
+  await page.check('input[name="format"][value="anfora"]', { force: true });
+  await page.click('#tab-view');
+  assert.equal(await page.textContent('#order-total'), looking);
+  await page.click('#tab-prepare');
+  await page.check('input[name="format"][value="figura"]', { force: true });
+  await page.click('#tab-view');
+
   // 3. Reserva sin nombre: el campo queda marcado y no se envía nada.
   await page.check('input[name="size"][value="L"]', { force: true });
   await page.check('input[name="finish"][value="pintada"]', { force: true });
   // Primera parte del pedido: la figura y su total; al continuar, los datos.
-  const shownTotal = await page.textContent('#order-total');
   await page.waitForFunction(() => !document.querySelector('#order-continue').disabled);
   await page.click('#order-continue');
   assert.match(await page.textContent('#order-summary'), /12 cm \(Talla L\).*Pintado por el taller/);
@@ -114,6 +150,14 @@ test('creador en el navegador', { timeout: 120_000, skip: !browser && 'no hay Ed
   await page.selectOption('#order-region', 'Valparaíso');
   await page.selectOption('#order-commune', 'Viña del Mar');
   await page.fill('#order-address', 'Calle Falsa 123');
+  // Otro reinicio justo antes de reservar: se crea otra vista previa y los datos escritos siguen ahí.
+  await restart();
+  await page.click('#order-submit');
+  await createAgain('animado');
+  assert.equal(await page.inputValue('#order-address'), 'Calle Falsa 123');
+  // El resumen, que ya estaba a la vista, muestra lo de la imagen nueva: es lo que se cobra.
+  assert.match(await page.textContent('#order-summary'), /Animado/);
+  const shownTotal = await page.textContent('#order-summary-list dd:last-child');
   await page.click('#order-submit');
   await page.waitForSelector('#order-status .order-code', { timeout: 15_000 });
   const code = (await page.textContent('#order-status .order-code')).trim();
@@ -159,6 +203,14 @@ test('creador en el navegador', { timeout: 120_000, skip: !browser && 'no hay Ed
     consent.checked = true;
     consent.dispatchEvent(new Event('change', { bubbles: true }));
   });
+  // Con las mismas fotos y el servidor recién reiniciado: el código de la reserva no se borra de la pantalla.
+  await restart();
+  await page.evaluate(() => document.querySelector('#generate-model').click());
+  await page.waitForFunction(() =>
+    /ya no está disponible/.test(document.querySelector('#generation-state').textContent)
+  );
+  assert.equal((await page.textContent('#order-status .order-code')).trim(), code);
+  assert.ok(await page.locator('#tab-view').isEnabled());
   await page.setInputFiles('#reference-images', {
     name: 'otra-foto.jpg',
     mimeType: 'image/jpeg',

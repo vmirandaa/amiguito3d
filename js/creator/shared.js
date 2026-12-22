@@ -31,6 +31,11 @@ export function showState(message, kind) {
   stateBox.textContent = message || '';
   stateBox.className = 'generation-state' + (kind ? ' ' + kind : '');
 }
+// Lleva la vista y el foco al mensaje, cuando quien usa la página venía de otra parte (el pedido, el pago).
+export function focusState() {
+  stateBox.focus({ preventScroll: true });
+  stateBox.scrollIntoView({ block: 'center' });
+}
 export function stateIsSuccess() {
   return stateBox.classList.contains('success');
 }

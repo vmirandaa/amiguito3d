@@ -9,10 +9,20 @@ import { requestJson, jsonPost, passSender, DEMO } from './api.js';
 import { PHONE_QUERY } from './dom.js';
 import { MAX_PREVIEWS, LINK } from './rules.js';
 import { loadSite, readLastOrder } from './site.js';
-import { form, selectedFiles, state, onChange, showState, missingSteps, joinList, wait } from './creator/shared.js';
+import {
+  form,
+  selectedFiles,
+  state,
+  onChange,
+  showState,
+  focusState,
+  missingSteps,
+  joinList,
+  wait
+} from './creator/shared.js';
 import { photosToSend, currentUploadMode, savedPhotos, restorePhotos } from './creator/photos.js';
 import './creator/wizard.js';
-import { startWaiting, stopWaiting, setWaitStep, pollTask } from './creator/waiting.js';
+import { startWaiting, stopWaiting, hideWaiting, setWaitStep, pollTask } from './creator/waiting.js';
 import {
   setOrderStatus,
   syncOrderButtons,
@@ -20,6 +30,8 @@ import {
   lookChoices,
   lookSummary,
   onReserved,
+  onPreviewLost,
+  isReserved,
   showOrderStep,
   readOrderChoices,
   applyOrderChoices,
@@ -162,6 +174,36 @@ function showAttempts(attempts) {
     : 'Usaste las ' + MAX_PREVIEWS + ' vistas previas de este amiguito. Para otro, sube otras fotos.';
   previewLeft.classList.toggle('none-left', !left);
 }
+// El servidor ya no tiene la vista previa (se reinició, o pasaron 24 horas): se olvida, así "Ver cómo quedaría" crea
+// una nueva con las mismas fotos en vez de insistir con la perdida. Lo escrito en el pedido no se toca.
+// quiet: al retomar un borrador, el aviso lo da restoreDraft, sin mover la página.
+function forgetPreview(quiet = false) {
+  pendingTaskId = null;
+  state.taskId = null;
+  uploadedKey = '';
+  backToPreview.hidden = true;
+  generateButton.textContent = 'Ver cómo quedaría';
+  hideWaiting();
+  // Ya reservada: su código y su figura siguen a la vista.
+  if (!isReserved()) {
+    state.hasGeneratedModel = false;
+    state.lookOptions = null;
+    previewImage.hidden = previewActions.hidden = previewChoices.hidden = true;
+    modelStage.classList.remove('ready');
+    figureTitle.classList.add('visually-hidden');
+    setModelState('Sin amiguito todavía', false);
+    setOrderStatus('');
+  }
+  setActiveTab('prepare');
+  // Si se perdió mientras se creaba, ya terminó: las opciones vuelven ahora y no después de acomodar la vista.
+  state.generationBusy = false;
+  syncButtons();
+  if (quiet) return;
+  // Con la pestaña ya abierta: el lector de pantalla no anuncia un texto escrito mientras estaba oculto.
+  showState('Esta vista previa ya no está disponible. Puedes crear otra con las mismas fotos.');
+  focusState();
+}
+onPreviewLost(() => forgetPreview());
 // Genera una vista previa nueva (sin id), pide otra para la misma figura (again) o retoma una que ya existe en el
 // servidor (al recargar con un borrador): así no se genera otra, que costaría créditos. Al retomar (quiet), si la vista
 // previa ya no está, no se muestra ningún error.
@@ -240,14 +282,16 @@ async function runGeneration({ id = null, done = false, again = false, quiet = f
     setModelState(state.hasGeneratedModel ? 'Vista previa anterior' : 'Sin amiguito todavía', state.hasGeneratedModel);
     if (showWaiting) stopWaiting(false);
     generateButton.textContent = quiet ? 'Ver cómo quedaría' : 'Intentar de nuevo';
-    if (!quiet) {
+    if (error.status === 404) forgetPreview(quiet);
+    else if (!quiet) {
       const message =
         recoverable && !again
           ? 'Perdimos la conexión mientras se creaba la vista previa. Recarga la página para retomarla sin volver a empezar.'
           : error.message || 'Ocurrió un error al crear la vista previa.';
       showState(message);
-      // "Probar otra" está en la pestaña de la figura: el aviso va también junto a la reserva.
-      if (again) setOrderStatus(message, 'error');
+      // "Probar otra" está en la pestaña de la figura: el aviso va también junto a la reserva (si ya se reservó, no:
+      // ahí está el código).
+      if (again && !isReserved()) setOrderStatus(message, 'error');
     }
     return false;
   } finally {
@@ -334,7 +378,9 @@ function showChoices(id, images, chosen) {
             .forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
           showState('');
         } catch (error) {
-          showState(error.message);
+          // Si ya se está creando otra, no se toca: olvidar aquí la sacaría también del borrador.
+          if (error.status === 404 && !state.generationBusy) forgetPreview();
+          else showState(error.message);
         }
       });
       return button;
@@ -345,7 +391,7 @@ function showChoices(id, images, chosen) {
 // --- Después de reservar: el 3D se genera desde la vista previa elegida y aparece aquí cuando está listo ---
 async function show3d(code, email, awaitingPayment) {
   const run = ++run3d;
-  previewActions.hidden = true;
+  previewActions.hidden = previewChoices.hidden = true;
   // Por transferencia (o sin forma de pago), el 3D se arma recién cuando el taller confirma el pago: no hay nada
   // que esperar aquí.
   if (awaitingPayment) {
@@ -464,12 +510,13 @@ async function restoreDraft() {
   draftLoaded = true;
   syncButtons();
   if (!draft.taskId) return;
-  // Solo se retoma si el servidor todavía la tiene; si se reinició o venció, se sigue sin ella y sin mostrar error.
+  // Solo se retoma si el servidor todavía la tiene; si se reinició o venció, se sigue sin ella y el aviso lo dice.
   let status = null;
+  let gone = false;
   try {
     status = await requestJson('/api/status/' + encodeURIComponent(draft.taskId), { cache: 'no-store' });
-  } catch {
-    /* ya no existe */
+  } catch (error) {
+    gone = error.status === 404;
   }
   const ok =
     status &&
@@ -477,7 +524,16 @@ async function restoreDraft() {
     (await runGeneration({ id: draft.taskId, done: status.status === 'done', quiet: true }));
   // Con las mismas fotos del borrador, "Ver cómo quedaría" sigue pidiendo otra de la misma figura.
   if (ok) uploadedKey = photosKey();
-  showDraftNotice(ok ? restored + ' Su vista previa sigue lista.' : restored);
+  // Se perdió mientras se retomaba (con un corte de red no: pendingTaskId queda para el próximo intento).
+  if (status && !ok) gone = !pendingTaskId;
+  showDraftNotice(
+    restored +
+      (ok
+        ? ' Su vista previa sigue lista.'
+        : gone
+          ? ' Su vista previa ya no está disponible: puedes crear otra con las mismas fotos.'
+          : '')
+  );
   if (!ok) saveDraftSoon();
 }
 // Al cargar, el navegador acomoda el scroll después de nuestro foco: se espera un cuadro y se centra el elemento.
@@ -514,6 +570,12 @@ if (payment.paid) {
 } else
   restoreDraft().then(() => {
     if (!payment.notice) return;
+    // Volvió sin pagar y el servidor ya no tiene su vista previa: sin ella no puede reservar, así que parte por crear otra.
+    if (payment.retry && !state.hasGeneratedModel) {
+      showState(payment.notice[0] + ' Primero crea otra vista previa: la anterior ya no está disponible.');
+      Promise.all([orderReady, loadSite()]).then(() => window.requestAnimationFrame(focusState));
+      return;
+    }
     setActiveTab('view');
     // Volvió de Webpay sin pagar: sus datos siguen ahí, en la segunda parte, listos para reintentar.
     showOrderStep('data');

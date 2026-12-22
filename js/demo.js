@@ -303,7 +303,10 @@ async function handle(method, path, options) {
   if (route === 'POST /api/order') {
     const task = data.tasks[body?.taskId];
     if (!task || Date.now() - task.startedAt < GENERATE_MS)
-      return json(409, { error: 'La vista previa ya no está disponible. Genérala de nuevo para reservar.' });
+      return json(409, {
+        code: 'sin-vista',
+        error: 'La vista previa ya no está disponible. Genérala de nuevo para reservar.'
+      });
     const built = buildOrder(catalog, { ...body, ...task.options }, task);
     if (built.error) return json(400, { error: built.error });
     const payment = body.payment === 'webpay' ? 'webpay' : 'transfer';

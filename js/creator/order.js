@@ -172,6 +172,7 @@ orderBarButton.addEventListener('click', () => {
   updateOrderBar();
 });
 
+export const isReserved = () => orderSubmit.textContent === 'Reserva enviada';
 // Una vista previa nueva quedó lista: se puede reservar.
 export function previewReady(id, options) {
   state.taskId = id;
@@ -179,11 +180,14 @@ export function previewReady(id, options) {
   state.hasGeneratedModel = true;
   orderSent = false;
   // Tras una reserva, una figura nueva se puede reservar de nuevo y vuelve a guardarse en el borrador.
-  if (orderSubmit.textContent === 'Reserva enviada') {
+  if (isReserved()) {
     stepFigure.hidden = false;
     orderForm.querySelector('[data-pay-text="intro"]').hidden = false;
   }
   orderSubmit.textContent = 'Reservar mi amiguito';
+  // La imagen puede traer otras opciones que la anterior: el total y el resumen de los datos se ponen al día.
+  updateOrderTotal();
+  if (!stepData.hidden) showSummary();
   resumeSaving();
 }
 
@@ -354,7 +358,13 @@ function updateOrderTotal() {
   }
   orderTotal.hidden = !size;
   if (size) {
-    const unit = unitPrice(size, painted, [extras.formato, extras.estilo, extras.base]);
+    // Con una vista previa se cobran las opciones de esa imagen, no las que se estén mirando para pedir otra.
+    const look = state.lookOptions;
+    const unit = unitPrice(size, painted, [
+      look ? pickOption(catalogExtras.formatos, look.format) : extras.formato,
+      look ? pickOption(catalogExtras.estilos, look.style) : extras.estilo,
+      look ? pickOption(catalogExtras.bases, look.base) : extras.base
+    ]);
     orderTotal.replaceChildren(
       'Total ',
       el('strong', formatPrice(unit * extras.quantity)),
@@ -542,7 +552,8 @@ orderForm.addEventListener('submit', async (event) => {
     // Sin forma de pago en línea ni transferencia, el 3D también espera a que el taller confirme el pago.
     reservedHandler(result.code, data.email, { awaitingPayment: !result.paid });
   } catch (error) {
-    setOrderStatus(error.message || 'No se pudo registrar la reserva.', 'error');
+    if (error.code === 'sin-vista') previewLostHandler();
+    else setOrderStatus(error.message || 'No se pudo registrar la reserva.', 'error');
   } finally {
     orderBusy = false;
     notifyChange();
@@ -555,6 +566,12 @@ orderForm.addEventListener('submit', async (event) => {
 let reservedHandler = () => {};
 export function onReserved(handler) {
   reservedHandler = handler;
+}
+
+// Al reservar, el servidor ya no tenía la vista previa: creator.js la olvida para poder crear otra.
+let previewLostHandler = () => {};
+export function onPreviewLost(handler) {
+  previewLostHandler = handler;
 }
 
 // Reserva lista: el código destacado y el enlace al seguimiento, que abre la reserva sin escribir nada.
@@ -596,7 +613,8 @@ function showReserved(code, text, bank) {
 }
 
 // Al volver de Webpay (crear.html?pago=…). Pagada: muestra la reserva y devuelve { paid: true } (no hay borrador que
-// recuperar). Si no: devuelve el aviso, que se muestra después de recuperar el borrador (si no, lo taparía).
+// recuperar). Si no: devuelve el aviso, que se muestra después de recuperar el borrador (si no, lo taparía), y
+// `retry` si corresponde volver a pagar.
 export function readPaymentResult() {
   const params = new URLSearchParams(window.location.search);
   const result = params.get('pago');
@@ -623,10 +641,11 @@ export function readPaymentResult() {
   if (result === 'revisar' && code) return { paid: false, notice: [REVIEW_TEXT(code), 'error'] };
   return {
     paid: false,
+    retry: true,
     notice: [
       result === 'error'
         ? 'No pudimos revisar tu pago. Si se hizo un cobro, escríbenos y lo resolvemos; si no, puedes intentarlo de nuevo.'
-        : 'El pago no se completó y no se hizo ningún cobro. Tu amiguito sigue aquí: puedes intentarlo de nuevo.',
+        : 'El pago no se completó y no se hizo ningún cobro. Puedes intentarlo de nuevo.',
       'error'
     ]
   };
@@ -651,7 +670,7 @@ const REVIEW_TEXT = (code) =>
 // Volver atrás desde Webpay puede restaurar la página tal como quedó ("Te llevamos a Webpay…" y el botón apagado):
 // se deja lista para reintentar, y el servidor reutiliza el pago abierto en vez de crear otro.
 window.addEventListener('pageshow', (event) => {
-  if (!event.persisted || !orderSent || orderSubmit.textContent === 'Reserva enviada') return;
+  if (!event.persisted || !orderSent || isReserved()) return;
   orderSent = false;
   setOrderStatus('');
   notifyChange();
