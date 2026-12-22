@@ -13,7 +13,8 @@ import {
   pickOption,
   formatPrice,
   transferRows,
-  ORDER_CODE
+  ORDER_CODE,
+  TRANSFER_DAYS
 } from '../rules.js';
 import { loadSite, payMode } from '../site.js';
 import { state, notifyChange, onChange } from './shared.js';
@@ -531,11 +532,13 @@ orderForm.addEventListener('submit', async (event) => {
     if (result.transfer) {
       showReserved(
         result.code,
-        ' recibida. Para confirmarla, transfiere ' +
-          formatPrice(result.price) +
-          ' a esta cuenta y escribe el código en el comentario de la transferencia. También te lo enviamos a ' +
-          data.email +
-          '. Cuando la confirmemos, armamos su amiguito en 3D y lo verás en Mi pedido.',
+        [
+          ' recibida. Para confirmarla, transfiere ' + formatPrice(result.price) + ' a esta cuenta ',
+          el('strong', 'dentro de ' + TRANSFER_DAYS + ' días'),
+          ' y escribe el código en el comentario de la transferencia. También te lo enviamos a ' +
+            data.email +
+            '. Cuando la confirmemos, armamos su amiguito en 3D y lo verás en Mi pedido.'
+        ],
         result.transfer
       );
       reservedHandler(result.code, data.email, { awaitingPayment: true });
@@ -575,6 +578,7 @@ export function onPreviewLost(handler) {
 }
 
 // Reserva lista: el código destacado y el enlace al seguimiento, que abre la reserva sin escribir nada.
+// text: un texto, o una lista de textos y elementos (para destacar una parte).
 function showReserved(code, text, bank) {
   orderSent = true;
   // Reservada: el borrador se borra y se deja de guardar, así el creador queda vacío al volver.
@@ -585,7 +589,7 @@ function showReserved(code, text, bank) {
   orderForm.querySelector('[data-pay-text="intro"]').hidden = true;
   setOrderStatus('', 'success');
   const codeText = el('strong', { className: 'order-code' }, code);
-  orderStatus.append('Reserva ', codeText, text);
+  orderStatus.append('Reserva ', codeText, ...[text].flat());
   if (bank)
     orderStatus.append(
       el(

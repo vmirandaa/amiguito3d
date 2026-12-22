@@ -1,7 +1,8 @@
 // Simulador de Webpay Plus para probar el pago sin cuenta ni cobros. Imita lo que usa lib/webpay.mjs: crear,
 // confirmar (PUT) y consultar (GET) una transacción, con las cabeceras Tbk-Api-Key-* revisadas, más la página de pago
 // (POST /webpayserver/initTransaction con token_ws) con tres botones: pagar, tarjeta rechazada y anular la compra.
-// Devuelve al cliente como Transbank: con token_ws por GET si pagó o lo rechazaron; con TBK_TOKEN por POST si anuló.
+// Responde lo mismo que el ambiente de integración de Transbank (comparado el 21-12-2026). Devuelve al cliente por GET:
+// con token_ws si pagó o lo rechazaron, y con TBK_TOKEN si anuló.
 // Lo arranca tools/fake-tripo.mjs --site junto al sitio (npm run dev:fake).
 import http from 'node:http';
 import { randomBytes } from 'node:crypto';
@@ -97,20 +98,20 @@ export function startFakeWebpay({ port = 0, host = '127.0.0.1', log = () => {} }
         });
       }
       const payment = payments.get(decodeURIComponent(url.pathname.slice(API.length + 1)));
-      if (!payment) return json(res, 404, { error_message: 'Transaction not found' });
-      // Confirmar: solo una vez, y solo lo que el cliente terminó (pagó o lo rechazó el banco).
+      if (!payment) return json(res, 422, { error_message: 'Invalid value for parameter: token' });
+      // Confirmar: solo lo que el cliente terminó (pagó o lo rechazó el banco). Repetirlo responde lo mismo.
       if (req.method === 'PUT') {
         if (payment.state === 'autorizada') {
           payment.state = 'confirmada';
           log('pago ' + payment.buy_order + ': confirmado');
           return json(res, 200, detail(payment, 'AUTHORIZED', 0));
         }
+        if (payment.state === 'confirmada') return json(res, 200, detail(payment, 'AUTHORIZED', 0));
         if (payment.state === 'rechazada') return json(res, 200, detail(payment, 'FAILED', -1));
         return json(res, 422, { error_message: 'Invalid status for transaction' });
       }
       if (req.method === 'GET') {
-        // Autorizada en el banco pero sin confirmar: Transbank no documenta qué responde; se asume lo más
-        // conservador (sigue INITIALIZED hasta que el sitio la confirma).
+        // Autorizada en el banco pero sin confirmar: sigue INITIALIZED hasta que el sitio la confirma.
         if (payment.state === 'confirmada') return json(res, 200, detail(payment, 'AUTHORIZED', 0));
         if (['creada', 'autorizada'].includes(payment.state)) return json(res, 200, detail(payment, 'INITIALIZED', -1));
         return json(res, 200, detail(payment, 'FAILED', -1));
@@ -162,27 +163,12 @@ export function startFakeWebpay({ port = 0, host = '127.0.0.1', log = () => {} }
         res.writeHead(302, { location: back.href });
         return res.end();
       }
-      // Anuló: vuelve con TBK_TOKEN (por POST en el ambiente de pruebas de Transbank), sin token_ws.
-      const fields = {
-        TBK_TOKEN: payment.token,
-        TBK_ORDEN_COMPRA: payment.buy_order,
-        TBK_ID_SESION: payment.session_id
-      };
-      return html(
-        res,
-        200,
-        page(
-          'Volviendo al sitio',
-          '<form id="volver" method="post" action="' +
-            escape(back.href) +
-            '">' +
-            Object.entries(fields)
-              .map(([name, value]) => '<input type="hidden" name="' + name + '" value="' + escape(value) + '">')
-              .join('') +
-            '<p>Volviendo al sitio…</p><button>Volver al sitio</button></form>' +
-            '<script>document.getElementById("volver").submit()</script>'
-        )
-      );
+      // Anuló: vuelve con TBK_TOKEN, sin token_ws.
+      back.searchParams.set('TBK_TOKEN', payment.token);
+      back.searchParams.set('TBK_ORDEN_COMPRA', payment.buy_order);
+      back.searchParams.set('TBK_ID_SESION', payment.session_id);
+      res.writeHead(302, { location: back.href });
+      return res.end();
     }
     json(res, 404, { error_message: 'No existe' });
   });

@@ -128,15 +128,17 @@ function renderTracking(order) {
   showPreview(order);
   // El 3D se genera al reservar y tarda unos minutos; mientras, se ve la imagen que eligió.
   trackModelNote.textContent =
-    order.modelState === 'generando'
-      ? 'Estamos armando su amiguito en 3D. Vuelve a buscar tu reserva en unos minutos para verlo; si aún no aparece, vuelve a revisar más tarde.'
-      : order.modelState === 'error'
-        ? 'Su amiguito en 3D está tardando más de lo normal y el taller ya lo está revisando. Vuelve a revisar más tarde.'
-        : order.modelState === 'pago'
-          ? 'Cuando confirmemos tu ' +
-            (order.payment === 'transfer' ? 'transferencia' : 'pago') +
-            ', armamos su amiguito en 3D. Vuelve a buscar tu reserva después para verlo.'
-          : '';
+    order.status === 'cancelada'
+      ? ''
+      : order.modelState === 'generando'
+        ? 'Estamos armando su amiguito en 3D. Vuelve a buscar tu reserva en unos minutos para verlo; si aún no aparece, vuelve a revisar más tarde.'
+        : order.modelState === 'error'
+          ? 'Su amiguito en 3D está tardando más de lo normal y el taller ya lo está revisando. Vuelve a revisar más tarde.'
+          : order.modelState === 'pago'
+            ? 'Cuando confirmemos tu ' +
+              (order.payment === 'transfer' ? 'transferencia' : 'pago') +
+              ', armamos su amiguito en 3D. Vuelve a buscar tu reserva después para verlo.'
+            : '';
   trackViewButton.hidden = !order.hasModel;
   trackViewButton.disabled = false;
   trackViewButton.textContent = 'Ver su amiguito en 3D';

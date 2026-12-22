@@ -11,7 +11,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiguito-contacto-'));
 process.env.ORDERS_DIR = path.join(dir, 'pedidos');
 process.env.PORT = '0';
 process.env.SMTP_HOST = ' ';
-const { handleContact, readContacts, markContact } = await import('../lib/contact.mjs');
+const { handleContact, readContacts, markContact, purgeOldContacts } = await import('../lib/contact.mjs');
 const { issuePass } = await import('../lib/pass.mjs');
 const { alertShop, providerWorked } = await import('../lib/previews.mjs');
 const { ProviderError } = await import('../providers/shared.mjs');
@@ -95,6 +95,31 @@ test('muchos mensajes simultáneos desde la misma conexión no pasan el límite 
 });
 
 const config = mailConfig({ SMTP_HOST: 'smtp.prueba.test', SMTP_USER: 'taller@prueba.test', SMTP_PASS: 'x' });
+
+test('los mensajes de más de un año se borran sin correr el número de los demás ni perder los que llegan', async () => {
+  const file = path.join(process.env.ORDERS_DIR, 'contacto.jsonl');
+  const daysAgo = (days) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+  const line = (name, at) => JSON.stringify({ at, name, email: name + '@prueba.test', message: 'Hola ' + name }) + '\n';
+  fs.writeFileSync(
+    file,
+    line('vieja', daysAgo(366)) + line('reciente', daysAgo(364)) + '{dañada\n' + line('rara', null)
+  );
+  await markContact('1', true);
+  const [purged, arrived] = await Promise.all([purgeOldContacts(), send(valid, { ip: '198.51.100.77' })]);
+  assert.equal(purged, 1);
+  assert.equal(arrived.status, 201);
+  assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /vieja/);
+  assert.match(fs.readFileSync(file, 'utf8'), /\{dañada/);
+  assert.deepEqual(
+    (await readContacts()).map((contact) => [contact.id, contact.name, contact.replied]),
+    [
+      ['4', valid.name, false],
+      ['3', 'rara', false],
+      ['1', 'reciente', true]
+    ]
+  );
+  assert.equal(await purgeOldContacts(), 0, 'una segunda pasada no toca nada');
+});
 
 test('el correo de contacto va al taller, responde al cliente y escapa el HTML', () => {
   const message = buildContactEmail({ ...valid, name: '<script>alert(1)</script>' }, config);

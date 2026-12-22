@@ -21,6 +21,8 @@ import {
   purgeOldPhotos,
   purgeOldOrderData,
   purgeUnpaidOrders,
+  expireTransfers,
+  confirmRecentPayments,
   handleWebpayReturn,
   readOrders
 } from './lib/orders.mjs';
@@ -28,7 +30,7 @@ import { overdueReason } from './lib/order-rules.mjs';
 import { webpaySetup, webpayConfig } from './lib/webpay.mjs';
 import { handleAdminLogin, handleAdminLogout, handleAdmin, adminAccounts } from './lib/admin.mjs';
 import { serveStatic } from './lib/static.mjs';
-import { handleContact } from './lib/contact.mjs';
+import { handleContact, purgeOldContacts } from './lib/contact.mjs';
 import { handleHealth } from './lib/health.mjs';
 
 // Rutas fijas de la API: "MÉTODO /ruta" → función que la atiende.
@@ -137,8 +139,20 @@ server.listen(PORT, HOST, () => {
   );
 });
 
-// Fotos de reservas canceladas o enviadas hace tiempo: se revisan al arrancar y luego cada hora.
-async function runPhotoRetention() {
+// Transferencias que no llegaron, y fotos y datos que ya cumplieron su plazo: se revisan al arrancar y luego cada hora.
+async function runRetention() {
+  try {
+    const expired = await expireTransfers();
+    if (expired.length) console.log('Transferencias que no llegaron, canceladas: ' + expired.join(', ') + '.');
+  } catch (error) {
+    console.error('Transferencias sin pagar: no se pudo revisar. ' + error.message);
+  }
+  try {
+    const count = await purgeOldContacts();
+    if (count) console.log('Borrado anual: se borraron ' + count + ' mensaje(s) de contacto.');
+  } catch (error) {
+    console.error('Mensajes de contacto: no se pudo revisar el borrado anual. ' + error.message);
+  }
   try {
     for (const item of await purgeOldPhotos())
       console.log(
@@ -160,7 +174,7 @@ async function runPhotoRetention() {
     console.error('Reservas sin pagar: no se pudo revisar. ' + error.message);
   }
 }
-runPhotoRetention();
+runRetention();
 
 // Reservas atrasadas: un aviso al día al taller mientras las haya (sin correo, queda en la consola).
 // shortcut: el día del último aviso vive en memoria; si el servidor se reinicia, ese día puede llegar uno más.
@@ -192,7 +206,10 @@ setInterval(checkOverdue, HOUR).unref();
 // Fotos temporales de un arranque anterior: sus vistas previas vivían en memoria y ya no existen.
 // Va aquí y no al importar lib/previews.mjs: las pruebas lo importan en paralelo y se borraban las fotos entre ellas.
 fs.rmSync(PHOTO_TMP, { recursive: true, force: true });
-setInterval(runPhotoRetention, HOUR).unref();
+setInterval(runRetention, HOUR).unref();
 // El 3D de cada reserva tarda un par de minutos en el servicio: se revisa seguido hasta que queda guardado.
 checkOrderModels();
 setInterval(checkOrderModels, 15_000).unref();
+// Pagos de Webpay de quien cerró la página antes de volver al sitio.
+confirmRecentPayments();
+setInterval(confirmRecentPayments, 15_000).unref();

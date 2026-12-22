@@ -1,6 +1,6 @@
 // Avisos por correo de cada reserva: uno al taller y una confirmación al cliente.
 // Se activa definiendo SMTP_HOST, SMTP_USER y SMTP_PASS en .env; sin ellos no se envía nada.
-import { formatPrice, SPECIES_LABELS, transferRows, addressLine } from './js/rules.js';
+import { formatPrice, SPECIES_LABELS, transferRows, addressLine, TRANSFER_DAYS } from './js/rules.js';
 
 function escapeHtml(value) {
   return String(value ?? '').replace(
@@ -143,7 +143,9 @@ export function buildOrderEmails(order, config) {
       : order.bank
         ? 'Para confirmarla, transfiere ' +
           formatPrice(order.price) +
-          ' a la cuenta de arriba y escribe el código ' +
+          ' a la cuenta de arriba dentro de ' +
+          TRANSFER_DAYS +
+          ' días y escribe el código ' +
           order.code +
           ' en el comentario de la transferencia. Te avisaremos apenas la recibamos.'
         : 'Pronto te escribiremos para confirmar el pago y el envío.') +
@@ -195,11 +197,19 @@ const STATUS_TEXT = {
     text: 'Si no esperabas este cambio o quieres retomarla, responde este correo y lo vemos contigo.'
   }
 };
+// Cancelada sola porque la transferencia no llegó (expireTransfers en lib/orders.mjs).
+const EXPIRED_TEXT = {
+  ...STATUS_TEXT.cancelada,
+  text:
+    'No recibimos tu transferencia en ' +
+    TRANSFER_DAYS +
+    ' días, así que la reserva se canceló. Si ya transferiste o quieres retomarla, responde este correo y lo vemos contigo.'
+};
 
 // Aviso al cliente de un cambio de estado. Devuelve null para los estados que no se avisan.
 // Lleva solo datos que el cliente ya conoce (nunca las notas internas del panel).
 export function buildStatusEmail(order, status, config) {
-  const copy = STATUS_TEXT[status];
+  const copy = status === 'cancelada' && order.expiredAt ? EXPIRED_TEXT : STATUS_TEXT[status];
   if (!copy) return null;
   const rows = [
     ['Código de reserva', order.code],

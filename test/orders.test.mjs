@@ -31,6 +31,8 @@ const {
   purgeOldPhotos,
   purgeOldOrderData,
   purgeUnpaidOrders,
+  confirmRecentPayments,
+  expireTransfers,
   checkOrderModels,
   retryOrderModel
 } = await import('../lib/orders.mjs');
@@ -365,6 +367,65 @@ test('un año después de enviada o cancelada se borran el modelo y los datos pe
   assert.deepEqual(await purgeOldOrderData(), []);
 });
 
+test('una transferencia que no llega en 7 días se cancela sola y avisa; si la plata sí llegó, se puede marcar pagada', async () => {
+  const file = path.join(dir, 'pedidos', 'pedidos.jsonl');
+  const day = 24 * 60 * 60 * 1000;
+  const add = (code, age, fields) =>
+    fs.appendFileSync(
+      file,
+      JSON.stringify({
+        code,
+        createdAt: new Date(Date.now() - age * day).toISOString(),
+        name: 'Ana',
+        email: 'ana@prueba.test',
+        measure: '8 cm',
+        price: 17990,
+        payment: 'transfer',
+        photos: [],
+        ...fields
+      }) + '\n'
+    );
+  const [late, early, paid, manual] = ['F-0000AA01', 'F-0000AA02', 'F-0000AA03', 'F-0000AA04'];
+  add(late, 7.1);
+  add(early, 4);
+  add(paid, 30);
+  add(manual, 30, { payment: undefined }); // sin forma de pago: la coordina el taller, no se cancela sola
+  await saveOrderState(paid, 'pagada');
+  const mails = [];
+  const send = async (order, status) => {
+    mails.push([order.code, status, Boolean(order.expiredAt)]);
+    return { configured: true, sent: true };
+  };
+  const ours = (codes) => codes.filter((code) => code.startsWith('F-0000AA'));
+  // La primera vez solo se anota el aviso, aunque ya pasaran los 7 días (servidor detenido, respaldo restaurado).
+  const now = Date.now();
+  assert.deepEqual(ours(await expireTransfers(now, send)), []);
+  assert.deepEqual(ours(await expireTransfers(now + 0.9 * day, send)), []);
+  assert.equal((await findOrder(late)).status, 'nueva');
+  assert.deepEqual(ours(await expireTransfers(now + 1.01 * day, send)), [late]);
+  assert.deepEqual(ours(await expireTransfers(now + 1.02 * day, send)), [], 'una sola vez');
+  assert.deepEqual(
+    mails.filter(([code]) => code.startsWith('F-0000AA')),
+    [[late, 'cancelada', true]]
+  );
+  const status = async (code) => (await findOrder(code)).status;
+  assert.deepEqual(
+    [await status(late), await status(early), await status(paid), await status(manual)],
+    ['cancelada', 'nueva', 'pagada', 'nueva']
+  );
+  // La plata sí había llegado: a pagada se puede, a otro estado no. Cancelada después a mano, queda así.
+  assert.equal((await saveOrderState(late, 'nueva')).blocked, true);
+  assert.equal((await saveOrderState(late, 'pagada')).changed, true);
+  assert.equal((await findOrder(late)).expiredAt, null);
+  assert.equal((await saveOrderState(late, 'cancelada')).changed, true);
+  assert.equal((await saveOrderState(late, 'pagada')).blocked, true);
+  // Con los datos ya borrados no se retoma.
+  assert.deepEqual(ours(await expireTransfers(now + 2.5 * day, send)), []);
+  assert.deepEqual(ours(await expireTransfers(now + 4 * day, send)), [early]);
+  await saveOrderDetails(early, { dataDeletedAt: new Date().toISOString() });
+  assert.equal((await saveOrderState(early, 'pagada')).blocked, true);
+});
+
 test('si estados.json está dañado, un cambio no lo reemplaza (se perderían los estados de todas las reservas)', async () => {
   const code = await newOrder('estados-danados');
   await saveOrderState(code, 'pagada');
@@ -520,6 +581,44 @@ test('antes de borrar una reserva sin pagar se intenta confirmar en Webpay: paga
     // La que está para revisar no se borra nunca, y la pagada tampoco.
     assert.deepEqual(ours(await purgeUnpaidOrders(Date.now() + 8 * 24 * 60 * 60 * 1000, webpay)), []);
     assert.ok(await findOrder('F-0000E004', { all: true }));
+  } finally {
+    await fake.close();
+  }
+});
+
+test('pagó en Webpay y cerró la página: el servidor confirma solo los pagos abiertos hace poco', async () => {
+  const fake = await startFakeWebpay();
+  try {
+    const webpay = webpayConfig(webpayEnv(fake));
+    const minutesAgo = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString();
+    const cases = {
+      'F-0000D001': { state: 'autorizada', createdAt: minutesAgo(2), price: 17990 },
+      'F-0000D002': { state: 'creada', createdAt: minutesAgo(1), price: 17990 }, // todavía en el formulario
+      'F-0000D003': { state: 'autorizada', createdAt: minutesAgo(40), price: 17990 }, // Transbank ya no dejaría
+      'F-0000D004': { state: 'autorizada', createdAt: minutesAgo(3), price: 22990 } // pagó otro monto
+    };
+    for (const [code, { state, createdAt, price }] of Object.entries(cases)) {
+      const { token } = await createWebpayPayment(webpay, { code, amount: 17990, baseUrl: 'http://127.0.0.1:9' });
+      fake.payments.get(token).state = state;
+      const line = { code, createdAt, price, payment: 'webpay', payToken: token, photos: [] };
+      fs.appendFileSync(path.join(dir, 'pedidos', 'pedidos.jsonl'), JSON.stringify(line) + '\n');
+    }
+    // Sin respuesta de Webpay no cambia nada ni lanza; dos revisiones a la vez son una sola.
+    await confirmRecentPayments(Date.now(), { ...webpay, apiBase: 'http://127.0.0.1:9' });
+    assert.equal(await findOrder('F-0000D001'), null);
+    assert.equal(confirmRecentPayments(Date.now(), webpay), confirmRecentPayments(Date.now(), webpay));
+    await confirmRecentPayments(Date.now(), webpay);
+    assert.equal((await findOrder('F-0000D001')).status, 'pagada');
+    assert.equal((await findOrder('F-0000D001')).history.length, 1, 'una sola vez');
+    assert.equal(await findOrder('F-0000D002'), null);
+    assert.equal(await findOrder('F-0000D003'), null);
+    assert.ok(readStates()['F-0000D004'].paymentReview, 'otro monto: para revisar');
+    assert.equal(readStates()['F-0000D004'].paidAt, undefined);
+    // Si termina de pagar, la revisión siguiente la confirma.
+    fake.payments.get(readOrderLine(path.join(dir, 'pedidos', 'pedidos.jsonl'), 'F-0000D002').payToken).state =
+      'autorizada';
+    await confirmRecentPayments(Date.now(), webpay);
+    assert.equal((await findOrder('F-0000D002')).status, 'pagada');
   } finally {
     await fake.close();
   }

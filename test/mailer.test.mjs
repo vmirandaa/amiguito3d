@@ -91,6 +91,9 @@ test('el aviso de estado sale para pagada, en fabricación, enviada y cancelada,
   assert.match(paid.text, /recibimos tu pago/);
   assert.match(paid.text, /Mi pedido/);
   const cancelled = buildStatusEmail(withSecrets, 'cancelada', config);
+  const expired = buildStatusEmail({ ...withSecrets, expiredAt: '2026-12-21' }, 'cancelada', config);
+  assert.match(expired.text, /No recibimos tu transferencia en 7 días/);
+  assert.doesNotMatch(cancelled.text, /transferencia/);
   assert.equal(cancelled.subject, 'Tu reserva fue cancelada F-ABCDEF12 · AMIGUITO 3D');
   assert.match(cancelled.text, /Mi pedido/);
   for (const message of [paid, cancelled]) assert.doesNotMatch(message.text + message.html, /NOTA-SECRETA/);

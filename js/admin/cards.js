@@ -216,7 +216,8 @@ function showStatus(entry) {
   // El punto de color del selector (fuera de la tarjeta, en la barra de la ventana, no hereda el --st de la tarjeta).
   entry.select.style.setProperty('--st', 'var(--color-st-' + entry.order.status + ')');
   // Los estados anteriores quedan desactivados: no se puede volver atrás (el servidor también lo rechaza).
-  for (const option of entry.select.options) option.disabled = !canMoveTo(entry.order.status, option.value);
+  for (const option of entry.select.options)
+    option.disabled = !canMoveTo(entry.order.status, option.value, entry.order.expiredAt);
   // También en pagada: así el envío queda guardado antes de marcarla enviada y va en el correo de "va en camino".
   entry.shippingBox.hidden = !SHIPPING_STATES.includes(entry.order.status);
   // La boleta: solo en reservas por transferencia, y recién cuando están pagadas.
@@ -240,6 +241,8 @@ function paymentText(order) {
         ' en el comentario. Al verla, márcala pagada.',
       pending: true
     };
+  if (order.payment === 'transfer' && order.status === 'cancelada' && order.expiredAt && !order.dataDeletedAt)
+    return { text: 'Se canceló sola: no llegó la transferencia. Si llegó, márcala pagada.', pending: true };
   if (order.payment === 'transfer')
     return {
       text: order.status === 'cancelada' ? 'Era por transferencia.' : 'Pagada por transferencia.',
@@ -356,7 +359,11 @@ function refreshSummary(entry) {
   summary.overdue.hidden = !order.overdue;
   const payment = paymentText(order);
   // En la cartita, corto: la instrucción completa (qué buscar en la cuenta) está en la vista detallada.
-  summary.payment.textContent = payment.pending ? 'Transferencia por comprobar.' : payment.text;
+  summary.payment.textContent = !payment.pending
+    ? payment.text
+    : order.expiredAt
+      ? 'Se canceló sola: no llegó la transferencia.'
+      : 'Transferencia por comprobar.';
   summary.payment.hidden = !payment.text;
   summary.payment.classList.toggle('is-pending', payment.pending);
   const receipt = order.receipt;
@@ -591,6 +598,7 @@ function buildCard(order, states, onStatusChange) {
       const result = await postOrder(order, 'status', { status: select.value }, 'No se pudo guardar el estado.');
       order.status = result.status;
       order.overdue = '';
+      order.expiredAt = null;
       // Recién pagada (transferencia o sin forma de pago): el servidor ya pidió su 3D; la tarjeta lo dice sin recargar.
       if (order.modelState === 'pago' && readyForModel({ ...order, status: result.status })) {
         showModelState('generando');

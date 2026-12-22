@@ -1,7 +1,7 @@
 // Creador por pasos, en computador y en celular.
 // El formulario se muestra en dos pantallas: las fotos con su nombre y comentarios, y cómo la quiere (estilo, formato
 // y base) con el permiso y el botón.
-// No se mueven elementos: cada uno lleva su número de paso y el CSS oculta los de los otros pasos.
+// No se mueven elementos (salvo los botones Atrás y Siguiente): cada uno lleva su número de paso y el CSS oculta los de los otros pasos.
 import { el } from '../dom.js';
 import { form, state, showState, stateIsSuccess, missingSteps } from './shared.js';
 
@@ -50,7 +50,6 @@ WIZARD_STEPS.forEach((step, index) => {
   });
 });
 form.prepend(wizardHead);
-form.append(wizardNav);
 
 function wizardBlocker(step) {
   const blocker = missingSteps().find((item) => item.step === step);
@@ -67,6 +66,9 @@ function renderWizard(scroll) {
   // Solo los puntos de avance: el título de cada parte ya está en la página ("Sube fotos de tu mascota",
   // "¿Cómo la quieres?") y repetirlo junto a las pestañas era redundante. El nombre queda para el lector de pantalla.
   wizardHead.replaceChildren(el('span', { className: 'visually-hidden' }, WIZARD_STEPS[wizardStep - 1].title), dots);
+  // En la primera parte, "Siguiente" va justo bajo los comentarios: al final del formulario, la foto recién subida (que
+  // crece en la otra columna) lo empujaba fuera de la pantalla.
+  (wizardStep === 1 ? form.querySelector('.studio-fields') : form).append(wizardNav);
   wizardBack.hidden = wizardStep === 1;
   wizardNext.hidden = wizardStep === WIZARD_STEPS.length;
   wizardNext.textContent =

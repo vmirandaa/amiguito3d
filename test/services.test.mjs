@@ -123,8 +123,8 @@ test('otras respuestas: 503 de Tripo se informa al tiro, un 404 que no es de Web
   const errors = t.mock.method(console, 'error', () => {});
   const other = http.createServer((request, response) => {
     if (request.url === '/v3/cuelga/account/balance') return; // nunca responde
-    response.writeHead(request.url.startsWith('/v3/') ? 503 : 404, { 'content-type': 'text/html' });
-    response.end('<h1>otra cosa</h1>');
+    response.writeHead(request.url.startsWith('/v3/') ? 503 : 404, { 'content-type': 'application/json' });
+    response.end('{"error_message":"Resource not found"}');
   });
   const url = 'http://127.0.0.1:' + (await listen(other, 0));
   t.after(() => other.closeAllConnections());

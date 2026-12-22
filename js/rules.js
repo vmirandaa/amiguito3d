@@ -26,8 +26,14 @@ export const STATE_LABELS = {
   cancelada: 'Cancelada'
 };
 export const ORDER_STATES = Object.keys(STATE_LABELS);
-// Los estados solo avanzan (se pueden saltar), nunca vuelven a uno anterior; una reserva cancelada queda así.
-export const canMoveTo = (from, to) => ORDER_STATES.indexOf(to) >= ORDER_STATES.indexOf(from || 'nueva');
+// Los estados solo avanzan (se pueden saltar), nunca vuelven a uno anterior; una reserva cancelada queda así. Salvo la
+// que se canceló sola (expiredAt): si la transferencia sí había llegado, el taller la puede marcar pagada.
+export const canMoveTo = (from, to, expiredAt) =>
+  ORDER_STATES.indexOf(to) >= ORDER_STATES.indexOf(from || 'nueva') ||
+  Boolean(from === 'cancelada' && expiredAt && to === 'pagada');
+// Días que se espera una transferencia antes de cancelar sola la reserva. También lo dicen seguimiento.html,
+// terminos.html y privacidad.html.
+export const TRANSFER_DAYS = 7;
 // Estados de una reserva ya pagada.
 export const PAID_STATES = ['pagada', 'fabricacion', 'enviada'];
 // Por transferencia, la reserva cuenta como pagada recién cuando el taller la marca así (boleta, aviso de pago).

@@ -35,6 +35,10 @@
   --color-hero-halo-edge: oklch(83% 0.08 58);
   --color-error: oklch(46% 0.17 20);
   --color-error-soft: oklch(93% 0.03 15);
+  // Rojo de las reservas en el panel: la franja es la misma en los dos modos (pedido del taller); en el claro, el texto
+  // va más intenso para que se lea sobre blanco.
+  --color-overdue: oklch(74% 0.14 18);
+  --color-overdue-ink: oklch(56% 0.21 20);
   --color-success: oklch(45% 0.1 150);
   --color-scrim: oklch(18% 0.02 40 / 0.55);
   --color-figure-shadow: oklch(18% 0.02 40 / 0.18);
@@ -78,6 +82,7 @@
   --color-stage: oklch(20.5% 0.018 40);
   --color-error: oklch(74% 0.14 18);
   --color-error-soft: oklch(30% 0.05 18);
+  --color-overdue-ink: var(--color-overdue);
   --color-success: oklch(78% 0.1 150);
   --color-scrim: oklch(9% 0.01 40 / 0.6);
   --color-figure-shadow: oklch(7% 0.01 40 / 0.4);

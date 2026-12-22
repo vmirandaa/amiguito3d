@@ -95,6 +95,8 @@
   --color-hero-halo-edge: oklch(83% 0.08 58);
   --color-error: oklch(46% 0.17 20);
   --color-error-soft: oklch(93% 0.03 15);
+  --color-overdue: oklch(74% 0.14 18);
+  --color-overdue-ink: oklch(56% 0.21 20);
   --color-success: oklch(45% 0.1 150);
   --color-scrim: oklch(18% 0.02 40 / 0.55);
   --color-figure-shadow: oklch(18% 0.02 40 / 0.18);
@@ -136,6 +138,7 @@
   --color-stage: oklch(20.5% 0.018 40);
   --color-error: oklch(74% 0.14 18);
   --color-error-soft: oklch(30% 0.05 18);
+  --color-overdue-ink: var(--color-overdue);
   --color-success: oklch(78% 0.1 150);
   --color-scrim: oklch(9% 0.01 40 / 0.6);
   --color-figure-shadow: oklch(7% 0.01 40 / 0.4);
@@ -2995,7 +2998,7 @@ legend {
     padding-top: 0;
     border-top: 0;
   }
-  .studio-form.wizard[data-wizard-current="1"] .wizard-head, .studio-form.wizard[data-wizard-current="1"] .wizard-nav {
+  .studio-form.wizard[data-wizard-current="1"] .wizard-head {
     grid-column: 1/-1;
   }
 }
@@ -3029,6 +3032,7 @@ legend {
 }
 
 .studio-form.wizard .wizard-nav {
+  grid-column: 1/-1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -3678,7 +3682,7 @@ legend {
   position: relative;
   display: flex;
   flex-direction: column;
-  padding-left: var(--space-md);
+  padding-left: var(--space-lg);
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
@@ -3686,9 +3690,9 @@ legend {
   content: "";
   position: absolute;
   left: 0;
-  top: 0.45em;
-  width: 0.6em;
-  height: 0.6em;
+  top: 0.2em;
+  width: 1em;
+  height: 1em;
   border-radius: 50%;
   background: var(--dot);
 }
@@ -3843,7 +3847,7 @@ legend {
   overflow-wrap: anywhere;
 }
 .order-tile.is-overdue {
-  box-shadow: inset 3px 0 0 var(--color-error);
+  box-shadow: inset 3px 0 0 var(--color-overdue);
 }
 
 .tile-head {
@@ -3914,7 +3918,7 @@ legend {
 .tile-overdue {
   font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--color-error);
+  color: var(--color-overdue-ink);
 }
 
 .tile-more {
@@ -3940,7 +3944,7 @@ legend {
   vertical-align: 0.1em;
 }
 .tile-more .tile-receipt.is-pending {
-  color: var(--color-error);
+  color: var(--color-overdue-ink);
   font-weight: 600;
 }
 
@@ -4029,7 +4033,7 @@ legend {
     border-top: var(--rule-hair) solid var(--color-rule);
   }
   .order-tile.is-overdue .tile-more {
-    box-shadow: inset 3px 0 0 var(--color-error);
+    box-shadow: inset 3px 0 0 var(--color-overdue);
   }
   .order-tile.is-overdue .tile-more::before {
     left: 3px;
@@ -4294,12 +4298,12 @@ legend {
 }
 
 .order-card.is-overdue {
-  box-shadow: inset 3px 0 0 var(--color-error);
+  box-shadow: inset 3px 0 0 var(--color-overdue);
   padding-left: var(--space-sm);
 }
 
 .order-card dd .order-overdue {
-  color: var(--color-error);
+  color: var(--color-overdue-ink);
   font-weight: 600;
 }
 
@@ -4385,7 +4389,7 @@ legend {
     color: var(--color-muted);
   }
   .fold-hint.is-pending {
-    color: var(--color-error);
+    color: var(--color-overdue-ink);
     font-weight: 600;
   }
 }
@@ -4396,7 +4400,7 @@ legend {
   color: var(--color-muted);
 }
 .receipt-sent.is-pending {
-  color: var(--color-error);
+  color: var(--color-overdue-ink);
   font-weight: 600;
 }
 

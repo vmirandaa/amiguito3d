@@ -600,7 +600,7 @@
   .generation-progress { border-top: 0; }
 }
 // En pantallas anchas, la primera parte va en dos columnas: la subida a la izquierda y su nombre y comentarios
-// a la derecha. Los bloques de la parte 1 van a la columna 1, salvo los datos; título y botones ocupan las dos.
+// a la derecha. Los bloques de la parte 1 van a la columna 1, salvo los datos (con el botón "Siguiente"); el título ocupa las dos.
 @media (min-width: $tablet-max + 0.0625rem) {
   .studio-form.wizard[data-wizard-current="1"] {
     display: grid;
@@ -612,7 +612,7 @@
     [data-wizard-step="1"], .generation-state { grid-column: 1; }
     // Filas: 1 el título, 2 "Foto suelta / Por ángulos", 3 la zona de subida; los datos parten a la altura de la subida.
     .studio-fields { grid-column: 2; grid-row: 3 / span 4; grid-template-columns: minmax(0, 1fr); padding-top: 0; border-top: 0; }
-    .wizard-head, .wizard-nav { grid-column: 1 / -1; }
+    .wizard-head { grid-column: 1 / -1; }
   }
 }
 .studio-form.wizard .wizard-head {
@@ -628,7 +628,9 @@
   li.done { background: var(--color-accent-soft); }
   li.current { width: 24px; border-radius: var(--radius-pill); background: var(--color-accent); }
 }
+// En la primera parte van dentro de los datos (js/creator/wizard.js), ocupando sus dos columnas si las tiene.
 .studio-form.wizard .wizard-nav {
+  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

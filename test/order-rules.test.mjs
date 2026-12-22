@@ -180,6 +180,10 @@ test('reserva atrasada: nueva sin atender o pagada sin enviar pasado su plazo; 0
     'Transferencia sin recibir hace más de 1 día'
   );
   assert.equal(overdueReason({ status: 'nueva', createdAt: 'mal' }, limits, now), '');
+  // El último día antes de que una transferencia se cancele sola se avisa aunque no haya plazos.
+  const transfer = (hours) => ({ status: 'nueva', payment: 'transfer', createdAt: at(hours) });
+  assert.match(overdueReason(transfer(6 * 24 + 1), { newHours: 0, paidHours: 0 }, now), /se cancela sola/);
+  assert.equal(overdueReason(transfer(6 * 24 - 1), { newHours: 0, paidHours: 0 }, now), '');
 });
 
 test('la boleta se reconoce por sus primeros bytes, y su archivo guardado por el nombre', () => {

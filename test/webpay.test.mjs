@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startFakeTripo, siteEnv } from '../tools/fake-tripo.mjs';
 import { startFakeWebpay, webpayEnv } from '../tools/fake-webpay.mjs';
-import { webpaySetup, webpayFormOrigin, readWebpayReturn } from '../lib/webpay.mjs';
+import { webpaySetup, webpayFormOrigin, readWebpayReturn, settleWebpayPayment, PAY_STATUS } from '../lib/webpay.mjs';
 import { freePort } from '../tools/ports.mjs';
 import { startSite } from '../tools/sitio-prueba.mjs';
 
@@ -35,6 +35,40 @@ test('cobrar de verdad exige SITE_URL con https; el ambiente de pruebas y el sim
   assert.equal(webpayFormOrigin({}), '');
   assert.equal(webpayFormOrigin(testing), 'https://webpay3gint.transbank.cl');
   assert.equal(webpayFormOrigin({ ...keys, WEBPAY_API_BASE: 'http://127.0.0.1:5000' }), 'http:');
+});
+
+test('dos confirmaciones del mismo pago a la vez son una sola consulta', async (t) => {
+  let puts = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    puts += 1;
+    await sleep(20);
+    return new Response(JSON.stringify({ response_code: 0, status: 'AUTHORIZED', buy_order: 'F-1', amount: 5 }));
+  });
+  const config = { commerceCode: '1', apiKey: 's', apiBase: 'http://127.0.0.1:9' };
+  const [a, b] = await Promise.all([settleWebpayPayment(config, 'x'), settleWebpayPayment(config, 'x')]);
+  assert.deepEqual([a.status, b.status, puts], [PAY_STATUS.PAID, PAY_STATUS.PAID, 1]);
+  await settleWebpayPayment(config, 'x');
+  assert.equal(puts, 2, 'terminada la primera, se vuelve a preguntar');
+});
+
+test('si el banco autoriza durante la consulta anterior, quien vuelve de pagar no recibe esa respuesta vieja', async (t) => {
+  let authorized = false;
+  let busy = 0;
+  t.mock.method(globalThis, 'fetch', async (url, { method }) => {
+    const paid = method === 'PUT' && authorized; // consultar (GET) dice INITIALIZED hasta que se confirma
+    busy += 1;
+    assert.equal(busy, 1, 'nunca dos a la vez para el mismo pago');
+    await sleep(20);
+    busy -= 1;
+    const body = { buy_order: 'F-1', amount: 5, status: 'INITIALIZED' };
+    if (method === 'PUT' && !paid) return new Response('{"error_message":"Invalid status"}', { status: 422 });
+    return new Response(JSON.stringify(paid ? { ...body, status: 'AUTHORIZED', response_code: 0 } : body));
+  });
+  const config = { commerceCode: '1', apiKey: 's', apiBase: 'http://127.0.0.1:9' };
+  const review = settleWebpayPayment(config, 'y');
+  authorized = true;
+  assert.equal((await settleWebpayPayment(config, 'y')).status, PAY_STATUS.PAID);
+  assert.equal((await review).status, PAY_STATUS.PENDING);
 });
 
 test('al volver de Webpay solo se confirma si llega token_ws sin TBK_TOKEN', () => {
@@ -189,13 +223,13 @@ test(
     // Tras el rechazo la figura deja de estar "en pago": puede elegir otra de sus vistas previas.
     assert.equal((await json('/api/choose/' + previews[1], { index: 0 })).status, 200);
 
-    // Anuló la compra: vuelve por POST con TBK_TOKEN (sin token_ws) y no se confirma nada.
+    // Anuló la compra: vuelve con TBK_TOKEN (sin token_ws) y no se confirma nada. Por GET, o por POST como avisa la
+    // documentación de Transbank.
     const third = await (await json('/api/order', order(previews[1]))).json();
     assert.notEqual(third.token, second.token, 'después de un rechazo, reintentar abre un pago nuevo');
-    assert.match(
-      await (await fetch(webpay.url + '/pagar', form({ token: third.token, accion: 'anular' }))).text(),
-      /TBK_TOKEN/
-    );
+    const abortUrl = await atWebpay(third.token, 'anular');
+    assert.match(abortUrl, /TBK_TOKEN=/);
+    assert.equal(await comeBack(abortUrl), '/crear.html?pago=fallido');
     const aborted = await fetch(
       base + '/api/webpay/return',
       form({ TBK_TOKEN: third.token, TBK_ORDEN_COMPRA: third.code, TBK_ID_SESION: third.code })

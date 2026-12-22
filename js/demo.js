@@ -3,7 +3,7 @@
 // todo en este navegador (localStorage). No se genera nada con Tripo (la vista previa y el 3D son siempre los de muestra), no se cobra
 // y no se envían correos. Solo se carga en GitHub Pages (ver api.js); el sitio con servidor no lo usa.
 import { buildOrder, readOrderExtras, overdueReason, cleanText, cleanNote, EMAIL_FORMAT } from '../lib/order-rules.mjs';
-import { ORDER_STATES, MAX_PREVIEWS, transferPaid, readyForModel, canMoveTo } from './rules.js';
+import { ORDER_STATES, MAX_PREVIEWS, transferPaid, readyForModel, canMoveTo, TRANSFER_DAYS } from './rules.js';
 
 const KEY = 'amiguito-demo-datos';
 const SAMPLE_MODEL = 'assets/models/sample-figure.glb';
@@ -193,6 +193,13 @@ function toOrder(data, order) {
     receipt: state.receipt || null,
     internalNotes: state.notes || ''
   };
+  // Como en el servidor, una transferencia que no llega en 7 días se cancela sola.
+  const expiresAt = new Date(order.createdAt).getTime() + TRANSFER_DAYS * 24 * 60 * 60 * 1000;
+  if (full.payment === 'transfer' && full.status === 'nueva' && Date.now() >= expiresAt) {
+    const at = new Date(expiresAt).toISOString();
+    Object.assign(full, { status: 'cancelada', statusUpdatedAt: at, expiredAt: at });
+    full.history = [...full.history, { status: 'cancelada', at }];
+  }
   const hasModel = modelReady(full, state);
   const modelState = hasModel ? 'listo' : readyForModel(full) ? 'generando' : 'pago';
   return { ...full, hasModel, modelState, overdue: overdueReason(full, LIMITS) };
