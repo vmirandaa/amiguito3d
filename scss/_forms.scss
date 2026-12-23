@@ -50,6 +50,9 @@ legend { padding: 0; }
 }
 
 // Campo trampa (creador y contacto): fuera de la pantalla, no oculto con display (algunos programas se saltan los ocultos)
+// Donde Turnstile muestra su casilla, solo cuando la necesita (js/turnstile.js).
+.human-check:empty, .human-check-note:empty { display: none; }
+.human-check-note { font-size: var(--text-sm); font-weight: 600; }
 .hp-field { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
 
 // Casilla de aceptación

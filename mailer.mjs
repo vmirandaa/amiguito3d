@@ -293,7 +293,15 @@ function neverThrows(send, fallback) {
 }
 // Envía los mensajes a la vez (sin "pool", cada uno abre su conexión). `transport` permite probarlo sin enviar nada.
 // Nunca lanza: devuelve cuáles salieron y el primer error.
-async function sendMessages(messages, config, transport) {
+function sendMessages(messages, config, transport) {
+  const sending = sendNow(messages, config, transport);
+  inFlight.add(sending);
+  return sending.finally(() => inFlight.delete(sending));
+}
+// Los correos que están saliendo: al apagarse, el servidor los espera (nadie los reintenta).
+const inFlight = new Set();
+export const mailsDone = () => Promise.all(inFlight);
+async function sendNow(messages, config, transport) {
   try {
     const sender = transport || createTransport((await import('nodemailer')).default, config);
     const results = await Promise.allSettled(messages.map((message) => sender.sendMail(message)));

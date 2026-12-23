@@ -73,6 +73,20 @@ export async function backup({ ordersDir, backupDir, keep = 14, now = new Date()
   return { folder, files, removed };
 }
 
+// Una transferencia pagada después del respaldo vuelve a aparecer como "nueva". Si el respaldo ya traía su aviso de
+// vencimiento, el servidor la cancelaría al arrancar, con correo al cliente: sin él, parten de nuevo las 24 horas de
+// aviso (expireTransfers en lib/orders.mjs) y el taller alcanza a revisarla.
+async function forgetExpiryWarnings(statesFile) {
+  let states;
+  try {
+    states = JSON.parse(await fs.promises.readFile(statesFile, 'utf8'));
+  } catch {
+    return; // sin estados, o dañado: el respaldo se restaura igual
+  }
+  for (const state of Object.values(states)) delete state?.expiryWarnedAt;
+  await fs.promises.writeFile(statesFile, JSON.stringify(states, null, 2), 'utf8');
+}
+
 // Deja `source` (un respaldo) como ordersDir. confirm() debe devolver "si" para seguir; antes respalda lo actual.
 export async function restore({ source, ordersDir, backupDir, confirm }) {
   if (!source || !fs.existsSync(source) || !fs.statSync(source).isDirectory())
@@ -89,6 +103,7 @@ export async function restore({ source, ordersDir, backupDir, confirm }) {
   await fs.promises.rm(incoming, { recursive: true, force: true });
   try {
     await fs.promises.cp(source, incoming, { recursive: true });
+    await forgetExpiryWarnings(path.join(incoming, 'estados.json'));
   } catch (error) {
     await fs.promises.rm(incoming, { recursive: true, force: true });
     throw error;

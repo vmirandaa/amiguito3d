@@ -6,6 +6,7 @@
 //   order.js   tamaño, extras, total y reserva
 import { loadViewer, VIEWER_HINT } from './viewer.js';
 import { requestJson, jsonPost, passSender, DEMO } from './api.js';
+import { humanCheck } from './turnstile.js';
 import { PHONE_QUERY } from './dom.js';
 import { MAX_PREVIEWS, LINK } from './rules.js';
 import { loadSite, readLastOrder } from './site.js';
@@ -21,7 +22,7 @@ import {
   wait
 } from './creator/shared.js';
 import { photosToSend, currentUploadMode, savedPhotos, restorePhotos } from './creator/photos.js';
-import './creator/wizard.js';
+import { showLook } from './creator/wizard.js';
 import { startWaiting, stopWaiting, hideWaiting, setWaitStep, pollTask } from './creator/waiting.js';
 import {
   setOrderStatus,
@@ -31,6 +32,8 @@ import {
   lookSummary,
   onReserved,
   onPreviewLost,
+  onPreviewChanged,
+  onPetDetails,
   isReserved,
   showOrderStep,
   readOrderChoices,
@@ -38,7 +41,7 @@ import {
   orderReady,
   readPaymentResult
 } from './creator/order.js';
-import { loadDraft, scheduleSave, clearDraft } from './creator/draft.js';
+import { loadDraft, scheduleSave, clearDraft, resumeSaving } from './creator/draft.js';
 
 const tabs = [
   { button: document.querySelector('#tab-prepare'), panel: document.querySelector('#panel-prepare'), name: 'prepare' },
@@ -119,11 +122,14 @@ function setModelState(message, ready) {
 // --- Qué falta para generar, y qué botones se habilitan ---
 function syncButtons() {
   // "Su figura" se abre recién con una vista previa (o si ya se está mostrando, como al volver de pagar).
-  tabs[1].button.disabled = !state.hasGeneratedModel && tabs[1].panel.hidden;
+  tabs[1].button.disabled = !state.hasGeneratedModel && previewImage.hidden && tabs[1].panel.hidden;
   const missing = missingSteps();
   generateButton.disabled = state.generationBusy || missing.length > 0 || !state.serviceReady;
   // Mientras se crea la vista previa solo queda a la vista la espera: las opciones ya se enviaron.
   form.classList.toggle('generating', state.generationBusy);
+  // En el celular la espera queda en la otra pestaña: el propio botón dice que ya se está creando.
+  previewAgain.textContent = state.generationBusy ? 'Creando otra…' : 'Probar otra';
+  previewAgain.setAttribute('aria-disabled', String(state.generationBusy));
   // El motivo de un servicio no disponible queda junto al botón: el aviso de arriba lo pisan los de las fotos.
   generateHint.textContent = state.serviceProblem
     ? state.serviceProblem
@@ -146,20 +152,26 @@ async function checkServer() {
     state.serviceReady = false;
     state.serviceProblem = 'No pudimos conectar con el estudio. Recarga la página para intentarlo de nuevo.';
   }
-  showState(state.serviceProblem);
+  // Sin problema no se borra lo que haya: puede ser el aviso de que Webpay no cobró nada.
+  if (state.serviceProblem) showState(state.serviceProblem);
   syncButtons();
 }
 checkServer();
 
 // Pase contra envíos automáticos: el servidor lo exige para generar (se pide al abrir la página).
-const sendWithPass = passSender();
+const sendWithPass = passSender(humanCheck(form, document.querySelector('#human-check')));
 
 // --- Generación de la vista previa (una imagen 2D; el 3D se genera al reservar) ---
 function loadImage(source) {
+  // Aparte primero: si no carga, a la vista sigue la anterior y no una imagen rota.
   return new Promise((resolve, reject) => {
-    previewImage.onload = resolve;
-    previewImage.onerror = () => reject(new Error('La vista previa no se pudo abrir.'));
-    previewImage.src = source;
+    const image = new Image();
+    image.onload = () => {
+      previewImage.src = source;
+      resolve();
+    };
+    image.onerror = () => reject(new Error('La vista previa no se pudo abrir.'));
+    image.src = source;
   });
 }
 // Cuántas vistas previas le quedan a esta figura y si se puede pedir otra.
@@ -204,9 +216,23 @@ function forgetPreview(quiet = false) {
   focusState();
 }
 onPreviewLost(() => forgetPreview());
+onPreviewChanged(async () => {
+  if (!(await runGeneration({ id: state.taskId, done: true }))) return;
+  setOrderStatus('La vista previa elegida era otra: revisa la imagen y el total antes de reservar.', 'error');
+  // Al abrirla la página sube hasta la pestaña, y el aviso quedaba fuera de la pantalla.
+  document.querySelector('#order-status').scrollIntoView({ block: 'center' });
+});
+// Con otras fotos (a medio preparar, o que se cortaron al crear su figura) o sin ninguna, lo escrito puede ser de otra
+// mascota: valen los datos de la vista previa.
+onPetDetails(() =>
+  state.taskId === pendingTaskId && uploadedKey && uploadedKey === photosKey()
+    ? { petName: petNameInput.value, petNotes: petNotesInput.value }
+    : {}
+);
 // Genera una vista previa nueva (sin id), pide otra para la misma figura (again) o retoma una que ya existe en el
 // servidor (al recargar con un borrador): así no se genera otra, que costaría créditos. Al retomar (quiet), si la vista
 // previa ya no está, no se muestra ningún error.
+let lastFailed = false; // el servicio no pudo crear la última que se consultó (lo cuenta restoreDraft)
 async function runGeneration({ id = null, done = false, again = false, quiet = false } = {}) {
   if (state.generationBusy || (!id && !selectedFiles.length)) return false;
   // El servidor rechaza enlaces en estos nombres (van en el correo de la reserva): mejor avisar antes de subir fotos.
@@ -219,10 +245,12 @@ async function runGeneration({ id = null, done = false, again = false, quiet = f
   // Si ya estaba lista, se muestra directo, sin pasar por la pantalla de espera.
   const showWaiting = !done;
   if (showWaiting) startWaiting();
+  else hideWaiting();
   if (!quiet) showState('');
   setModelState('Preparando la vista previa', false);
   if (showWaiting) generateButton.textContent = 'Creando la vista previa…';
   const petName = petNameInput.value.trim();
+  let polling = false;
   try {
     if (again)
       await requestJson(
@@ -233,8 +261,16 @@ async function runGeneration({ id = null, done = false, again = false, quiet = f
     if (!id) {
       id = await uploadPhotos(petName);
       uploadedKey = photosKey();
+      // Otra mascota después de reservar: vuelve a guardarse el borrador, sin la que ya se reservó.
+      if (isReserved()) {
+        state.taskId = null;
+        resumeSaving();
+      }
     }
+    // "Probar otra" de la figura anterior, con otras fotos a medio crear: las que están a la vista no son las suyas.
+    if ((again || id === state.taskId) && pendingTaskId !== id) uploadedKey = '';
     pendingTaskId = id;
+    polling = true;
     saveDraftSoon();
     setModelState('Dibujando', false);
     setWaitStep('queue');
@@ -250,7 +286,7 @@ async function runGeneration({ id = null, done = false, again = false, quiet = f
         ? 'assets/images/vista-previa-muestra.png'
         : '/api/image/' + encodeURIComponent(id) + '?v=' + completed.attempts
     );
-    previewReady(id, completed.options);
+    previewReady(id, completed.options, completed.chosen ?? 0);
     showAttempts(completed.attempts);
     showChoices(id, completed.images || [], completed.chosen ?? 0);
     modelStage.classList.add('ready');
@@ -261,7 +297,7 @@ async function runGeneration({ id = null, done = false, again = false, quiet = f
     viewerHint.hidden = true;
     document.querySelectorAll('.model-note').forEach((note) => note.remove());
     previewImage.hidden = false;
-    previewImage.alt = 'Vista previa del amiguito: ' + lookSummary(completed.options);
+    previewImage.alt = previewAlt(completed.options);
     previewActions.hidden = false;
     // "Tu amiguito 2D" mientras se ve la vista previa; pasa a "Tu amiguito 3D" cuando llega el modelo.
     figureTitle.textContent = 'Tu amiguito 2D';
@@ -269,29 +305,49 @@ async function runGeneration({ id = null, done = false, again = false, quiet = f
     setModelState(lookSummary(completed.options) || 'Vista previa lista', true);
     if (showWaiting) stopWaiting(true);
     showState('Listo. Revisa cómo quedaría y, si te gusta, elige el tamaño.', 'success');
-    setOrderStatus('Revisa el tamaño y completa tus datos para reservar.');
     generateButton.textContent = 'Ver cómo quedaría';
     // Con foco: el botón de generar quedó deshabilitado mientras se esperaba y el foco cayó al inicio de la página;
     // así el teclado y el lector de pantalla siguen en la pestaña nueva. Al recuperar un borrador no se mueve el foco.
+    // Antes hay que habilitar la pestaña: deshabilitada no recibe el foco.
+    syncButtons();
     setActiveTab('view', !quiet);
     return true;
   } catch (error) {
-    // Si falló la conexión y no la vista previa, queda en el borrador: al recargar se retoma sin pagar otra.
-    const recoverable = pendingTaskId && !error.final && error.status !== 404 && error.status !== 429;
-    if (!recoverable && !state.hasGeneratedModel) pendingTaskId = null;
-    setModelState(state.hasGeneratedModel ? 'Vista previa anterior' : 'Sin amiguito todavía', state.hasGeneratedModel);
+    // Si falló la conexión y no la vista previa, queda en el borrador: al recargar se retoma sin pagar otra. Sin id
+    // falló la subida de fotos: no hay nada nuevo que retomar, y la que hubiera de antes no se toca.
+    const recoverable = id && !error.final && error.status !== 404 && error.status !== 429;
+    const lost = recoverable && (polling || !error.status);
+    lastFailed = Boolean(error.final);
+    // Se cortó al pedir otra de esta misma figura: el servidor puede tener ya elegida una que no se ha visto, con otras
+    // opciones y otro precio. No se reserva hasta retomarla ("Probar otra" y "Ver cómo quedaría" la abren).
+    if (lost && id === state.taskId && !isReserved()) {
+      state.hasGeneratedModel = false;
+      previewChoices.hidden = true; // vuelven, con la nueva, al retomarla
+    }
+    // Falló de verdad: el borrador vuelve a la anterior, y con estas fotos no se pide "otra" de aquella mascota.
+    if (id && !recoverable && id !== state.taskId) {
+      pendingTaskId = state.taskId || null;
+      uploadedKey = '';
+    }
+    // El servidor cuenta también la que falló.
+    if (error.attempts && id === state.taskId && state.hasGeneratedModel) showAttempts(error.attempts);
+    setModelState(
+      state.hasGeneratedModel || !previewImage.hidden ? 'Vista previa anterior' : 'Sin amiguito todavía',
+      state.hasGeneratedModel
+    );
     if (showWaiting) stopWaiting(false);
     generateButton.textContent = quiet ? 'Ver cómo quedaría' : 'Intentar de nuevo';
     if (error.status === 404) forgetPreview(quiet);
     else if (!quiet) {
       const message =
-        recoverable && !again
+        // Un rechazo del servidor al pedirla (límite, servicio ocupado) muestra su propio motivo.
+        lost
           ? 'Perdimos la conexión mientras se creaba la vista previa. Recarga la página para retomarla sin volver a empezar.'
           : error.message || 'Ocurrió un error al crear la vista previa.';
       showState(message);
-      // "Probar otra" está en la pestaña de la figura: el aviso va también junto a la reserva (si ya se reservó, no:
-      // ahí está el código).
-      if (again && !isReserved()) setOrderStatus(message, 'error');
+      // "Probar otra" está en la pestaña de la figura: el aviso va también junto a la reserva, y siempre que quedó
+      // apagada (si ya se reservó, no: ahí está el código).
+      if ((!tabs[1].panel.hidden || !state.hasGeneratedModel) && !isReserved()) setOrderStatus(message, 'error');
     }
     return false;
   } finally {
@@ -310,12 +366,8 @@ async function uploadPhotos(petName) {
   payload.append('notes', petNotesInput.value.trim());
   for (const [key, value] of Object.entries(lookChoices())) payload.append(key, value);
   payload.append('website', document.querySelector('#website').value);
-  const started = await sendWithPass((pass) =>
-    requestJson(
-      '/api/generate',
-      { method: 'POST', body: payload, headers: { 'x-amiguito-pass': pass } },
-      'No se pudo iniciar la vista previa.'
-    )
+  const started = await sendWithPass((headers) =>
+    requestJson('/api/generate', { method: 'POST', body: payload, headers }, 'No se pudo iniciar la vista previa.')
   );
   return started.id;
 }
@@ -327,7 +379,10 @@ backToPreview.addEventListener('click', () => {
   previewChoices.scrollIntoView({ behavior: 'smooth', block: 'center' });
 });
 function generate() {
-  const same = state.taskId && uploadedKey && uploadedKey === photosKey();
+  // pendingTaskId distinto: unas fotos nuevas quedaron a medias por un corte de red, y no son las de state.taskId.
+  const same = state.taskId && state.taskId === pendingTaskId && uploadedKey === photosKey();
+  // Quedó a medias por un corte: se abre la que ya se pidió, sin gastar otro intento.
+  if (same && !state.hasGeneratedModel) return runGeneration({ id: state.taskId });
   // Sin intentos: no se envía nada (el servidor lo rechazaría) y el aviso queda junto al botón, con la salida.
   if (same && state.attempts >= MAX_PREVIEWS) {
     showState(
@@ -341,12 +396,14 @@ function generate() {
   backToPreview.hidden = true;
   return same ? runGeneration({ id: state.taskId, again: true }) : runGeneration();
 }
-previewAgain.addEventListener('click', () => runGeneration({ id: state.taskId, again: true }));
+previewAgain.addEventListener('click', () => runGeneration({ id: state.taskId, again: state.hasGeneratedModel }));
 document.querySelector('#preview-change').addEventListener('click', () => {
   setActiveTab('prepare');
+  showLook();
   document.querySelector('#look-options').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
+const previewAlt = (options) => 'Vista previa del amiguito: ' + lookSummary(options);
 // Miniaturas de las vistas previas ya generadas: tocar una la elige (sin costo, ya están hechas).
 function showChoices(id, images, chosen) {
   previewChoices.hidden = images.length < 2;
@@ -370,8 +427,10 @@ function showChoices(id, images, chosen) {
             jsonPost({ index }),
             'No se pudo elegir esa vista previa.'
           );
+          if (isReserved()) return;
           previewImage.src = thumb.src;
-          previewReady(id, result.options);
+          previewImage.alt = previewAlt(result.options);
+          previewReady(id, result.options, index);
           setModelState(lookSummary(result.options), true);
           previewChoices
             .querySelectorAll('button')
@@ -380,7 +439,10 @@ function showChoices(id, images, chosen) {
         } catch (error) {
           // Si ya se está creando otra, no se toca: olvidar aquí la sacaría también del borrador.
           if (error.status === 404 && !state.generationBusy) forgetPreview();
-          else showState(error.message);
+          else {
+            showState(error.message);
+            if (!isReserved()) setOrderStatus(error.message, 'error');
+          }
         }
       });
       return button;
@@ -449,7 +511,8 @@ onReserved((code, email, { awaitingPayment } = {}) => show3d(code, email, awaiti
 
 form.addEventListener('submit', (event) => {
   event.preventDefault();
-  if (missingSteps().length) return;
+  // Enter en el nombre, desde la primera parte: el botón de crear y la espera están en la segunda.
+  if (missingSteps().length || form.dataset.wizardCurrent === '1') return;
   generate();
 });
 
@@ -464,7 +527,11 @@ async function collectDraft() {
     petName: petNameInput.value,
     petNotes: petNotesInput.value,
     order: readOrderChoices(),
-    taskId: pendingTaskId || state.taskId
+    taskId: pendingTaskId || state.taskId,
+    // La última que estuvo lista: si la que se está creando falla, se vuelve a ella.
+    previousId: state.taskId,
+    // Si las fotos son las de esa vista previa, o ya las cambió por otras.
+    samePhotos: uploadedKey === photosKey()
   };
 }
 function saveDraftSoon() {
@@ -478,8 +545,8 @@ orderForm.addEventListener('change', saveDraftSoon);
 // El aviso se quita apenas la persona sigue avanzando (toca un botón o escribe): ya eligió continuar.
 let draftContinued = false;
 function showDraftNotice(text) {
-  if (draftContinued) return;
   draftText.textContent = text;
+  if (draftContinued) return;
   draftNotice.hidden = false;
 }
 function continueDraft(event) {
@@ -488,7 +555,8 @@ function continueDraft(event) {
   draftContinued = true;
   draftNotice.hidden = true;
 }
-for (const type of ['click', 'input']) document.querySelector('main').addEventListener(type, continueDraft);
+// En captura: el aviso deja de ocupar lugar antes de que el botón tocado calcule hasta dónde bajar.
+for (const type of ['click', 'input']) document.querySelector('main').addEventListener(type, continueDraft, true);
 document.querySelector('#draft-reset').addEventListener('click', async () => {
   if (!window.confirm('Se borrarán las fotos y lo que escribiste. ¿Empezar de cero?')) return;
   await clearDraft();
@@ -501,39 +569,65 @@ async function restoreDraft() {
     return;
   }
   await restorePhotos(draft.uploadMode, draft.photos);
+  const restoredKey = photosKey(); // antes de esperar las tallas: mientras tanto puede cambiar las fotos
   petNameInput.value = String(draft.petName || '');
   petNotesInput.value = String(draft.petNotes || '');
   await orderReady;
   applyOrderChoices(draft.order);
   const restored = 'Recuperamos lo que habías avanzado.';
   showDraftNotice(draft.taskId ? restored + ' Estamos abriendo su vista previa…' : restored);
+  // Antes de volver a guardar: un corte de red al consultarla no la saca del borrador. Con las mismas fotos, "Ver cómo
+  // quedaría" sigue pidiendo otra de la misma figura.
+  if (draft.taskId) {
+    pendingTaskId = draft.taskId;
+    state.taskId = draft.previousId || null;
+    if (draft.samePhotos !== false) uploadedKey = restoredKey;
+  }
   draftLoaded = true;
   syncButtons();
   if (!draft.taskId) return;
   // Solo se retoma si el servidor todavía la tiene; si se reinició o venció, se sigue sin ella y el aviso lo dice.
-  let status = null;
-  let gone = false;
-  try {
-    status = await requestJson('/api/status/' + encodeURIComponent(draft.taskId), { cache: 'no-store' });
-  } catch (error) {
-    gone = error.status === 404;
+  const open = async (id) => {
+    let status;
+    try {
+      status = await requestJson('/api/status/' + encodeURIComponent(id), { cache: 'no-store' });
+    } catch (error) {
+      if (error.status === 404) {
+        pendingTaskId = state.taskId = null;
+        uploadedKey = '';
+      }
+      return false;
+    }
+    if (status.status !== 'failed') return runGeneration({ id, done: status.status === 'done', quiet: true });
+    lastFailed = true;
+    if (id !== state.taskId) {
+      pendingTaskId = state.taskId;
+      uploadedKey = '';
+    }
+    return false;
+  };
+  // Dos intentos: si falló "Probar otra", el servidor lo avisa una vez y después responde con la imagen buena; si falló
+  // una figura nueva, el segundo abre la anterior.
+  const ok = (await open(pendingTaskId)) || (pendingTaskId && (await open(pendingTaskId)));
+  // No esperó y ya pidió otra, que sigue en curso: esa muestra su propio avance.
+  if (state.generationBusy) {
+    draftNotice.hidden = true;
+    return;
   }
-  const ok =
-    status &&
-    status.status !== 'failed' &&
-    (await runGeneration({ id: draft.taskId, done: status.status === 'done', quiet: true }));
-  // Con las mismas fotos del borrador, "Ver cómo quedaría" sigue pidiendo otra de la misma figura.
-  if (ok) uploadedKey = photosKey();
-  // Se perdió mientras se retomaba (con un corte de red no: pendingTaskId queda para el próximo intento).
-  if (status && !ok) gone = !pendingTaskId;
+  // Se perdió, ahora o mientras se retomaba (con un corte de red no: pendingTaskId queda para el próximo intento).
+  const gone = !ok && !pendingTaskId;
   showDraftNotice(
     restored +
       (ok
-        ? ' Su vista previa sigue lista.'
+        ? lastFailed
+          ? ' La última que pediste no se pudo crear: esta es la anterior.'
+          : ' Su vista previa sigue lista.'
         : gone
           ? ' Su vista previa ya no está disponible: puedes crear otra con las mismas fotos.'
-          : '')
+          : ' No pudimos abrir su vista previa: recarga la página para retomarla.')
   );
+  // Si ya siguió avanzando, el aviso de arriba está cerrado: va junto al botón.
+  if (!ok && draftContinued) showState(draftText.textContent);
   if (!ok) saveDraftSoon();
 }
 // Al cargar, el navegador acomoda el scroll después de nuestro foco: se espera un cuadro y se centra el elemento.
@@ -572,7 +666,12 @@ if (payment.paid) {
     if (!payment.notice) return;
     // Volvió sin pagar y el servidor ya no tiene su vista previa: sin ella no puede reservar, así que parte por crear otra.
     if (payment.retry && !state.hasGeneratedModel) {
-      showState(payment.notice[0] + ' Primero crea otra vista previa: la anterior ya no está disponible.');
+      showState(
+        payment.notice[0] +
+          (pendingTaskId
+            ? ' No pudimos abrir su vista previa: recarga la página para retomarla.'
+            : ' Primero crea otra vista previa: la anterior ya no está disponible.')
+      );
       Promise.all([orderReady, loadSite()]).then(() => window.requestAnimationFrame(focusState));
       return;
     }

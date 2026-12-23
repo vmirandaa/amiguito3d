@@ -10,6 +10,7 @@ export function loadSite() {
     .catch(() => ({}))
     .then((data) => ({
       phone: /^\d{10,15}$/.test(data?.phone) ? data.phone : '',
+      turnstile: typeof data?.turnstile === 'string' ? data.turnstile : '',
       payments: { webpay: data?.payments?.webpay === true, transfer: data?.payments?.transfer === true }
     }));
   return site;

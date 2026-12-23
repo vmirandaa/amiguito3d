@@ -882,6 +882,15 @@ legend {
   background-repeat: no-repeat;
 }
 
+.human-check:empty, .human-check-note:empty {
+  display: none;
+}
+
+.human-check-note {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
 .hp-field {
   position: absolute;
   left: -10000px;
@@ -2373,7 +2382,6 @@ legend {
   padding: var(--space-2xs) var(--space-sm);
   border: var(--rule-hair) solid var(--color-rule);
   border-radius: var(--radius-pill);
-  white-space: nowrap;
 }
 .model-state.ready {
   color: var(--color-success);
@@ -2979,6 +2987,12 @@ legend {
   border-top: 0;
 }
 
+.studio-form.wizard.generating[data-wizard-current="1"] .generation-progress:not([hidden]) {
+  display: flex !important;
+  order: -1;
+  grid-column: 1/-1;
+}
+
 @media (min-width: 60.0625rem) {
   .studio-form.wizard[data-wizard-current="1"] {
     display: grid;
@@ -2988,7 +3002,7 @@ legend {
     align-items: start;
     max-width: none;
   }
-  .studio-form.wizard[data-wizard-current="1"] [data-wizard-step="1"], .studio-form.wizard[data-wizard-current="1"] .generation-state {
+  .studio-form.wizard[data-wizard-current="1"] [data-wizard-step="1"], .studio-form.wizard[data-wizard-current="1"] .generation-state, .studio-form.wizard[data-wizard-current="1"] .human-check, .studio-form.wizard[data-wizard-current="1"] .human-check-note {
     grid-column: 1;
   }
   .studio-form.wizard[data-wizard-current="1"] .studio-fields {
@@ -3616,6 +3630,7 @@ legend {
   padding: var(--space-sm) var(--space-md);
   font-size: var(--text-md);
   font-weight: 600;
+  overflow-wrap: anywhere;
   color: var(--color-ink);
   background: var(--color-surface);
   border: var(--rule-hair) solid var(--color-edge);
@@ -3928,20 +3943,6 @@ legend {
   border-top: var(--rule-hair) solid var(--color-rule);
   font-size: var(--text-sm);
   color: var(--color-ink-2);
-}
-.tile-more .tile-payment.is-pending {
-  color: var(--color-ink);
-  font-weight: 600;
-}
-.tile-more .tile-payment.is-pending::before {
-  content: "";
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 0.4em;
-  border-radius: 50%;
-  background: var(--color-st-nueva);
-  vertical-align: 0.1em;
 }
 .tile-more .tile-receipt.is-pending {
   color: var(--color-overdue-ink);
@@ -4307,9 +4308,19 @@ legend {
   font-weight: 600;
 }
 
-.order-card dd .order-payment.is-pending {
-  color: var(--color-st-nueva);
+.order-tile .tile-payment.is-pending, .order-card dd .order-payment.is-pending {
+  color: var(--color-ink);
   font-weight: 600;
+}
+.order-tile .tile-payment.is-pending::before, .order-card dd .order-payment.is-pending::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 0.4em;
+  border-radius: 50%;
+  background: var(--color-st-nueva);
+  vertical-align: 0.1em;
 }
 
 :is(.order-card, .order-tile)[data-status=fabricacion] {

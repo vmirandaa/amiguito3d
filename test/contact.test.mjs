@@ -10,12 +10,14 @@ import { Readable } from 'node:stream';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiguito-contacto-'));
 process.env.ORDERS_DIR = path.join(dir, 'pedidos');
 process.env.PORT = '0';
+process.env.TURNSTILE_SITE_KEY = ' '; // con las claves en .env, no se llama a Cloudflare
 process.env.SMTP_HOST = ' ';
 const { handleContact, readContacts, markContact, purgeOldContacts } = await import('../lib/contact.mjs');
 const { issuePass } = await import('../lib/pass.mjs');
 const { alertShop, providerWorked } = await import('../lib/previews.mjs');
 const { ProviderError } = await import('../providers/shared.mjs');
 const { canWrite } = await import('../lib/health.mjs');
+const { tripo } = await import('../providers/tripo.mjs');
 const { mailConfig, buildContactEmail, buildProviderAlertEmail } = await import('../mailer.mjs');
 after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
@@ -119,6 +121,10 @@ test('los mensajes de más de un año se borran sin correr el número de los dem
     ]
   );
   assert.equal(await purgeOldContacts(), 0, 'una segunda pasada no toca nada');
+  // Una escritura cortada, sin salto final: el mensaje siguiente no se pega a ella.
+  fs.appendFileSync(file, '{"at":"2026');
+  assert.equal((await send({ ...valid, name: 'Dora' }, { ip: '198.51.100.78' })).status, 201);
+  assert.equal((await readContacts())[0].name, 'Dora');
 });
 
 test('el correo de contacto va al taller, responde al cliente y escapa el HTML', () => {
@@ -187,4 +193,15 @@ test('la ruta de salud detecta una carpeta donde no se puede escribir', async ()
   fs.writeFileSync(file, 'x');
   assert.equal(await canWrite(path.join(file, 'pedidos')), false);
   assert.deepEqual(fs.readdirSync(path.join(dir, 'escribible')), [], 'no deja el archivo de prueba');
+});
+
+test('un 500 de Tripo con código en el cuerpo también cuenta como caído', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => new Response('{"code":1000,"message":"falla"}', { status: 500 }));
+  const error = await tripo.startModel('i').catch((reason) => reason);
+  const at = Date.now() + 300 * 60 * 60 * 1000; // lejos de los avisos de las otras pruebas
+  const send = async () => ({ configured: true, sent: true });
+  providerWorked();
+  assert.equal(alertShop(error, at, send), false);
+  assert.equal(alertShop(error, at + 61 * 60 * 1000, send), true);
+  providerWorked();
 });

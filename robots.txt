@@ -1,4 +1,4 @@
-# El panel y la API no son para buscadores. Al tener dominio, agregar aquí: Sitemap: https://<dominio>/sitemap.xml
+# El panel y la API no son para buscadores.
 User-agent: *
 Disallow: /admin.html
 Disallow: /api/

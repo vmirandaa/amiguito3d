@@ -131,6 +131,7 @@ export function siteEnv(fake, extra = {}) {
     TRIPO_API_BASE: fake.apiBase,
     SMTP_PASS: ' ',
     WEBPAY_COMMERCE_CODE: ' ',
+    TURNSTILE_SITE_KEY: ' ',
     ...extra
   };
 }

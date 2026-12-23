@@ -12,7 +12,7 @@ The home page (`index.html`) follows the Cinematográfica direction: a pinned he
 
 ## How to get to it (user POV)
 
-- Open `http://127.0.0.1:4180/`. Anchors `#como-funciona`, `#galeria`, `#precios`, `#contacto` from the numbered nav (`#la-foto` still exists).
+- Open `http://127.0.0.1:4180/`. Anchors `#como-funciona`, `#galeria`, `#precios`, `#contacto` from the numbered nav (there is no `#la-foto` any more).
 
 ## Driving it with the built-in browser
 
@@ -29,4 +29,4 @@ Preconditions:
 ## Gotchas
 
 - Prices come from `data/catalog.json`; if they changed, assert against that file, not this list.
-- The hero model loads `model-viewer` from a CDN; offline, the hero stays on the illustration. That is a network limit, not a bug.
+- The hero model loads `model-viewer` from the site's own copy (`assets/vendor/`, see `js/viewer.js`).

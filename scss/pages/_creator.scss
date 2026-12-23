@@ -313,7 +313,6 @@
   padding: var(--space-2xs) var(--space-sm);
   border: var(--rule-hair) solid var(--color-rule);
   border-radius: var(--radius-pill);
-  white-space: nowrap;
   &.ready { color: var(--color-success); border-color: currentColor; }
 }
 .model-stage {
@@ -599,6 +598,12 @@
   // La línea de las pestañas ya separa: la espera no lleva otra encima.
   .generation-progress { border-top: 0; }
 }
+// Al recargar mientras se crea, el formulario vuelve a su primera parte: la espera va arriba, a la vista.
+.studio-form.wizard.generating[data-wizard-current="1"] .generation-progress:not([hidden]) {
+  display: flex !important;
+  order: -1;
+  grid-column: 1 / -1;
+}
 // En pantallas anchas, la primera parte va en dos columnas: la subida a la izquierda y su nombre y comentarios
 // a la derecha. Los bloques de la parte 1 van a la columna 1, salvo los datos (con el botón "Siguiente"); el título ocupa las dos.
 @media (min-width: $tablet-max + 0.0625rem) {
@@ -609,7 +614,7 @@
     row-gap: var(--space-lg);
     align-items: start;
     max-width: none;
-    [data-wizard-step="1"], .generation-state { grid-column: 1; }
+    [data-wizard-step="1"], .generation-state, .human-check, .human-check-note { grid-column: 1; }
     // Filas: 1 el título, 2 "Foto suelta / Por ángulos", 3 la zona de subida; los datos parten a la altura de la subida.
     .studio-fields { grid-column: 2; grid-row: 3 / span 4; grid-template-columns: minmax(0, 1fr); padding-top: 0; border-top: 0; }
     .wizard-head { grid-column: 1 / -1; }

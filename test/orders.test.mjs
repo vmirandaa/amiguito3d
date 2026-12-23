@@ -23,6 +23,7 @@ process.env.WEBPAY_COMMERCE_CODE = ' ';
 const {
   handleOrder,
   handleTracking,
+  handleWebpayReturn,
   readOrders,
   findOrder,
   saveOrderState,
@@ -34,6 +35,7 @@ const {
   confirmRecentPayments,
   expireTransfers,
   checkOrderModels,
+  startOrderModel,
   retryOrderModel
 } = await import('../lib/orders.mjs');
 const { tasks } = await import('../lib/previews.mjs');
@@ -252,6 +254,12 @@ test('cada cambio de estado queda en el historial; repetir el mismo no cambia na
   assert.equal(listed.statusUpdatedAt, saved.updatedAt);
 });
 
+test('una reserva antigua en "contactada" se lee como nueva también al comparar con lo que ve el panel', async () => {
+  const code = await newOrder('contactada');
+  fs.writeFileSync(statesFile(), JSON.stringify({ ...readStates(), [code]: { status: 'contactada' } }));
+  assert.equal((await saveOrderState(code, 'pagada', { status: 'nueva', shipping: null })).changed, true);
+});
+
 test('una reserva antigua sin historial ni envío se lee igual', async () => {
   const code = await newOrder('antigua');
   const states = readStates();
@@ -336,6 +344,7 @@ test('un año después de enviada o cancelada se borran el modelo y los datos pe
     fs.writeFileSync(path.join(dir, 'pedidos', codes[id] + '-boleta.pdf'), '%PDF-1.4');
     const states = readStates();
     states[codes[id]].updatedAt = daysAgo(age);
+    states[codes[id]].model3d = { taskId: 't', doneAt: daysAgo(age) };
     fs.writeFileSync(statesFile(), JSON.stringify(states));
   }
   // Una reserva nueva que llega mientras se reescribe pedidos.jsonl no se pierde.
@@ -343,7 +352,9 @@ test('un año después de enviada o cancelada se borran el modelo y los datos pe
   assert.deepEqual(purged.map((item) => item.code).sort(), [codes.vieja, codes.cancelada].sort());
   assert.ok(await findOrder(arriving));
   const gone = await findOrder(codes.vieja);
-  for (const field of ['name', 'email', 'petName', 'notes']) assert.equal(gone[field], '', field);
+  for (const field of ['name', 'email', 'petName', 'notes', 'baseName']) assert.equal(gone[field], '', field);
+  assert.equal(gone.extrasText, 'alcancía · base con nombre');
+  assert.equal(gone.modelState, '', 'su 3D no está "en camino"');
   assert.equal(gone.hasPreview, false);
   assert.deepEqual(gone.photos, []);
   assert.equal(gone.price > 0 && gone.size !== '', true, 'quedan talla y precio');
@@ -867,6 +878,171 @@ test('pasados 7 días (el servicio ya no tiene la imagen, código 2006), el 3D s
   } finally {
     fs.rmSync(copy, { force: true });
     undo();
+    await fake.close();
+  }
+});
+
+test('con estados.json dañado no se borra ninguna reserva de Webpay (todas parecerían sin pagar)', async () => {
+  const undo = onlyOrderWaitingModel('F-0000C001', 'http://127.0.0.1:9');
+  const old = new Date(Date.now() - 20 * 24 * 60 * 60 * 1000).toISOString();
+  const file = path.join(dir, 'pedidos', 'pedidos.jsonl');
+  const photo = path.join(dir, 'pedidos', 'F-0000C001-foto-1.jpg');
+  fs.writeFileSync(file, JSON.stringify({ code: 'F-0000C001', createdAt: old, price: 1, payment: 'webpay' }) + '\n');
+  fs.writeFileSync(photo, 'foto');
+  try {
+    fs.writeFileSync(statesFile(), '{"F-0000C001":{"paidAt":"' + old + '" "status":"fabricacion"}}');
+    await assert.rejects(purgeUnpaidOrders(), /No se pudo leer/);
+    assert.match(fs.readFileSync(file, 'utf8'), /F-0000C001/);
+    assert.ok(fs.existsSync(photo));
+  } finally {
+    undo();
+    fs.rmSync(photo, { force: true });
+  }
+});
+
+test('si el borrado anual se corta al reescribir las reservas, la pasada siguiente termina y no quedan fotos', async () => {
+  const code = await newOrder('anual-cortado');
+  await saveOrderState(code, 'enviada');
+  const states = readStates();
+  states[code].updatedAt = new Date(Date.now() - 400 * 24 * 60 * 60 * 1000).toISOString();
+  fs.writeFileSync(statesFile(), JSON.stringify(states));
+  const writeFile = fs.promises.writeFile;
+  const spy = mock.method(fs.promises, 'writeFile', async (file, ...rest) => {
+    if (String(file).includes('pedidos.jsonl')) throw Object.assign(new Error('ENOSPC'), { code: 'ENOSPC' });
+    return writeFile(file, ...rest);
+  });
+  try {
+    await assert.rejects(purgeOldOrderData(), /ENOSPC/);
+  } finally {
+    spy.mock.restore();
+  }
+  assert.deepEqual(
+    (await purgeOldOrderData()).map((item) => item.code),
+    [code]
+  );
+  assert.equal((await findOrder(code)).name, '');
+  assert.deepEqual(
+    fs.readdirSync(path.join(dir, 'pedidos')).filter((file) => file.startsWith(code)),
+    []
+  );
+});
+
+test('si el servicio ya no conoce la tarea del 3D (404), la reserva queda fallada y se puede reintentar', async () => {
+  const code = 'F-0000C002';
+  const fake = await startFakeTripo({ delayMs: 60_000 });
+  const undo = onlyOrderWaitingModel(code, fake.apiBase); // espera la tarea "t", que el simulador no tiene
+  try {
+    await checkOrderModels();
+    assert.equal((await findOrder(code)).modelState, 'error');
+  } finally {
+    undo();
+    await fake.close();
+  }
+});
+
+test('con el disco lleno no se pide el 3D: sin poder anotarlo, cada revisión lo pediría y pagaría de nuevo', async () => {
+  const code = 'F-0000E009';
+  const fake = await startFakeTripo({ delayMs: 60_000 });
+  const undo = onlyOrderWaitingModel(code, fake.apiBase);
+  fake.tasks.set('i', { started: 0, type: 'image_to_image' });
+  fs.writeFileSync(statesFile(), JSON.stringify({ [code]: { status: 'pagada' } }));
+  const models = () => [...fake.tasks.values()].filter((task) => task.type === 'image_to_model').length;
+  const writeFile = fs.promises.writeFile;
+  const spy = mock.method(fs.promises, 'writeFile', async (file, ...rest) => {
+    if (!String(file).includes('estados.json')) return writeFile(file, ...rest);
+    throw Object.assign(new Error('ENOSPC: no queda espacio'), { code: 'ENOSPC' });
+  });
+  try {
+    await startOrderModel(code, 'i');
+    await startOrderModel(code, 'i');
+    assert.ok(spy.mock.callCount() > 0);
+    assert.equal(models(), 0);
+    spy.mock.restore();
+    await startOrderModel(code, 'i');
+    assert.equal(models(), 1);
+  } finally {
+    spy.mock.restore();
+    undo();
+    await fake.close();
+  }
+});
+
+test('el 3D no se pide para una reserva de Webpay cancelada o con el pago por revisar, ni dos veces para una pagada', async () => {
+  const fake = await startFakeTripo({ delayMs: 60_000 });
+  const undo = onlyOrderWaitingModel('F-0000C003', fake.apiBase);
+  const at = new Date().toISOString();
+  const states = {
+    'F-0000C003': { status: 'cancelada', paidAt: at },
+    'F-0000C004': { paymentReview: at },
+    'F-0000C005': { status: 'pagada', paidAt: at }
+  };
+  fake.tasks.set('i', { started: 0, type: 'image_to_image' });
+  const models = () => [...fake.tasks.values()].filter((task) => task.type === 'image_to_model').length;
+  fs.writeFileSync(
+    path.join(dir, 'pedidos', 'pedidos.jsonl'),
+    Object.keys(states)
+      .map((code) => JSON.stringify({ code, createdAt: at, payment: 'webpay', imageTaskId: 'i' }) + '\n')
+      .join('')
+  );
+  fs.writeFileSync(statesFile(), JSON.stringify(states));
+  try {
+    await checkOrderModels();
+    assert.equal(models(), 1);
+    assert.equal((await findOrder('F-0000C005')).modelState, 'generando');
+    // Otra revisión que leyó la reserva antes de que se guardara el pedido no lo repite.
+    await startOrderModel('F-0000C005', 'i');
+    assert.equal(models(), 1);
+    assert.ok((await findOrder('F-0000C004')).paymentReview, 'el panel sabe que hay un pago por revisar');
+  } finally {
+    undo();
+    await fake.close();
+  }
+});
+
+test('un pago de Webpay abierto: no se reutiliza vencido, hay un tope por hora y, si venció sin volver al sitio, suelta la figura', async () => {
+  const fake = await startFakeWebpay();
+  Object.assign(process.env, webpayEnv(fake));
+  tasks.set('pago', { ...tasks.get('tarea'), orderCode: undefined });
+  const reserve = (size = 'S') =>
+    new Promise((resolve) => {
+      const request = Readable.from([
+        Buffer.from(JSON.stringify({ ...valid, taskId: 'pago', size, payment: 'webpay' }))
+      ]);
+      request.headers = { host: '127.0.0.1:9' };
+      const response = {
+        writeHead: (status) => (response.status = status),
+        end: (text) => resolve({ status: response.status, ...JSON.parse(text) })
+      };
+      handleOrder(request, response);
+    });
+  try {
+    const first = await reserve();
+    assert.equal((await reserve()).token, first.token, 'recién abierto se reutiliza');
+    // Vuelve de pagar y Transbank todavía no lo resuelve: no se dice que no hubo cobro ni se suelta la figura.
+    const back = await new Promise((resolve) =>
+      handleWebpayReturn(
+        { url: '/api/webpay/return?token_ws=' + first.token, method: 'GET', headers: {}, socket: {} },
+        { writeHead: (status, headers) => resolve(headers.location), end() {} }
+      )
+    );
+    assert.equal(back, '/crear.html?pago=error');
+    assert.equal(tasks.get('pago').pending.token, first.token);
+    tasks.get('pago').pending.at -= 5 * 60_000;
+    const second = await reserve();
+    assert.notEqual(second.token, first.token, 'el formulario ya venció: se abre otro');
+    await confirmRecentPayments();
+    assert.ok(tasks.get('pago').pending, 'todavía puede estar pagando');
+    // Volvió atrás sin anular y Transbank lo sigue dando por iniciado: pasado el plazo del formulario, se suelta.
+    await confirmRecentPayments(Date.now() + 11.5 * 60_000);
+    assert.equal(tasks.get('pago').pending, null);
+    fake.payments.get((await reserve()).token).state = 'anulada';
+    await confirmRecentPayments();
+    assert.equal(tasks.get('pago').pending, null);
+    for (const size of ['M', 'L']) assert.equal((await reserve(size)).status, 201);
+    assert.equal((await reserve('S')).status, 429, 'el sexto de la hora');
+  } finally {
+    process.env.WEBPAY_COMMERCE_CODE = ' ';
+    tasks.delete('pago');
     await fake.close();
   }
 });

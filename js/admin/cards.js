@@ -133,13 +133,21 @@ function watchModel(code, update) {
   watchTimer ||= setInterval(checkModels, 15_000);
 }
 async function checkModels() {
+  // Solo las que ya se vigilaban al preguntar: la respuesta no sabe de una que se marcó pagada mientras venía.
+  const asked = [...watching];
   const data = watching.size
     ? await requestJson('/api/admin/orders', {}, 'No se pudo revisar el 3D.').catch(() => null)
     : null;
-  for (const [code, update] of watching) {
+  for (const [code, update] of asked) {
+    if (watching.get(code) !== update) continue;
     const fresh = data?.orders?.find((item) => item.code === code);
     if (!data) break;
-    const state = fresh?.hasModel ? 'listo' : fresh?.modelState === 'generando' ? 'generando' : 'error';
+    // 'pago': se canceló antes de que se alcanzara a pedir; no hay nada que reintentar.
+    const state = fresh?.hasModel
+      ? 'listo'
+      : ['generando', 'pago'].includes(fresh?.modelState)
+        ? fresh.modelState
+        : 'error';
     if (state === 'generando') continue;
     watching.delete(code);
     if (fresh) update(state);
@@ -177,19 +185,72 @@ export function showCards(visibleCodes, total) {
     : 'Todavía no hay reservas. Aparecerán aquí cuando alguien reserve su figura.';
 }
 
-// --- Lo escrito sin guardar: { código: { notes, shipping: { carrier, number } } } ---
+// --- Lo escrito sin guardar: { código: { notes, notesBase, shipping: { carrier, number }, shippingBase } } ---
+// Cada dato va con su base: lo guardado cuando se empezó a escribir. El servidor la compara al guardar, y si otra cuenta
+// lo cambió entre medio no lo pisa. order.notesBase y order.shippingBase existen solo si la base ya no es lo cargado.
 // Se lee de los campos y se compara con lo guardado. Sirve para "Actualizar" (que vuelve a dibujar las tarjetas)
 // y para el reingreso cuando la sesión vence.
 function shippingChanged(entry) {
   const saved = entry.order.shipping || {};
   return entry.carrier.value !== (saved.carrier || '') || entry.number.value !== (saved.number || '');
 }
+function detailBase(order, kind) {
+  const base = order[kind + 'Base'];
+  return base !== undefined ? base : kind === 'notes' ? order.internalNotes || '' : order.shipping || null;
+}
+// Guarda la nota o el envío y deja la reserva al día. Si otra cuenta (o pestaña) lo cambió entre medio, no lo pisa:
+// lanza un aviso con lo que hay guardado. Lo escrito sigue en su campo, y guardar de nuevo lo reemplaza a sabiendas.
+async function postDetail(order, kind, value) {
+  let conflict = null;
+  const payload = { ...(kind === 'notes' ? { notes: value } : value), base: detailBase(order, kind) };
+  const result = await postOrder(order, kind, payload, 'No se pudo guardar.').catch((error) => {
+    if (error.code !== 'cambio') throw error;
+    conflict = error;
+  });
+  const saved = conflict ? conflict.current : result[kind];
+  order[kind === 'notes' ? 'internalNotes' : 'shipping'] = saved;
+  delete order[kind + 'Base'];
+  order[kind + 'Clash'] = Boolean(conflict);
+  if (!conflict) return result;
+  // Recortado: la barra del aviso es fija y una nota larga tapaba el celular. Entera queda junto al campo (showClash).
+  const full = kind === 'notes' ? saved : shippingText(order);
+  const text = full.length > 80 ? [...full].slice(0, 80).join('').trimEnd() + '…' : full;
+  throw new Error(
+    'Otra cuenta o pestaña cambió ' +
+      (kind === 'notes' ? 'la nota' : 'el envío') +
+      ' de la reserva ' +
+      order.code +
+      '. Ahora dice: ' +
+      (text ? '«' + text + '»' : '(vacío)') +
+      '. Lo tuyo no se guardó: revísalo y vuelve a guardar si quieres reemplazarlo.'
+  );
+}
+// Lo que guardó la otra cuenta, a la vista junto al campo hasta que se guarde: el aviso de arriba dura unos segundos.
+function showClash(line, order, kind, changed) {
+  const saved = kind === 'notes' ? order.internalNotes : shippingText(order);
+  line.hidden = !order[kind + 'Clash'] || !changed;
+  line.textContent = line.hidden
+    ? ''
+    : 'Guardado por otra cuenta o pestaña: ' + (saved ? '«' + saved + '»' : '(vacío)');
+}
+const clashLine = () => el('p', { className: 'receipt-sent is-pending', hidden: true });
+const shippingText = (order) => [order.shipping?.carrier, order.shipping?.number].filter(Boolean).join(' · ');
 export function unsavedDrafts() {
   const drafts = {};
   for (const [code, entry] of cards) {
     const draft = {};
-    if (entry.notes.value !== (entry.order.internalNotes || '')) draft.notes = entry.notes.value;
-    if (shippingChanged(entry)) draft.shipping = { carrier: entry.carrier.value, number: entry.number.value };
+    if (entry.notes.value !== (entry.order.internalNotes || ''))
+      Object.assign(draft, {
+        notes: entry.notes.value,
+        notesBase: detailBase(entry.order, 'notes'),
+        notesClash: entry.order.notesClash
+      });
+    if (shippingChanged(entry))
+      Object.assign(draft, {
+        shipping: { carrier: entry.carrier.value, number: entry.number.value },
+        shippingBase: detailBase(entry.order, 'shipping'),
+        shippingClash: entry.order.shippingClash
+      });
     if (Object.keys(draft).length) drafts[code] = draft;
   }
   return drafts;
@@ -198,10 +259,21 @@ export function restoreDrafts(drafts) {
   for (const [code, draft] of Object.entries(drafts || {})) {
     const entry = cards.get(code);
     if (!entry || !draft) continue;
-    if (typeof draft.notes === 'string') entry.notes.value = draft.notes;
-    if (draft.shipping) {
+    // Igual a lo guardado: la página se recargó antes de la respuesta, pero sí se guardó. No queda nada pendiente (y con la
+    // base de antes, el cambio siguiente se rechazaba como si fuera de otra cuenta).
+    if (typeof draft.notes === 'string' && draft.notes.trim() !== (entry.order.internalNotes || '')) {
+      entry.notes.value = draft.notes;
+      entry.order.notesBase = draft.notesBase;
+      entry.order.notesClash = draft.notesClash;
+      entry.showNotes();
+    }
+    const same = (key) => String(draft.shipping[key] ?? '').trim() === (entry.order.shipping?.[key] || '');
+    if (draft.shipping && !(same('carrier') && same('number'))) {
+      entry.order.shippingBase = draft.shippingBase;
       entry.carrier.value = String(draft.shipping.carrier ?? '');
       entry.number.value = String(draft.shipping.number ?? '');
+      entry.order.shippingClash = draft.shippingClash;
+      entry.showShipping();
     }
   }
 }
@@ -209,7 +281,8 @@ export function restoreDrafts(drafts) {
 // Lo que depende del estado, ajustado en la misma tarjeta (color y editor de envío).
 function showStatus(entry) {
   entry.card.dataset.status = entry.order.status;
-  // Atrasada (lo calcula el servidor al cargar): cualquier cambio de estado reinicia el plazo y quita el aviso.
+  // Atrasada, o con el correo del envío sin salir: lo calcula el servidor al cargar y con cada cambio.
+  entry.overdue.textContent = entry.order.overdue || '';
   entry.overdue.hidden = !entry.order.overdue;
   entry.card.classList.toggle('is-overdue', Boolean(entry.order.overdue));
   entry.select.value = entry.order.status;
@@ -239,14 +312,25 @@ function paymentText(order) {
         ' con el código ' +
         order.code +
         ' en el comentario. Al verla, márcala pagada.',
+      short: 'Transferencia por comprobar.',
       pending: true
     };
   if (order.payment === 'transfer' && order.status === 'cancelada' && order.expiredAt && !order.dataDeletedAt)
-    return { text: 'Se canceló sola: no llegó la transferencia. Si llegó, márcala pagada.', pending: true };
+    return {
+      text: 'Se canceló sola: no llegó la transferencia. Si llegó, márcala pagada.',
+      short: 'Se canceló sola: no llegó la transferencia.',
+      pending: true
+    };
   if (order.payment === 'transfer')
     return {
       text: order.status === 'cancelada' ? 'Era por transferencia.' : 'Pagada por transferencia.',
       pending: false
+    };
+  if (order.payment === 'webpay' && order.paymentReview && !['enviada', 'cancelada'].includes(order.status))
+    return {
+      text: 'Pago por revisar: Webpay cobró un monto distinto o un segundo pago por la misma figura. Búscalo en el portal de Transbank y, si corresponde, devuelve el cobro.',
+      short: 'Pago por revisar.',
+      pending: true
     };
   if (order.payment === 'webpay') return { text: 'Pagada con Webpay.', pending: false };
   return { text: '', pending: false };
@@ -359,11 +443,7 @@ function refreshSummary(entry) {
   summary.overdue.hidden = !order.overdue;
   const payment = paymentText(order);
   // En la cartita, corto: la instrucción completa (qué buscar en la cuenta) está en la vista detallada.
-  summary.payment.textContent = !payment.pending
-    ? payment.text
-    : order.expiredAt
-      ? 'Se canceló sola: no llegó la transferencia.'
-      : 'Transferencia por comprobar.';
+  summary.payment.textContent = payment.short || payment.text;
   summary.payment.hidden = !payment.text;
   summary.payment.classList.toggle('is-pending', payment.pending);
   const receipt = order.receipt;
@@ -393,7 +473,7 @@ function buildCard(order, states, onStatusChange) {
     },
     order.email
   );
-  const overdue = el('small', { className: 'order-overdue' }, order.overdue || '');
+  const overdue = el('small', { className: 'order-overdue' });
   const payment = el('small', { className: 'order-payment' });
   card.append(
     field('Reserva', el('strong', order.code), el('small', when), overdue),
@@ -432,7 +512,7 @@ function buildCard(order, states, onStatusChange) {
       ? '3D en camino'
       : order.modelState === 'error'
         ? 'Reintentar 3D'
-        : order.modelState === 'pago'
+        : order.modelState === 'pago' && canMoveTo(order.status, 'pagada', order.expiredAt)
           ? '3D al marcarla pagada'
           : 'Sin copia del modelo';
   const view = el(
@@ -461,10 +541,10 @@ function buildCard(order, states, onStatusChange) {
   function showModelState(state) {
     order.modelState = state;
     if (state === 'listo') order.hasModel = true;
-    const text = state === 'listo' ? 'Ver en 3D' : state === 'error' ? 'Reintentar 3D' : '3D en camino';
+    const text = { listo: 'Ver en 3D', error: 'Reintentar 3D', pago: 'Sin copia del modelo' }[state] || '3D en camino';
     view.textContent = text;
     view.setAttribute('aria-label', text + ', reserva ' + order.code);
-    view.disabled = state === 'generando';
+    view.disabled = state === 'generando' || state === 'pago';
     download.hidden = state !== 'listo';
     if (state === 'generando') watchModel(order.code, showModelState);
     refreshSummary(entry);
@@ -534,7 +614,14 @@ function buildCard(order, states, onStatusChange) {
       'Sin fotos: se borraron el ' + shortDate(order.photosDeletedAt) + ' por antigüedad.'
     );
 
-  const entry = { order, card, select, overdue, payment, ...shippingEditor(order), ...notesEditor(order) };
+  const entry = { order, card, select, overdue, payment, ...notesEditor(order) };
+  Object.assign(
+    entry,
+    shippingEditor(order, () => {
+      showStatus(entry);
+      onStatusChange();
+    })
+  );
   entry.summary = buildSummary(order, (event) => openDetail(entry, event));
   // Con los datos ya borrados (borrado anual) no hay correo a quién enviarla.
   if (order.payment === 'transfer' && !order.dataDeletedAt)
@@ -572,49 +659,71 @@ function buildCard(order, states, onStatusChange) {
     pending = false;
     if (select.value === order.status) return;
     const label = (STATE_LABELS[select.value] || select.value).toLowerCase();
-    if (
-      STATUS_MAIL.includes(select.value) &&
-      !window.confirm(
-        'Se avisará por correo al cliente que su reserva quedó ' + label + '. No se puede deshacer. ¿Seguir?'
-      )
-    ) {
+    // El correo de "enviada" espera al número de seguimiento (ver /status en lib/admin.mjs).
+    const notice =
+      select.value === 'enviada' && !entry.number.value.trim()
+        ? 'Sin número de seguimiento todavía no se avisa al cliente: el correo sale cuando guardes el número.'
+        : 'Se avisará por correo al cliente que su reserva quedó ' + label + '.';
+    if (STATUS_MAIL.includes(select.value) && !window.confirm(notice + ' No se puede deshacer. ¿Seguir?')) {
       select.value = order.status;
       return;
     }
     select.disabled = true;
     try {
       // El correo de "va en camino" lleva el envío guardado: si quedó escrito sin guardar, se guarda primero.
-      if (select.value === 'enviada' && shippingChanged(entry)) {
-        order.shipping = (
-          await postOrder(
-            order,
-            'shipping',
-            { carrier: entry.carrier.value, number: entry.number.value },
-            'No se pudo guardar el envío.'
-          )
-        ).shipping;
-        entry.showShippingHint();
-      }
-      const result = await postOrder(order, 'status', { status: select.value }, 'No se pudo guardar el estado.');
+      if (select.value === 'enviada' && shippingChanged(entry)) await entry.saveShipping();
+      // Con lo que hay a la vista: si otra cuenta ya la cambió, el servidor no guarda y responde lo que hay.
+      const payload = { status: select.value, base: { status: order.status, shipping: order.shipping } };
+      const result = await postOrder(order, 'status', payload, 'No se pudo guardar el estado.');
       order.status = result.status;
-      order.overdue = '';
+      order.overdue = result.overdue || '';
       order.expiredAt = null;
-      // Recién pagada (transferencia o sin forma de pago): el servidor ya pidió su 3D; la tarjeta lo dice sin recargar.
-      if (order.modelState === 'pago' && readyForModel({ ...order, status: result.status })) {
-        showModelState('generando');
-      }
+      const done =
+        'Reserva ' + order.code + ' marcada como ' + (STATE_LABELS[result.status] || result.status).toLowerCase() + '.';
+      if (order.overdue) setMessage(boardMessage, done + ' ' + order.overdue + '.', 'error');
+      else setMessage(boardMessage, done);
+    } catch (error) {
       setMessage(
         boardMessage,
-        'Reserva ' + order.code + ' marcada como ' + (STATE_LABELS[result.status] || result.status).toLowerCase() + '.'
+        error.code === 'cambio' && error.current.status ? takeSaved(error.current) : error.message,
+        'error'
       );
-    } catch (error) {
-      setMessage(boardMessage, error.message, 'error');
+    }
+    // Recién pagada (transferencia o sin forma de pago): el servidor ya pidió su 3D; la tarjeta lo dice sin recargar.
+    // Si todavía se puede marcar pagada (el guardado falló), el botón no cambia.
+    if (order.modelState === 'pago') {
+      if (readyForModel(order)) showModelState('generando');
+      else if (!canMoveTo(order.status, 'pagada', order.expiredAt)) showModelState('pago');
     }
     select.disabled = false;
     showStatus(entry);
     onStatusChange();
     // Deshabilitado mientras guardaba, el selector pierde el foco: vuelve a él (si sigue a la vista con el filtro).
     if (document.activeElement === document.body) select.focus();
+  }
+  // Otra cuenta (o pestaña) ya cambió la reserva: la tarjeta queda con lo guardado. Devuelve el aviso.
+  function takeSaved(saved) {
+    const sameStatus = saved.status === order.status;
+    order.overdue = saved.overdue || '';
+    order.status = saved.status;
+    order.expiredAt = saved.expiredAt;
+    // Con un envío escrito sin guardar no se toca: al guardarlo, el servidor compara y avisa.
+    if (!shippingChanged(entry)) {
+      order.shipping = saved.shipping;
+      entry.carrier.value = saved.shipping?.carrier || '';
+      entry.number.value = saved.shipping?.number || '';
+      entry.showShipping();
+    }
+    return (
+      'Otra cuenta o pestaña cambió la reserva ' +
+      order.code +
+      '. Ahora está ' +
+      (STATE_LABELS[order.status] || order.status).toLowerCase() +
+      (sameStatus
+        ? ', ' + (shippingText(order) ? 'con el envío «' + shippingText(order) + '»' : 'sin datos de envío')
+        : '') +
+      '. Tu cambio no se guardó.'
+    );
   }
   return entry.summary.box;
 }
@@ -654,17 +763,18 @@ function applyFolds(entry) {
   }
 }
 phoneScreen.addEventListener('change', () => openEntry && applyFolds(openEntry));
-async function saveDetail(order, kind, payload, button, onSaved) {
+async function saveDetail(button, save, done) {
   button.disabled = true;
   try {
-    onSaved(await postOrder(order, kind, payload, 'No se pudo guardar.'));
+    await save();
+    setMessage(boardMessage, done);
   } catch (error) {
     setMessage(boardMessage, error.message, 'error');
   } finally {
     button.disabled = false;
   }
 }
-function shippingEditor(order) {
+function shippingEditor(order, onChange) {
   const input = (value) => el('input', { type: 'text', maxLength: 60, autocomplete: 'off', value: value || '' });
   const carrier = input(order.shipping?.carrier);
   const number = input(order.shipping?.number);
@@ -673,23 +783,43 @@ function shippingEditor(order) {
     { type: 'button', className: 'button button-light', 'aria-label': 'Guardar el envío de la reserva ' + order.code },
     'Guardar envío'
   );
+  const clash = clashLine();
   const { box: shippingBox, hint } = editor(
     'Envío',
     textField('carrier-' + order.code, 'Empresa de envío', carrier),
     textField('shipping-number-' + order.code, 'Número de seguimiento', number),
-    save
+    save,
+    clash
   );
-  const showHint = () =>
-    setHint(hint, [order.shipping?.carrier, order.shipping?.number].filter(Boolean).join(' · ') || 'Sin datos');
+  const showShipping = () => {
+    setHint(hint, shippingText(order) || 'Sin datos');
+    showClash(clash, order, 'shipping', shippingChanged({ order, carrier, number }));
+  };
+  async function saveShipping() {
+    const before = detailBase(order, 'shipping');
+    try {
+      const written = { carrier: carrier.value, number: number.value };
+      const { status, overdue } = await postDetail(order, 'shipping', written);
+      // Ya enviada (quizás por otra cuenta): el servidor acaba de mandar su correo si faltaba. O aquí se veía enviada y
+      // otra cuenta la canceló.
+      if (status && [status, order.status].includes('enviada')) {
+        order.status = status;
+        order.overdue = overdue;
+        onChange();
+        if (overdue) throw new Error('Envío de la reserva ' + order.code + ' guardado. ' + overdue + '.');
+      }
+    } finally {
+      // Lo que aquí no se tocó queda como está guardado: si otra cuenta anotó el número, no se borra al reintentar.
+      if (carrier.value === (before?.carrier || '')) carrier.value = order.shipping?.carrier || '';
+      if (number.value === (before?.number || '')) number.value = order.shipping?.number || '';
+      showShipping();
+    }
+  }
   save.addEventListener('click', () =>
-    saveDetail(order, 'shipping', { carrier: carrier.value, number: number.value }, save, (result) => {
-      order.shipping = result.shipping;
-      showHint();
-      setMessage(boardMessage, 'Envío de la reserva ' + order.code + ' guardado.');
-    })
+    saveDetail(save, saveShipping, 'Envío de la reserva ' + order.code + ' guardado.')
   );
-  showHint();
-  return { shippingBox, carrier, number, showShippingHint: showHint };
+  showShipping();
+  return { shippingBox, carrier, number, saveShipping, showShipping };
 }
 // Boleta de una reserva por transferencia: el taller elige el archivo y se envía adjunto al cliente.
 function receiptEditor(order, onChange) {
@@ -774,7 +904,8 @@ function receiptEditor(order, onChange) {
           // El nombre va codificado: una cabecera no admite tildes ni eñes.
           headers: {
             'content-type': file.type || 'application/octet-stream',
-            'x-file-name': encodeURIComponent(file.name)
+            'x-file-name': encodeURIComponent(file.name),
+            'x-receipt-base': order.receipt?.sentAt || ''
           },
           body: file
         },
@@ -797,6 +928,8 @@ function receiptEditor(order, onChange) {
           'error'
         );
     } catch (error) {
+      // El archivo queda elegido: al enviarlo de nuevo se pregunta si reemplaza a la otra.
+      if (error.code === 'cambio') order.receipt = error.current;
       setMessage(boardMessage, error.message, 'error');
     } finally {
       send.disabled = false;
@@ -816,19 +949,27 @@ function notesEditor(order) {
     { type: 'button', className: 'button button-light', 'aria-label': 'Guardar la nota de la reserva ' + order.code },
     'Guardar nota'
   );
+  const clash = clashLine();
   const box = textField('notes-' + order.code, 'Nota interna de la reserva ' + order.code, notes);
   // El título "Notas internas" ya lo dice a la vista: la etiqueta queda solo para el lector de pantalla.
   box.querySelector('label').className = 'visually-hidden';
-  const { box: notesBox, hint } = editor('Notas internas (solo las ves tú)', box, save);
-  const showHint = () => setHint(hint, order.internalNotes || 'Sin nota');
-  save.addEventListener('click', () =>
-    saveDetail(order, 'notes', { notes: notes.value }, save, (result) => {
-      order.internalNotes = result.notes;
-      notes.value = result.notes;
-      showHint();
-      setMessage(boardMessage, 'Nota de la reserva ' + order.code + ' guardada.');
-    })
-  );
-  showHint();
-  return { notesBox, notes };
+  const { box: notesBox, hint } = editor('Notas internas (solo las ves tú)', box, save, clash);
+  const showNotes = () => {
+    setHint(hint, order.internalNotes || 'Sin nota');
+    showClash(clash, order, 'notes', notes.value !== (order.internalNotes || ''));
+  };
+  async function saveNotes() {
+    const sent = notes.value; // lo que se siga escribiendo mientras se guarda queda en el campo, sin guardar
+    const untouched = sent === detailBase(order, 'notes');
+    try {
+      await postDetail(order, 'notes', sent);
+      if (notes.value === sent) notes.value = order.internalNotes;
+    } finally {
+      if (untouched && notes.value === sent) notes.value = order.internalNotes || '';
+      showNotes();
+    }
+  }
+  save.addEventListener('click', () => saveDetail(save, saveNotes, 'Nota de la reserva ' + order.code + ' guardada.'));
+  showNotes();
+  return { notesBox, notes, showNotes };
 }

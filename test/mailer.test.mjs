@@ -6,6 +6,7 @@ import {
   buildOrderEmails,
   buildStatusEmail,
   sendStatusEmail,
+  mailsDone,
   buildOverdueEmail,
   buildReceiptEmail,
   sendReceiptEmail,
@@ -218,4 +219,12 @@ test('el aviso de una figura sin 3D va al taller con el código y cómo reintent
     configured: false,
     sent: false
   });
+});
+
+test('mailsDone espera los correos que están saliendo (el servidor no se apaga antes)', async () => {
+  let sent = false;
+  const transport = { sendMail: () => new Promise((resolve) => setTimeout(() => resolve((sent = true)), 50)) };
+  sendStatusEmail(order, 'pagada', { config, transport });
+  await mailsDone();
+  assert.equal(sent, true);
 });

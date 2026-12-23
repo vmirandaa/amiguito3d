@@ -3,7 +3,7 @@
 // y base) con el permiso y el botón.
 // No se mueven elementos (salvo los botones Atrás y Siguiente): cada uno lleva su número de paso y el CSS oculta los de los otros pasos.
 import { el } from '../dom.js';
-import { form, state, showState, stateIsSuccess, missingSteps } from './shared.js';
+import { form, state, onChange, showState, stateIsSuccess, missingSteps } from './shared.js';
 
 const WIZARD_STEPS = [
   {
@@ -97,5 +97,16 @@ wizardBack.addEventListener('click', () => {
   if (state.generationBusy) return;
   wizardStep = Math.max(wizardStep - 1, 1);
   renderWizard(true);
+});
+// "Cambiar opciones": abre la parte del estilo, el formato y la base (al recargar, el formulario parte en las fotos).
+export function showLook() {
+  wizardStep = WIZARD_STEPS.length;
+  renderWizard(false);
+}
+// Lo que faltaba ya está (la foto terminó de prepararse): el aviso se va solo.
+onChange(() => {
+  const blocker = wizardBlocker(wizardStep);
+  // Solo si cambió: reescribir el mismo texto lo haría sonar de nuevo en el lector de pantalla.
+  if (wizardHint.textContent && wizardHint.textContent !== blocker) wizardHint.textContent = blocker;
 });
 renderWizard(false);

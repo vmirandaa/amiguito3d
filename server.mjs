@@ -7,7 +7,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import { HOST, PORT, HOUR, PHOTO_TMP, provider, CONTACT_PHONE, overdueLimits, bankDetails } from './lib/config.mjs';
-import { mailConfig, sendOverdueAlert } from './mailer.mjs';
+import { mailConfig, sendOverdueAlert, mailsDone } from './mailer.mjs';
 import { ProviderError } from './providers/shared.mjs';
 import { sendJson } from './lib/http.mjs';
 import { issuePass } from './lib/pass.mjs';
@@ -32,6 +32,7 @@ import { handleAdminLogin, handleAdminLogout, handleAdmin, adminAccounts } from 
 import { serveStatic } from './lib/static.mjs';
 import { handleContact, purgeOldContacts } from './lib/contact.mjs';
 import { handleHealth } from './lib/health.mjs';
+import { turnstileConfig } from './lib/turnstile.mjs';
 
 // Rutas fijas de la API: "MÉTODO /ruta" → función que la atiende.
 // Rutas de una vista previa: /api/<acción>/<id>.
@@ -50,6 +51,7 @@ const ROUTES = {
   'GET /api/site': (request, response) =>
     sendJson(response, 200, {
       phone: CONTACT_PHONE,
+      turnstile: turnstileConfig()?.siteKey || '',
       payments: { webpay: Boolean(webpayConfig()), transfer: Boolean(bankDetails()) }
     }),
   'POST /api/contact': handleContact,
@@ -109,13 +111,21 @@ server.headersTimeout = 126_000;
 // Sin tope para la solicitud entera: el de Node (5 min) cuenta también la espera de turno de las fotos, y cortaba
 // subidas legítimas en cola. La lectura de fotos tiene su propio tope desde que obtiene turno (lib/previews.mjs).
 server.requestTimeout = 0;
-// systemctl restart manda SIGTERM: se deja terminar lo que está en curso, con un tope de 10 s.
+// systemctl restart manda SIGTERM: se deja terminar lo que está en curso (también los correos), con un tope de 10 s.
 process.on('SIGTERM', () => {
-  server.close(() => process.exit(0));
+  server.close(async () => {
+    await mailsDone();
+    process.exit(0);
+  });
   server.closeIdleConnections();
+  // Las ocupadas se cierran cerca de un segundo después de responder, y no a los 125 s.
+  server.keepAliveTimeout = 1;
   setTimeout(() => process.exit(0), 10_000).unref();
 });
 server.listen(PORT, HOST, () => {
+  // Fotos temporales de un arranque anterior: sus vistas previas vivían en memoria y ya no existen. Va aquí, ya con el
+  // puerto propio: un segundo servidor en el mismo puerto no arranca, y borraba las fotos del que estaba atendiendo.
+  fs.rmSync(PHOTO_TMP, { recursive: true, force: true });
   console.log('AMIGUITO 3D disponible en http://' + HOST + ':' + PORT);
   adminAccounts(); // avisa al arrancar si ADMIN_ACCOUNTS está mal escrita
   console.log(
@@ -132,6 +142,9 @@ server.listen(PORT, HOST, () => {
         ? 'Pago con Webpay DESACTIVADO: ' + webpay.off
         : 'Pago con Webpay activado (' + webpay.apiBase + ').'
   );
+  if (turnstileConfig()) console.log('Turnstile activado.');
+  else if (process.env.TURNSTILE_SITE_KEY?.trim() || process.env.TURNSTILE_SECRET_KEY?.trim())
+    console.log('Turnstile DESACTIVADO: faltan TURNSTILE_SITE_KEY o TURNSTILE_SECRET_KEY.');
   console.log(
     mailConfig()
       ? 'Avisos por correo activados.'
@@ -203,9 +216,6 @@ async function checkOverdue() {
 }
 checkOverdue();
 setInterval(checkOverdue, HOUR).unref();
-// Fotos temporales de un arranque anterior: sus vistas previas vivían en memoria y ya no existen.
-// Va aquí y no al importar lib/previews.mjs: las pruebas lo importan en paralelo y se borraban las fotos entre ellas.
-fs.rmSync(PHOTO_TMP, { recursive: true, force: true });
 setInterval(runRetention, HOUR).unref();
 // El 3D de cada reserva tarda un par de minutos en el servicio: se revisa seguido hasta que queda guardado.
 checkOrderModels();

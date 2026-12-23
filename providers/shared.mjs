@@ -12,7 +12,9 @@ export class ProviderError extends Error {
 }
 
 export async function readJson(response) {
-  const text = await response.text();
+  const text = await response.text().catch((error) => {
+    throw new ProviderError('Respuesta cortada del servicio 3D: ' + error.message);
+  });
   try {
     return JSON.parse(text);
   } catch {

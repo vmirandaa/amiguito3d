@@ -57,7 +57,7 @@ case "$CMD" in
     (
       cd "$REPO"
       PORT="$PORT" HOST=127.0.0.1 ORDERS_DIR="$RUN/pedidos" \
-      TRIPO_API_KEY="$TRIPO_KEY" TRIPO_API_BASE="$TRIPO_BASE" SMTP_PASS=" " WEBPAY_COMMERCE_CODE=" " TRUST_PROXY=" " COOKIE_SECURE=" " \
+      TRIPO_API_KEY="$TRIPO_KEY" TRIPO_API_BASE="$TRIPO_BASE" SMTP_PASS=" " WEBPAY_COMMERCE_CODE=" " TURNSTILE_SITE_KEY=" " TRUST_PROXY=" " COOKIE_SECURE=" " \
       ADMIN_USER=verify-admin ADMIN_PASSWORD="$ADMIN_PASS" \
       nohup node server.mjs > "$RUN/server.log" 2>&1 &
       echo $! > "$RUN/pid"

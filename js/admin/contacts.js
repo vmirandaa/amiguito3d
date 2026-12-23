@@ -117,6 +117,7 @@ function contactCard(contact) {
     { className: 'button button-light', type: 'button' },
     contact.replied ? 'Marcar como nuevo' : 'Marcar como respondido'
   );
+  toggle.dataset.contact = contact.id;
   toggle.addEventListener('click', () => mark(contact, toggle));
   return el(
     'article',
@@ -154,7 +155,15 @@ async function mark(contact, button) {
       'No se pudo marcar el mensaje.'
     ).catch(endSessionOn401);
     contact.replied = replied;
+    const buttons = () => [...contactsBox.querySelectorAll('[data-contact]')];
+    const at = buttons().findIndex((item) => item.dataset.contact === contact.id);
     renderContacts();
+    // La lista se dibuja de nuevo y el botón apretado desaparece: el foco pasa al mismo mensaje o, si el filtro lo
+    // ocultó, al que quedó en su lugar (así la página no salta).
+    if (document.activeElement === document.body) {
+      const left = buttons();
+      (left.find((item) => item.dataset.contact === contact.id) || left[at] || left.at(-1) || filterSelect).focus();
+    }
     setMessage(
       boardMessage,
       'Mensaje de ' + contact.name + (replied ? ' marcado como respondido.' : ' marcado como nuevo.')

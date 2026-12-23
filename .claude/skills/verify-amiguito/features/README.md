@@ -15,7 +15,7 @@ This directory is the maintained source for verifying what visitors, customers a
 - Use the built-in browser tools on `http://127.0.0.1:4180`.
 - Find controls by accessible name with `mcp__Claude_Browser__find`; click and type with `computer` and the returned `ref`.
 - Read results with `javascript_tool` on the ids named in each file; do not use it to act.
-- Start each recipe from the baseline. After a mutation, put the seed back (status `nueva`) or restart the instance.
+- Start each recipe from the baseline. After a mutation, restart the instance (`stop` + `start`): order states only move forward, so the seed cannot go back to `nueva`.
 
 ## Proof and skip reporting
 

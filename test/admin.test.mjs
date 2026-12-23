@@ -10,7 +10,11 @@ import { Readable } from 'node:stream';
 
 // SMTP mínimo: acepta todo y guarda cada mensaje recibido (texto completo) en `mails`.
 const mails = [];
-const smtp = net.createServer((socket) => {
+let smtpDown = false; // rechaza la conexión, como un servidor de correo con el límite de envíos copado
+let smtpBusy = null; // promesa que lo deja callado, sin saludar, hasta que se cumple
+const smtp = net.createServer(async (socket) => {
+  if (smtpBusy) await smtpBusy;
+  if (smtpDown) return socket.end('421 intenta más tarde\r\n');
   let data = null;
   socket.write('220 falso\r\n');
   socket.on('data', (chunk) => {
@@ -56,11 +60,14 @@ after(() => {
 const CODE = 'F-0000AAAA';
 const CODE_2 = 'F-0000CCCC';
 const CODE_3 = 'F-0000DDDD';
+const CODE_4 = 'F-0000FFFF';
+const CODE_5 = 'F-0000ABCD';
+const CODE_6 = 'F-0000BCDE';
 const CODE_T = 'F-0000EEEE'; // la única por transferencia: las demás no admiten boleta
 fs.mkdirSync(process.env.ORDERS_DIR);
 fs.writeFileSync(
   path.join(process.env.ORDERS_DIR, 'pedidos.jsonl'),
-  [CODE, CODE_2, CODE_3, CODE_T]
+  [CODE, CODE_2, CODE_3, CODE_4, CODE_5, CODE_6, CODE_T]
     .map((code) =>
       JSON.stringify({
         code,
@@ -278,6 +285,75 @@ test('"enviada" con el número ya guardado avisa una vez, al cambiar el estado',
   assert.match(mails[0], /ST-777/);
 });
 
+test('si el correo de "enviada" falla, el panel lo dice y guardar el envío lo reintenta una sola vez', async () => {
+  const at = '/api/admin/orders/' + CODE_5;
+  const ship = async (number) => (await admin(at + '/shipping', { body: { carrier: 'Starken', number } })).body.overdue;
+  const listed = async () =>
+    (await admin('/api/admin/orders', { method: 'GET' })).body.orders.find((order) => order.code === CODE_5).overdue;
+  await ship('ST-5');
+  mails.length = 0;
+  smtpDown = true;
+  try {
+    const { status, body } = await admin(at + '/status', { body: { status: 'enviada' } });
+    assert.equal(status, 200, 'el estado queda guardado igual');
+    assert.match(body.overdue, /no salió/);
+    assert.match(await ship('ST-5'), /no salió/, 'sigue sin correo');
+  } finally {
+    smtpDown = false;
+  }
+  assert.match(await ship(''), /no salió/, 'sin número no hay qué enviar');
+  const stale = { status: 'fabricacion', base: { status: 'pagada', shipping: null } };
+  const { status: rejected, body: clash } = await admin(at + '/status', { body: stale });
+  assert.equal(rejected, 409);
+  assert.match(clash.current.overdue, /no salió/, 'una tarjeta desactualizada también se entera');
+  // Reiniciado sin los datos del correo, guardar el envío no da por salido el que había fallado.
+  const host = process.env.SMTP_HOST;
+  process.env.SMTP_HOST = '';
+  assert.match(await ship('ST-5'), /no salió/);
+  process.env.SMTP_HOST = host;
+  assert.match(await listed(), /no salió/);
+  assert.equal(mails.length, 0);
+  assert.equal(await ship('ST-6'), '');
+  assert.equal(await listed(), '');
+  await ship('ST-7');
+  await settle();
+  assert.equal(mails.length, 1);
+  assert.match(mails[0], /ST-6/);
+
+  // El servidor se apagó en pleno intento: el aviso sigue y se puede reintentar.
+  const file = path.join(process.env.ORDERS_DIR, 'estados.json');
+  const states = JSON.parse(fs.readFileSync(file, 'utf8'));
+  states[CODE_5].shippedMailFailed = states[CODE_5].shippedMailAt;
+  fs.writeFileSync(file, JSON.stringify(states));
+  assert.match(await listed(), /no salió/);
+  // Mientras el reintento espera al servidor de correo, dice que está saliendo y nadie más lo manda.
+  let answer;
+  smtpBusy = new Promise((resolve) => (answer = resolve));
+  const retry = ship('ST-7');
+  await settle();
+  assert.match(await listed(), /está saliendo/);
+  assert.match(await ship('ST-7'), /está saliendo/);
+  answer();
+  smtpBusy = null;
+  assert.equal(await retry, '');
+  await settle();
+  assert.equal(mails.length, 2);
+});
+
+test('"enviada" y el primer número a la vez, desde dos cuentas: el correo sale igual, una sola vez', async () => {
+  mails.length = 0;
+  const at = '/api/admin/orders/' + CODE_6;
+  const [marked] = await Promise.all([
+    admin(at + '/status', { body: { status: 'enviada', base: { status: 'nueva', shipping: null } } }),
+    admin(at + '/shipping', { body: { carrier: 'Starken', number: 'ST-8' } })
+  ]);
+  // Si el número quedó primero, el cambio de estado se rechaza y se marca de nuevo, ya con el número a la vista.
+  if (marked.status === 409) await admin(at + '/status', { body: { status: 'enviada' } });
+  await settle();
+  assert.equal(mails.length, 1);
+  assert.match(mails[0], /ST-8/);
+});
+
 test('boleta: solo en transferencias pagadas, solo PDF/JPG/PNG; se guarda, llega adjunta y otra la reemplaza', async () => {
   const receiptPath = '/api/admin/orders/' + CODE_T + '/receipt';
   const pdf = Buffer.from('%PDF-1.4 boleta de prueba');
@@ -312,6 +388,14 @@ test('boleta: solo en transferencias pagadas, solo PDF/JPG/PNG; se guarda, llega
   const second = await admin(receiptPath, { body: pdf, headers: named });
   assert.equal(second.body.receipt.file, CODE_T + '-boleta.pdf');
   assert.equal(second.body.receipt.name, 'Boleta N° 123 Ñuñoa.pdf');
+  // Un panel que todavía ve la primera (o ninguna) no la pisa ni manda otro correo.
+  const sentMails = mails.length;
+  for (const seen of ['', first.body.receipt.sentAt]) {
+    const stale = await admin(receiptPath, { body: png, headers: { 'x-receipt-base': seen } });
+    assert.deepEqual([stale.status, stale.body.code], [409, 'cambio']);
+    assert.equal(stale.body.current.sentAt, second.body.receipt.sentAt);
+  }
+  assert.equal(mails.length, sentMails);
   assert.deepEqual(fs.readFileSync(saved('pdf')), pdf);
   assert.equal(fs.existsSync(saved('png')), false, 'la boleta anterior, de otro tipo, no queda huérfana');
   assert.equal(fs.existsSync(saved('pdf') + '.tmp'), false);
@@ -325,4 +409,37 @@ test('boleta: solo en transferencias pagadas, solo PDF/JPG/PNG; se guarda, llega
   const { body } = await admin('/api/admin/orders', { method: 'GET' });
   assert.equal(body.orders.find((order) => order.code === CODE_T).receipt.file, CODE_T + '-boleta.pdf');
   assert.equal(body.orders.find((order) => order.code === CODE).receipt, null);
+});
+
+test('una nota o un envío que otra cuenta cambió entre medio no se pisa: 409 con lo guardado', async () => {
+  const note = (notes, base) => admin(orderPath('notes'), { body: { notes, base } });
+  await note('primera');
+  const clash = await note('segunda', '');
+  assert.deepEqual([clash.status, clash.body.code, clash.body.current], [409, 'cambio', 'primera']);
+  assert.equal((await note('primera', '')).status, 200, 'lo mismo que ya estaba no choca');
+  assert.equal((await note('segunda', 'primera')).status, 200);
+  const ship = (number, base) => admin(orderPath('shipping'), { body: { carrier: 'Starken', number, base } });
+  const before = (await ship('ST-7')).body.shipping;
+  assert.deepEqual((await ship('', null)).body.current, before);
+  assert.equal((await ship('ST-8', before)).status, 200);
+});
+
+test('con el panel desactualizado no se cancela ni se envía lo que otra cuenta ya cambió: 409 con lo guardado', async () => {
+  const path4 = '/api/admin/orders/' + CODE_4;
+  const change = (status, base) => admin(path4 + '/status', { body: { status, base } });
+  const shipping = { carrier: 'Starken', number: 'ST-4' };
+  assert.equal((await change('pagada', { status: 'nueva', shipping: null })).status, 200);
+  await settle();
+  mails.length = 0;
+  const clash = await change('cancelada', { status: 'nueva', shipping: null });
+  assert.deepEqual([clash.status, clash.body.code, clash.body.current.status], [409, 'cambio', 'pagada']);
+  assert.equal((await change('pagada', { status: 'nueva' })).status, 200, 'el mismo estado no choca');
+  // El correo de "enviada" lleva el envío guardado: tiene que ser el que se ve en el panel.
+  await admin(path4 + '/shipping', { body: shipping });
+  assert.deepEqual((await change('enviada', { status: 'pagada', shipping: null })).body.current.shipping, shipping);
+  await settle();
+  assert.equal(mails.length, 0);
+  assert.equal((await change('enviada', { status: 'pagada', shipping })).body.changed, true);
+  await settle();
+  assert.equal(mails.length, 1);
 });

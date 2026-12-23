@@ -6,6 +6,7 @@ import { loadCatalog } from '../catalog.js';
 import { requestJson, jsonPost } from '../api.js';
 import {
   BASE_NAME_MAX,
+  MAX_PREVIEWS,
   LAST_ORDER_KEY,
   maxQuantity,
   canPaint,
@@ -16,7 +17,7 @@ import {
   ORDER_CODE,
   TRANSFER_DAYS
 } from '../rules.js';
-import { loadSite, payMode } from '../site.js';
+import { loadSite, payMode, readLastOrder } from '../site.js';
 import { state, notifyChange, onChange } from './shared.js';
 import { clearDraft, resumeSaving, flushDraft } from './draft.js';
 import { COMUNAS } from '../comunas.js';
@@ -51,6 +52,8 @@ const phoneQuery = window.matchMedia(PHONE_QUERY);
 let orderBusy = false;
 let orderSent = false;
 let catalogSizes = [];
+let sizesFailed = false;
+const SIZES_ERROR = 'No pudimos cargar los tamaños. Recarga la página para intentarlo de nuevo.';
 let catalogExtras = { formatos: [], estilos: [], bases: [], cantidadMaxima: 10 };
 // El nombre que va en la base es el de la mascota ("¿Cómo se llama?", en la primera parte): se pide una sola vez.
 const petNameInput = document.querySelector('#pet-name');
@@ -83,6 +86,8 @@ function selectedFinish() {
 export function syncOrderButtons() {
   orderSubmit.disabled = state.generationBusy || orderBusy || orderSent || !state.hasGeneratedModel || !selectedSize();
   orderContinue.disabled = state.generationBusy || orderSent || !state.hasGeneratedModel || !selectedSize();
+  // El aviso del nombre depende de los intentos que quedan, que cambian también si la vista previa falla.
+  if (!stepData.hidden) showSummary();
   updateOrderBar();
 }
 
@@ -117,12 +122,28 @@ export function showOrderStep(step, focus = false) {
   }
   updateOrderBar();
 }
+// Corrigió el nombre después de la vista previa: la base lleva el de la imagen, y se dice antes de reservar.
+function engravedWarning() {
+  const engraved = state.lookOptions?.baseName;
+  // Recortado en el mismo orden que al pedir la imagen (aquí a 24 letras, y después el servidor junta los espacios).
+  const current = petDetails().petName?.trim().slice(0, BASE_NAME_MAX).replace(/\s+/g, ' ').trim();
+  if (!engraved || !current || current.toUpperCase() === engraved.toUpperCase()) return '';
+  return (
+    'La base dice «' +
+    engraved +
+    '». Para que diga «' +
+    current +
+    (state.attempts >= MAX_PREVIEWS ? '», escríbenos antes de reservar.' : '», toca «Probar otra» antes de reservar.')
+  );
+}
 // Lo que eligió, una cosa por línea, con el total: así revisa su pedido antes de dejar sus datos.
 function showSummary() {
   const size = catalogSizes.find((item) => item.id === selectedSize());
   const extras = selectedExtras();
+  const warning = engravedWarning();
   const rows = [
     ['Amiguito', lookSummary(state.lookOptions) || 'Realista · Amiguito · Sin base'],
+    ...(warning ? [['Ojo', warning]] : []),
     ['Tamaño', size ? size.medida + ' (' + size.nombre + ')' : ''],
     ['Acabado', selectedFinish() === 'pintada' ? 'Pintado por el taller' : 'En blanco, listo para pintar'],
     ['Cantidad', extras.quantity > 1 ? extras.quantity + ' amiguitos' : '1 amiguito'],
@@ -175,9 +196,10 @@ orderBarButton.addEventListener('click', () => {
 
 export const isReserved = () => orderSubmit.textContent === 'Reserva enviada';
 // Una vista previa nueva quedó lista: se puede reservar.
-export function previewReady(id, options) {
+export function previewReady(id, options, chosen) {
   state.taskId = id;
   state.lookOptions = options;
+  state.chosen = chosen;
   state.hasGeneratedModel = true;
   orderSent = false;
   // Tras una reserva, una figura nueva se puede reservar de nuevo y vuelve a guardarse en el borrador.
@@ -188,7 +210,9 @@ export function previewReady(id, options) {
   orderSubmit.textContent = 'Reservar mi amiguito';
   // La imagen puede traer otras opciones que la anterior: el total y el resumen de los datos se ponen al día.
   updateOrderTotal();
-  if (!stepData.hidden) showSummary();
+  // Sin tallas no se puede reservar: se repite el motivo, que salió con esta pestaña todavía oculta.
+  if (sizesFailed) setOrderStatus(SIZES_ERROR, 'error');
+  else setOrderStatus('Revisa el tamaño y completa tus datos para reservar.');
   resumeSaving();
 }
 
@@ -298,7 +322,7 @@ function buildExtras(extras) {
     { className: 'field-block base-name', hidden: true },
     el('label', { htmlFor: 'base-name' }, '¿Cómo se llama?'),
     baseNameInput,
-    el('small', 'Va grabado en la base, tal como lo escribas.')
+    el('small', 'Va grabado en la base, en mayúsculas.')
   );
   lookBox.append(baseNameBox);
   // Al recargar, el navegador puede dejar marcada la base con nombre sin avisar: la caja se revisa en cada cambio.
@@ -374,6 +398,7 @@ function updateOrderTotal() {
     );
     orderBarTotal.replaceChildren(el('strong', formatPrice(unit * extras.quantity)), el('small', 'más envío'));
   }
+  if (!stepData.hidden) showSummary();
 }
 orderForm
   .querySelectorAll('input[name="finish"]')
@@ -460,12 +485,15 @@ export const orderReady = loadCatalog()
     updateOrderTotal();
   })
   .catch(() => {
-    setOrderStatus('No pudimos cargar los tamaños. Recarga la página para intentarlo de nuevo.', 'error');
+    sizesFailed = true;
+    setOrderStatus(SIZES_ERROR, 'error');
   });
 
 orderForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (!state.hasGeneratedModel || orderBusy || orderSent) return;
+  // Enter en la cantidad: pasa a los datos y el resumen, como "Continuar", sin enviar la reserva.
+  if (stepData.hidden) return showOrderStep('data', true);
   const data = orderData();
   setOrderStatus('');
   if (!data.name) {
@@ -501,12 +529,21 @@ orderForm.addEventListener('submit', async (event) => {
     const result = await requestJson(
       '/api/order',
       // Lo que no corresponde (la dedicatoria sin regalo, el nombre sin una base que lo lleve) lo descarta el servidor.
-      jsonPost({ ...data, taskId: state.taskId, quantity: extras.quantity, gift: 'gift' in data }),
+      jsonPost({
+        ...data,
+        ...petDetails(),
+        taskId: state.taskId,
+        chosen: state.chosen,
+        quantity: extras.quantity,
+        gift: 'gift' in data
+      }),
       'No se pudo registrar la reserva.'
     );
     orderSent = true;
     // Así "Sigue tu pedido aquí" abre la reserva sin escribir el código ni el correo (también al volver de Webpay).
     try {
+      if (result.payUrl) rememberPrevious(result.code);
+      else window.localStorage.removeItem(PREVIOUS_KEY);
       window.localStorage.setItem(LAST_ORDER_KEY, JSON.stringify({ code: result.code, email: data.email }));
     } catch {
       /* sin almacenamiento: en Mi pedido se escriben a mano */
@@ -556,6 +593,7 @@ orderForm.addEventListener('submit', async (event) => {
     reservedHandler(result.code, data.email, { awaitingPayment: !result.paid });
   } catch (error) {
     if (error.code === 'sin-vista') previewLostHandler();
+    else if (error.code === 'otra-vista') previewChangedHandler();
     else setOrderStatus(error.message || 'No se pudo registrar la reserva.', 'error');
   } finally {
     orderBusy = false;
@@ -575,6 +613,16 @@ export function onReserved(handler) {
 let previewLostHandler = () => {};
 export function onPreviewLost(handler) {
   previewLostHandler = handler;
+}
+// Al reservar, la elegida en el servidor era otra que la de la pantalla: creator.js la abre, con su precio.
+let previewChangedHandler = () => {};
+export function onPreviewChanged(handler) {
+  previewChangedHandler = handler;
+}
+// El nombre y los comentarios de la mascota como están ahora: pudo cambiarlos después de la vista previa.
+let petDetails = () => ({});
+export function onPetDetails(handler) {
+  petDetails = handler;
 }
 
 // Reserva lista: el código destacado y el enlace al seguimiento, que abre la reserva sin escribir nada.
@@ -628,7 +676,11 @@ export function readPaymentResult() {
   let paying = '';
   try {
     paying = window.sessionStorage.getItem(PAYING_KEY) || '';
-    if (result === 'ok' || result === 'revisar') window.sessionStorage.removeItem(PAYING_KEY);
+    if (result === 'ok' || result === 'revisar') {
+      window.sessionStorage.removeItem(PAYING_KEY);
+      window.localStorage.removeItem(PREVIOUS_KEY);
+    }
+    if (result === 'fallido') restorePrevious(paying);
   } catch {
     /* sin almacenamiento */
   }
@@ -666,6 +718,22 @@ function goToPay({ payUrl, token }) {
 }
 
 const PAYING_KEY = 'amiguito-pagando';
+// { code, previous }: el pago en curso y la reserva que Mi pedido recordaba antes de él. Si el pago no se completa vuelve a
+// ser esa, y no un código que no existe. Al reintentar un pago abandonado (también en otra pestaña) se conserva la misma.
+const PREVIOUS_KEY = 'amiguito-antes-de-pagar';
+const readPrevious = () => JSON.parse(window.localStorage.getItem(PREVIOUS_KEY));
+function rememberPrevious(code) {
+  const saved = readPrevious();
+  const last = readLastOrder();
+  const previous = last && last.code === saved?.code ? saved.previous : last;
+  window.localStorage.setItem(PREVIOUS_KEY, JSON.stringify({ code, previous }));
+}
+function restorePrevious(paying) {
+  if (!paying || readLastOrder()?.code !== paying) return;
+  const previous = readPrevious()?.previous;
+  if (previous) window.localStorage.setItem(LAST_ORDER_KEY, JSON.stringify(previous));
+  else window.localStorage.removeItem(LAST_ORDER_KEY);
+}
 const PAID_TEXT = ' pagada. Te llegará la confirmación por correo.';
 const REVIEW_TEXT = (code) =>
   'Webpay recibió tu pago, pero tenemos que revisarlo antes de confirmar la reserva ' +

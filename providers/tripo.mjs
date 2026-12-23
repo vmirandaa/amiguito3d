@@ -72,7 +72,8 @@ async function call(path, { method = 'GET', json, form, retries = 4 } = {}) {
         {
           status: response.status >= 400 ? response.status : 502,
           userMessage: userMessageFor(code),
-          code
+          // Un 5xx es el servicio caído, traiga o no un código: sin él, alertShop avisa al taller si dura.
+          code: response.status >= 500 ? undefined : code
         }
       );
     }

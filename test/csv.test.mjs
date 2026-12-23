@@ -24,6 +24,12 @@ test('las celdas que parecen fórmulas se neutralizan con un apóstrofo', () => 
   assert.equal(csvCell(null), '""');
 });
 
+test('los números largos o con cero delante quedan completos en Excel', () => {
+  assert.equal(csvCell('712345678901'), '"=""712345678901"""');
+  assert.equal(csvCell('0012345678'), '"=""0012345678"""');
+  for (const same of ['56912345678', '0', 'ST-0012345678901', 990990]) assert.equal(csvCell(same), '"' + same + '"');
+});
+
 test('la fecha sale como Excel la reconoce, y vacía si viene dañada (nunca "Invalid Date")', () => {
   assert.match(csvDate('2026-11-26T18:00:00.000Z'), /^2026-11-2\d \d\d:\d\d$/);
   for (const bad of ['no es fecha', undefined, null, '']) assert.equal(csvDate(bad), '', String(bad));

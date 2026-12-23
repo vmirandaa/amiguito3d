@@ -56,15 +56,15 @@ test('la política autoriza los scripts en línea por su hash (con saltos de Win
 test('un guardado no se pierde aunque otra lectura tenga el archivo abierto (en Windows el reemplazo falla un momento)', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'amiguito-guardado-'));
   const file = path.join(dir, 'estados.json');
+  let reading = true;
   try {
     await writeFileAtomic(file, '{"a":1}');
     // Dos lecturas a la vez, una y otra vez, mientras se guarda 40 veces: ningún cambio se pierde ni lanza.
     // (Con respiro entre lecturas: sin él, en Windows el archivo no queda libre nunca y la prueba no termina.)
-    let reading = true;
     const reader = async () => {
       while (reading) {
         await fs.promises.readFile(file, 'utf8').catch(() => {});
-        await new Promise((resolve) => setTimeout(resolve, 5));
+        await new Promise((resolve) => setTimeout(resolve, 20));
       }
     };
     const readers = [reader(), reader()];
@@ -74,6 +74,7 @@ test('un guardado no se pierde aunque otra lectura tenga el archivo abierto (en 
     assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { a: 1, count: 40 });
     assert.equal(fs.existsSync(file + '.tmp'), false);
   } finally {
+    reading = false; // si un guardado falla, las lecturas paran: si no, la prueba quedaba colgada
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });

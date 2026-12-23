@@ -23,7 +23,7 @@ const WAIT_TIPS = [
   'Reservar no te cobra nada todavía: te escribimos para confirmar el pago y el envío.',
   'Con el código de tu reserva y tu correo puedes ver en qué etapa va en «Mi pedido».',
   'Si la imagen no te convence, puedes pedir otra (hasta 3 por amiguito) o cambiar el estilo y el formato.',
-  'Cuando reservas, armamos su amiguito en 3D a partir de la imagen que elegiste. Lo verás en Mi pedido.',
+  'Cuando se confirma tu pago, armamos su amiguito en 3D a partir de la imagen que elegiste. Lo verás en Mi pedido.',
   'Los detalles muy finos, como bigotes o pelos sueltos, se simplifican para que el amiguito se pueda imprimir.'
 ];
 // El consejo del pago dice lo que el servidor ofrece.
@@ -105,7 +105,9 @@ export async function pollTask(id) {
   const deadline = Date.now() + 20 * 60 * 1000;
   let delay = 3000;
   let failures = 0;
-  while (Date.now() < deadline) {
+  // Tras un fallo se vuelve a preguntar aunque el plazo haya vencido: al volver al celular después de un rato, la primera
+  // consulta suele fallar y el servidor ya la tiene lista. El tope de fallos seguidos lo limita.
+  while (failures || Date.now() < deadline) {
     await wait(delay);
     let result;
     try {
@@ -121,7 +123,8 @@ export async function pollTask(id) {
     }
     if (result.status === 'failed')
       throw Object.assign(new Error(result.error || 'No pudimos crear la vista previa con esta foto.'), {
-        final: true
+        final: true,
+        attempts: result.attempts
       });
     if (result.status === 'done') return result;
     if (Number(result.progress) > 0) waitState.realProgress = Number(result.progress);

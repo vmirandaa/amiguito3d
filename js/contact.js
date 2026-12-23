@@ -2,6 +2,7 @@
 // protección que el creador: un pase firmado que se pide al abrir la página y que sirve una vez.
 import { requestJson, jsonPost, passSender } from './api.js';
 import { CONTACT_EMAIL } from './rules.js';
+import { humanCheck } from './turnstile.js';
 import { showFieldError, clearFieldError, setMessage, PHONE_QUERY } from './dom.js';
 
 const form = document.querySelector('#contact-form');
@@ -11,7 +12,7 @@ const messageInput = document.querySelector('#contact-message');
 const submit = document.querySelector('#contact-submit');
 const statusBox = document.querySelector('#contact-status');
 const FALLBACK = ' También puedes escribirnos a ' + CONTACT_EMAIL + '.';
-const sendWithPass = passSender();
+const sendWithPass = passSender(humanCheck(form, document.querySelector('#contact-check')));
 
 // En celular el formulario parte plegado tras un botón "Escríbenos", para que las preguntas no se alarguen tanto.
 const openButton = document.querySelector('#contact-open');
@@ -45,8 +46,8 @@ form.addEventListener('submit', async (event) => {
   submit.disabled = true;
   setMessage(statusBox, 'Enviando tu mensaje…');
   try {
-    await sendWithPass((pass) =>
-      requestJson('/api/contact', jsonPost(body, { 'x-amiguito-pass': pass }), 'No pudimos enviar tu mensaje.')
+    await sendWithPass((headers) =>
+      requestJson('/api/contact', jsonPost(body, headers), 'No pudimos enviar tu mensaje.')
     );
     form.reset();
     setMessage(statusBox, 'Recibimos tu mensaje. Te responderemos a ' + body.email + '.', 'success');

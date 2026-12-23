@@ -158,3 +158,18 @@ test('importar el script sin argumentos (node -e) no lanza ni hace un respaldo',
   assert.equal(run.status, 0, run.stderr);
   assert.equal(run.stdout, '');
 });
+
+test('al restaurar, una transferencia ya avisada vuelve a tener 24 horas; un estados.json dañado se restaura igual', async () => {
+  const source = path.join(dir, 'pedidos-avisada');
+  const statesOf = (folder) => path.join(folder, 'estados.json');
+  const run = () => restore({ source, ordersDir, backupDir, confirm: async () => 'si' });
+  fs.mkdirSync(source);
+  fs.writeFileSync(statesOf(source), '{"F-00000001":{"notes":"hola","expiryWarnedAt":"2026-11-20T00:00:00.000Z"}}');
+  await run();
+  assert.deepEqual(JSON.parse(fs.readFileSync(statesOf(ordersDir), 'utf8')), { 'F-00000001': { notes: 'hola' } });
+  assert.match(fs.readFileSync(statesOf(source), 'utf8'), /expiryWarnedAt/, 'el respaldo no se toca');
+  fs.writeFileSync(statesOf(source), '{dañado');
+  await run();
+  assert.equal(fs.readFileSync(statesOf(ordersDir), 'utf8'), '{dañado');
+  fs.rmSync(source, { recursive: true });
+});

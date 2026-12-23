@@ -44,6 +44,13 @@ function takeDrafts() {
     return {};
   }
 }
+// También al recargar, y en el celular al pasar a otra aplicación (puede cerrar la pestaña sin avisar). Si vuelve y el panel
+// sigue ahí, la copia sobra. Con el ingreso a la vista no se toca: es lo rescatado de la sesión vencida.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) keepDrafts();
+  else if (!board.hidden) takeDrafts();
+});
+window.addEventListener('pagehide', keepDrafts);
 // Limpia lo cargado en pantalla (reservas, fotos y modelos) cuando la sesión termina.
 function clearBoard() {
   clearCards();
@@ -59,7 +66,10 @@ session.expired = () => {
 
 async function loadOrders() {
   // Los mensajes se cargan aparte: si fallan, las reservas se ven igual.
-  const contacts = loadContacts().catch((error) => setMessage(boardMessage, error.message, 'error'));
+  const contacts = loadContacts().then(
+    () => '',
+    (error) => error.message
+  );
   setMessage(boardMessage, 'Cargando reservas…');
   const result = await requestJson('/api/admin/orders', {}, 'No se pudieron cargar las reservas.').catch(
     endSessionOn401
@@ -69,11 +79,16 @@ async function loadOrders() {
   loadServices();
   // "Actualizar" vuelve a dibujar las tarjetas: lo escrito sin guardar (y lo rescatado del reingreso) pasa a ellas.
   showOrders(result.orders, result.states, result.previews || null, { ...takeDrafts(), ...unsavedDrafts() });
+  // Terminó de cargar con la página oculta: takeDrafts borró la copia que se guardó al ocultarla.
+  if (document.hidden) keepDrafts();
   setMessage(boardMessage, '');
   // Recargando con una vista detallada abierta (#reserva-…), se vuelve a abrir.
   openDetailFromHash();
   // Con reservas y mensajes ya dibujados, main.js devuelve la página a donde estaba antes de recargar.
-  contacts.then(() => document.dispatchEvent(new Event('amiguito:cargado')));
+  contacts.then((problem) => {
+    if (problem) setMessage(boardMessage, problem, 'error');
+    document.dispatchEvent(new Event('amiguito:cargado'));
+  });
 }
 
 async function enter() {

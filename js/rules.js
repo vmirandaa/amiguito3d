@@ -38,9 +38,9 @@ export const TRANSFER_DAYS = 7;
 export const PAID_STATES = ['pagada', 'fabricacion', 'enviada'];
 // Por transferencia, la reserva cuenta como pagada recién cuando el taller la marca así (boleta, aviso de pago).
 export const transferPaid = (order) => order.payment !== 'transfer' || PAID_STATES.includes(order.status);
-// El 3D (que se paga al servicio) se pide con la reserva pagada: con Webpay solo existen las pagadas; por
-// transferencia o sin forma de pago, cuando el taller la marca pagada. Una reserva que nunca se paga no gasta.
-export const readyForModel = (order) => order.payment === 'webpay' || PAID_STATES.includes(order.status);
+// El 3D (que se paga al servicio) se pide con la reserva pagada: con Webpay, al confirmarse el pago; por transferencia
+// o sin forma de pago, cuando el taller la marca pagada. Una sin pagar, cancelada o con el pago por revisar no gasta.
+export const readyForModel = (order) => PAID_STATES.includes(order.status);
 // Un enlace o una dirección web (con o sin http, www o un dominio de los que usa la publicidad), también con puntos
 // de otros alfabetos que el navegador lee como punto. Después del dominio no puede seguir una letra (con tildes o ñ):
 // "Av.Coñaripe" pasa. Sin club, pro ni me: chocan con direcciones reales ("Av.Club Hípico", "Pasaje 3.Me").

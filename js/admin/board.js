@@ -50,13 +50,7 @@ function renderStats(orders) {
   ).length;
   const overdue = orders.filter((order) => order.overdue).length;
   const stats = [
-    overdue
-      ? stat(
-          'Atrasadas',
-          String(overdue),
-          overdue === 1 ? 'reserva fuera de plazo, arriba' : 'reservas fuera de plazo, arriba'
-        )
-      : null,
+    overdue ? stat('Atrasadas', String(overdue), overdue === 1 ? 'reserva por atender' : 'reservas por atender') : null,
     stat(
       'Vendido en ' + month,
       formatPrice(sum(sold)),
@@ -142,7 +136,8 @@ const CSV_COLUMNS = [
   ['Estado', (order) => STATE_LABELS[order.status] || order.status],
   ['Cliente', (order) => order.name],
   ['Correo', (order) => order.email],
-  ['Teléfono', (order) => order.phone],
+  // Sin el "+": la protección contra fórmulas (csv.js) le pondría un apóstrofo delante.
+  ['Teléfono', (order) => String(order.phone || '').replace(/^\+/, '')],
   ['Región', (order) => order.region],
   ['Comuna', (order) => order.commune],
   ['Dirección', (order) => order.address],

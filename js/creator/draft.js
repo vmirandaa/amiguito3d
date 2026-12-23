@@ -86,7 +86,9 @@ async function write(collect) {
   pendingCollect = null;
   if (stopped) return;
   const started = clearedAt;
-  const data = await collect();
+  // Si una foto ya no se puede leer (se borró o se movió el archivo), queda el último borrador bueno.
+  const data = await collect().catch(() => undefined);
+  if (data === undefined) return;
   // Mientras se leían las fotos pudo hacerse la reserva o "Empezar de cero": entonces no se guarda.
   if (stopped || started !== clearedAt) return;
   if (!data && !savedHere) return;

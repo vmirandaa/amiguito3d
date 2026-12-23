@@ -175,6 +175,12 @@ test(
     const csp = (await fetch(base + '/crear.html')).headers.get('content-security-policy');
     assert.match(csp, /form-action 'self' http:(;|$)/);
 
+    // Un token que Webpay no conoce no confirma nada, y tras 20 desde la misma conexión ya no se consultan. Todo lo que
+    // sigue pasa con ese límite lleno: a quien paga de verdad (aquí, con la misma dirección) no le puede afectar.
+    const unknown = () => comeBack(base + '/api/webpay/return?token_ws=NO-EXISTE');
+    for (let i = 0; i < 20; i += 1) assert.equal(await unknown(), '/crear.html?pago=fallido');
+    assert.equal(await unknown(), '/crear.html?pago=error');
+
     // Reservar con Webpay: llegan la dirección de pago y el token, y la reserva todavía no existe para el cliente.
     const reserved = await (await json('/api/order', order(previews[0]))).json();
     assert.match(reserved.code, /^F-[0-9A-F]{8}$/);
@@ -194,6 +200,7 @@ test(
     const changed = await (await json('/api/order', { ...order(previews[0]), size: 'M' })).json();
     assert.notEqual(changed.token, reserved.token);
     assert.equal(webpay.payments.get(changed.token).amount, 22_990);
+    const larger = await (await json('/api/order', { ...order(previews[0]), size: 'L' })).json();
     // Paga el primero, que sigue abierto en la otra pestaña: vale, y el segundo queda sin usar.
 
     // Pagar: el cliente vuelve con token_ws, el sitio confirma el pago y lo manda al creador con "pago=ok".
@@ -244,16 +251,28 @@ test(
       await comeBack(base + '/api/webpay/return?TBK_ORDEN_COMPRA=' + fourth.code + '&TBK_ID_SESION=' + fourth.code),
       '/crear.html?pago=fallido'
     );
-    // Un token que Webpay no conoce no confirma nada.
-    assert.equal(await comeBack(base + '/api/webpay/return?token_ws=NO-EXISTE'), '/crear.html?pago=fallido');
     assert.equal((await track(fourth.code)).status, 404);
 
     // Pagó, pero cerró el navegador antes de volver al sitio: al reservar de nuevo se confirma ese pago, sin otro cobro.
     const fifth = await (await json('/api/order', order(previews[1]))).json();
-    await atWebpay(fifth.token, 'pagar');
+    const lateReturn = await atWebpay(fifth.token, 'pagar');
     const payments = webpay.payments.size;
     assert.deepEqual(await (await json('/api/order', order(previews[1]))).json(), { code: fifth.code, paid: true });
     assert.equal(webpay.payments.size, payments);
     assert.equal((await (await track(fifth.code)).json()).status, 'pagada');
+    // Y si vuelve al sitio después, ya confirmado, también ve su reserva pagada y no el error del límite.
+    assert.equal(await comeBack(lateReturn), '/crear.html?pago=ok&codigo=' + fifth.code);
+    assert.equal(await unknown(), '/crear.html?pago=error', 'el límite seguía lleno');
+
+    // Pagó también otro de los formularios de la primera figura: vale como pagada, pero el taller tiene que revisarla.
+    const states = () => JSON.parse(fs.readFileSync(path.join(ordersDir, 'estados.json'), 'utf8'));
+    assert.equal(await comeBack(await atWebpay(changed.token, 'pagar')), '/crear.html?pago=ok&codigo=' + changed.code);
+    assert.ok(states()[changed.code].paymentReview, 'segundo pago por la misma figura');
+    assert.equal(states()[reserved.code].paymentReview, undefined);
+    // Webpay cobró otro monto: no se confirma, y al cliente no se le dice que quedó pagada.
+    const wrong = await atWebpay(larger.token, 'pagar');
+    webpay.payments.get(larger.token).amount = 1;
+    assert.equal(await comeBack(wrong), '/crear.html?pago=revisar&codigo=' + larger.code);
+    assert.equal(states()[larger.code].paidAt, undefined);
   }
 );

@@ -65,13 +65,13 @@ test('creador en el navegador', { timeout: 120_000, skip: !browser && 'no hay Ed
   await page.setInputFiles('#reference-images', PHOTO);
   // En dos partes, también en computador: las fotos con su nombre, y cómo la quiere.
   await page.click('.wizard-next');
-  await page.check('input[name="style"][value="animado"]', { force: true });
+  await page.check('input[name="style"][value="animado"]');
   // La base con nombre usa el nombre de la mascota: sin él, aparece aquí mismo una caja para escribirlo.
-  await page.check('input[name="base"][value="base-nombre"]', { force: true });
+  await page.check('input[name="base"][value="base-nombre"]');
   await page.waitForFunction(() => document.activeElement?.id === 'base-name');
   await page.fill('#base-name', 'Toby');
   assert.equal(await page.inputValue('#pet-name'), 'Toby', 'es el mismo nombre de la primera parte');
-  await page.check('#consent', { force: true });
+  await page.check('#consent');
   await page.waitForFunction(() => !document.querySelector('#generate-model').disabled);
   await page.click('#generate-model');
   await modelReady();
@@ -106,10 +106,10 @@ test('creador en el navegador', { timeout: 120_000, skip: !browser && 'no hay Ed
     // Al recargar, el formulario vuelve a su primera parte y el permiso se acepta de nuevo.
     if (await page.locator('.wizard-next').isVisible()) {
       await page.click('.wizard-next');
-      await page.check('#consent', { force: true });
+      await page.check('#consent');
     }
     await page.waitForFunction(() => !document.querySelector('#generate-model').disabled);
-    await page.check('input[name="style"][value="' + style + '"]', { force: true });
+    await page.check('input[name="style"][value="' + style + '"]');
     await page.click('#generate-model');
     await modelReady();
     assert.match(await page.textContent('#preview-left'), /2 vistas previas más/);
@@ -120,16 +120,16 @@ test('creador en el navegador', { timeout: 120_000, skip: !browser && 'no hay Ed
   // Mirar otras opciones sin pedir la imagen no cambia el total: se cobra lo de la vista previa.
   const looking = await page.textContent('#order-total');
   await page.click('#preview-change');
-  await page.check('input[name="format"][value="anfora"]', { force: true });
+  await page.check('input[name="format"][value="anfora"]');
   await page.click('#tab-view');
   assert.equal(await page.textContent('#order-total'), looking);
   await page.click('#tab-prepare');
-  await page.check('input[name="format"][value="figura"]', { force: true });
+  await page.check('input[name="format"][value="figura"]');
   await page.click('#tab-view');
 
   // 3. Reserva sin nombre: el campo queda marcado y no se envía nada.
-  await page.check('input[name="size"][value="L"]', { force: true });
-  await page.check('input[name="finish"][value="pintada"]', { force: true });
+  await page.check('input[name="size"][value="L"]');
+  await page.check('input[name="finish"][value="pintada"]');
   // Primera parte del pedido: la figura y su total; al continuar, los datos.
   await page.waitForFunction(() => !document.querySelector('#order-continue').disabled);
   await page.click('#order-continue');

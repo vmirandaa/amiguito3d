@@ -13,6 +13,10 @@ for (const link of document.querySelectorAll('[data-contact-email]')) {
 // WhatsApp en el pie de cada página, antes del correo, solo si el servidor tiene un número configurado.
 // Los textos de pago dicen lo que el servidor ofrece (transferencia, Webpay o las dos).
 loadSite().then(({ payments }) => applyPayTexts(payMode(payments)));
+// En Privacidad, lo de Turnstile se dice solo si está activado.
+loadSite().then(({ turnstile }) => {
+  for (const text of document.querySelectorAll('[data-turnstile]')) text.hidden = !turnstile;
+});
 loadSite().then(({ phone }) => {
   if (!phone) return;
   for (const links of document.querySelectorAll('.footer-links')) {

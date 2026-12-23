@@ -128,6 +128,10 @@ test('buildOrder calcula el precio en el servidor y rechaza lo que no correspond
   assert.equal(buildOrder(catalog, { ...body, phone: '+56 912345678' }, task).error, undefined);
   assert.match(buildOrder(catalog, { ...body, phone: '+56 9 1234 5678 <b>' }, task).error, /teléfono/);
   assert.equal(order.petName, 'Luna');
+  // El nombre y los comentarios corregidos después de la vista previa reemplazan a los de ella.
+  const edited = buildOrder(catalog, { ...body, petName: ' Kira ', petNotes: 'Sin oreja' }, task).order;
+  assert.deepEqual([edited.petName, edited.petNotes], ['Kira', 'Sin oreja']);
+  assert.match(buildOrder(catalog, { ...body, petName: 'www.spam.cl' }, task).error, /mascota/);
   assert.equal(order.giftTo, '', 'sin regalo no guarda destinatario');
   // El mismo largo que el maxlength="300" de #pet-notes en crear.html.
   assert.equal(buildOrder(catalog, { ...body, notes: 'x'.repeat(400) }, task).order.notes.length, 300);
@@ -172,6 +176,11 @@ test('reserva atrasada: nueva sin atender o pagada sin enviar pasado su plazo; 0
     overdueReason({ status: 'nueva', createdAt: at(5) }, { newHours: 2, paidHours: 0 }, now),
     'Sin atender hace más de 2 h'
   );
+  // El correo de "enviada" que no salió se avisa sin plazos fijados, hasta 7 días después del último intento.
+  const unsent = (days) => ({ status: 'enviada', createdAt: at(999), shippedMailFailed: at(days * 24) });
+  assert.match(overdueReason(unsent(6), { newHours: 0, paidHours: 0 }, now), /no salió/);
+  assert.equal(overdueReason(unsent(8), limits, now), '');
+  assert.equal(overdueReason({ ...unsent(1), shippedMailFailed: null }, limits, now), '');
   // Sin plazo fijado, otros estados o fecha inválida: nunca atrasada.
   assert.equal(overdueReason({ status: 'pagada', createdAt: at(999) }, { newHours: 24, paidHours: 0 }, now), '');
   assert.equal(overdueReason({ status: 'fabricacion', createdAt: at(999) }, limits, now), '');

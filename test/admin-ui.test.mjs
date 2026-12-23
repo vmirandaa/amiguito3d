@@ -49,7 +49,7 @@ fs.writeFileSync(
     seedOrder(ANA, 'Ana Pérez', 'ana@example.test', 'Toby'),
     seedOrder(BERTA, 'Berta Soto', 'berta@example.test', 'Luna'),
     // Carlos paga por transferencia: su tarjeta dice qué buscar en la cuenta hasta que se marca pagada.
-    { ...seedOrder(CARLOS, 'Carlos Ruiz', 'carlos@example.test', 'Max'), payment: 'transfer' }
+    { ...seedOrder(CARLOS, 'Carlos Ruiz', 'carlos@example.test', 'Max'), payment: 'transfer', imageTaskId: 'i' }
   ]
     .map((order) => JSON.stringify(order) + '\n')
     .join('')
@@ -57,7 +57,13 @@ fs.writeFileSync(
 // Un mensaje de contacto con la fecha dañada: no debe mostrarse como 1970.
 fs.writeFileSync(
   path.join(ordersDir, 'contacto.jsonl'),
-  JSON.stringify({ at: null, name: 'Dora Díaz', email: 'dora@example.test', message: 'Hola' }) + '\n'
+  [
+    { at: null, name: 'Dora Díaz' },
+    { at: '2026-12-01T12:00:00.000Z', name: 'Eva Ríos' },
+    { at: '2026-12-02T12:00:00.000Z', name: 'Fabio Lara' }
+  ]
+    .map((contact) => JSON.stringify({ ...contact, email: 'contacto@example.test', message: 'Hola' }) + '\n')
+    .join('')
 );
 
 let browser;
@@ -147,6 +153,8 @@ test('panel en el navegador', { timeout: 60_000, skip: !browser && 'no hay Edge 
   assert.match(page.url(), /#reserva-F-0000A001$/);
   await page.goBack();
   await detail.waitFor({ state: 'hidden' });
+  // Ya cerrada del todo: abrir el enlace justo antes de que termine le quitaba el #reserva-… a la dirección.
+  await page.locator('#order-dialog-body > *').waitFor({ state: 'detached' });
   assert.match(page.url(), /admin\.html$/);
   // Y recargando con #reserva-… se abre la misma reserva.
   await page.goto(page.url() + '#reserva-' + ANA);
@@ -204,6 +212,13 @@ test('panel en el navegador', { timeout: 60_000, skip: !browser && 'no hay Edge 
   await status(CARLOS).selectOption('pagada');
   assert.equal(await status(CARLOS).inputValue(), 'nueva');
   assert.equal(saves.length, before);
+  // Si no se pudo guardar, sigue en "Nueva" y su 3D sigue esperando el pago.
+  await page.route('**/status', (route) => route.abort(), { times: 1 });
+  answerConfirm(true);
+  await status(CARLOS).selectOption('pagada');
+  await page.waitForFunction(() => document.querySelector('#board-message').classList.contains('error'));
+  assert.equal(await status(CARLOS).inputValue(), 'nueva');
+  await detail.getByText('3D al marcarla pagada').waitFor();
   answerConfirm(true);
   await status(CARLOS).selectOption('pagada');
   await page.locator('#carrier-' + CARLOS).waitFor();
@@ -222,6 +237,36 @@ test('panel en el navegador', { timeout: 60_000, skip: !browser && 'no hay Edge 
   await detail.getByRole('button', { name: 'Quitar el archivo elegido, boleta-123.pdf' }).click();
   await detail.locator('.receipt-pick').waitFor({ state: 'hidden' });
   assert.equal(await receiptInput.evaluate((input) => input.files.length), 0);
+
+  // Otra cuenta ya envió una boleta: la de aquí no sale, y al insistir se pregunta si la reemplaza.
+  const receiptUrl = '/api/admin/orders/' + CARLOS + '/receipt';
+  await page.evaluate((to) => fetch(to, { method: 'POST', body: '%PDF-1.4 de Beto' }), receiptUrl);
+  await receiptInput.setInputFiles({
+    name: 'mia.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4 mía')
+  });
+  answerConfirm(true);
+  await detail
+    .getByRole('button', { name: /boleta/i })
+    .filter({ hasText: /Enviar/ })
+    .click();
+  await page.waitForFunction(() =>
+    document.querySelector('#board-message').textContent.includes('ya tiene una boleta guardada')
+  );
+  assert.equal(fs.readFileSync(path.join(ordersDir, CARLOS + '-boleta.pdf'), 'utf8'), '%PDF-1.4 de Beto');
+  assert.equal(await receiptInput.evaluate((input) => input.files.length), 1);
+  let replace = '';
+  page.once('dialog', (dialog) => {
+    replace = dialog.message();
+    dialog.dismiss();
+  });
+  await detail
+    .getByRole('button', { name: /boleta/i })
+    .filter({ hasText: /Enviar/ })
+    .click();
+  assert.match(replace, /ya tiene una boleta/);
+  await detail.getByRole('button', { name: 'Quitar el archivo elegido, mia.pdf' }).click();
 
   // Con el envío escrito sin guardar, pasar a "Enviada" lo guarda primero.
   await page.locator('#carrier-' + CARLOS).fill('Starken');
@@ -243,7 +288,7 @@ test('panel en el navegador', { timeout: 60_000, skip: !browser && 'no hay Edge 
   const folds = detail.locator('.order-fold');
   assert.deepEqual(await folds.evaluateAll((list) => list.map((fold) => fold.open)), [false, false, false]);
   assert.match(await folds.first().locator('summary').textContent(), /Starken · 123456789/);
-  assert.match(await folds.last().locator('summary').textContent(), /Sin enviar/);
+  assert.match(await folds.last().locator('summary').textContent(), /Correo pendiente/);
   await detail.locator('summary', { hasText: 'Notas internas' }).click();
   await note(CARLOS).waitFor();
   // El gesto de "atrás" vuelve a la lista.
@@ -273,7 +318,9 @@ test('panel en el navegador', { timeout: 60_000, skip: !browser && 'no hay Edge 
   answerConfirm(true);
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.querySelector('#board-message').textContent.includes('como pagada'));
-  assert.deepEqual(saves.slice(beforeKeys), [ANA + '/status {"status":"pagada"}']);
+  assert.deepEqual(saves.slice(beforeKeys), [
+    ANA + '/status {"status":"pagada","base":{"status":"nueva","shipping":null}}'
+  ]);
 
   // Guardar la nota y recargar: queda guardada.
   await page.getByLabel('Guardar la nota de la reserva ' + ANA).click();
@@ -282,6 +329,77 @@ test('panel en el navegador', { timeout: 60_000, skip: !browser && 'no hay Edge 
   await page.reload();
   await visibleCards().first().waitFor();
   assert.equal(await noteOf(ANA), 'Llamar el lunes');
+  // Lo que se escribe mientras se guarda queda en el campo, y al recargar sigue ahí sin guardar.
+  await openDetail(ANA);
+  await page.route(
+    '**/notes',
+    async (route) => {
+      await note(ANA).pressSequentially(' Y el jueves.');
+      await route.continue();
+    },
+    { times: 1 }
+  );
+  await note(ANA).fill('Llamar el lunes.');
+  await page.getByLabel('Guardar la nota de la reserva ' + ANA).click();
+  await page.waitForFunction(() => document.querySelector('#board-message').textContent.includes('Nota'));
+  assert.equal(await note(ANA).inputValue(), 'Llamar el lunes. Y el jueves.');
+  await page.reload();
+  await detail.waitFor();
+  assert.equal(await note(ANA).inputValue(), 'Llamar el lunes. Y el jueves.');
+  await note(ANA).fill('Llamar el lunes.');
+  await closeDetail();
+  // Descartada a mano, no revive al recargar.
+  await page.reload();
+  await visibleCards().first().waitFor();
+  assert.equal(await noteOf(ANA), 'Llamar el lunes.');
+
+  // Recarga antes de la respuesta de un guardado que sí llegó: el cambio siguiente no se rechaza como de otra cuenta.
+  const savedAnyway = async (kind, act) => {
+    const stored = new Promise((resolve) =>
+      page.route(
+        '**/' + kind,
+        async (route) => {
+          await route.fetch();
+          resolve();
+        },
+        { times: 1 }
+      )
+    );
+    await act();
+    await stored;
+    await page.reload();
+    await detail.waitFor();
+  };
+  await openDetail(ANA);
+  await note(ANA).fill('Llamar el viernes');
+  await savedAnyway('notes', () => page.getByLabel('Guardar la nota de la reserva ' + ANA).click());
+  await note(ANA).fill('Llamar el lunes.');
+  await page.getByLabel('Guardar la nota de la reserva ' + ANA).click();
+  await page.waitForFunction(() => /Nota.*guardada/.test(document.querySelector('#board-message').textContent));
+  await page.locator('#carrier-' + ANA).fill('Chilexpress');
+  await savedAnyway('shipping', () => page.getByLabel('Guardar el envío de la reserva ' + ANA).click());
+  await page.locator('#carrier-' + ANA).fill('');
+  await page.getByLabel('Guardar el envío de la reserva ' + ANA).click();
+  await page.waitForFunction(() => /nvío.*guardado/.test(document.querySelector('#board-message').textContent));
+  // "Actualizar" termina con la página oculta (pasó a otra aplicación): la copia de lo escrito sigue ahí.
+  await note(ANA).fill('Sin guardar');
+  await closeDetail();
+  const hide = (hidden) =>
+    page.evaluate((value) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => value });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+  const copy = () => page.evaluate(() => sessionStorage.getItem('amiguito-panel-sin-guardar'));
+  await hide(true);
+  await page.evaluate(() => document.querySelector('#admin-refresh').click());
+  await page.waitForFunction(() => document.querySelector('#board-message').textContent.includes('Cargando'));
+  await page.waitForFunction(() => !document.querySelector('#board-message').textContent);
+  assert.match(await copy(), /Sin guardar/);
+  await hide(false);
+  assert.equal(await copy(), null, 'de vuelta, la copia sobra');
+  await openDetail(ANA);
+  await note(ANA).fill('Llamar el lunes.');
+  await closeDetail();
 
   // Mensajes de contacto: el de fecha dañada aparece sin fecha (no 1970).
   await page.locator('#admin-messages').click();
@@ -297,10 +415,16 @@ test('panel en el navegador', { timeout: 60_000, skip: !browser && 'no hay Edge 
   assert.match(await dora.locator('.contact-tag').textContent(), /Nuevo/);
   await dora.getByRole('button', { name: 'Marcar como respondido' }).click();
   await dora.getByRole('button', { name: 'Marcar como nuevo' }).waitFor();
+  // La lista se dibujó de nuevo: el foco sigue en el mismo mensaje, no al inicio de la página.
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Marcar como nuevo');
   assert.match(await dora.locator('.contact-tag').textContent(), /Respondido/);
   // "Mostrar: Nuevos" lo oculta; la búsqueda encuentra por el texto del mensaje.
   await page.locator('#contact-filter').selectOption('nuevos');
   assert.equal(await dora.count(), 0);
+  // Al marcar uno con ese filtro, el foco pasa al mensaje que queda, no al filtro (la página saltaba al inicio).
+  await page.locator('#admin-contacts .contact-card').last().getByRole('button').click();
+  await page.waitForFunction(() => document.querySelectorAll('#admin-contacts .contact-card').length === 1);
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Marcar como respondido');
   await page.locator('#contact-filter').selectOption('todos');
   await page.locator('#contact-search').fill('dora');
   assert.equal(await page.locator('#admin-contacts .contact-card').count(), 1);
@@ -314,6 +438,146 @@ test('panel en el navegador', { timeout: 60_000, skip: !browser && 'no hay Edge 
   // El CSV se descarga con el nombre de la marca.
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#admin-csv').click()]);
   assert.match(download.suggestedFilename(), /^reservas-amiguito3d-\d{4}-\d{2}-\d{2}\.csv$/);
+
+  // Otra cuenta cambió la nota y anotó el número de envío mientras aquí se escribía: ni "Actualizar" ni guardar los
+  // pisan. El aviso muestra lo guardado, y guardar otra vez reemplaza la nota a sabiendas.
+  const elsewhere = (kind, body) =>
+    page.evaluate(
+      ([url, data]) =>
+        fetch(url, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(data)
+        }).then((response) => response.status),
+      ['/api/admin/orders/' + ANA + '/' + kind, body]
+    );
+  const saidOnBoard = (part) =>
+    page.waitForFunction((text) => document.querySelector('#board-message').textContent.includes(text), part);
+  await openDetail(ANA);
+  await note(ANA).fill('Llamar el martes');
+  await page.locator('#carrier-' + ANA).fill('Starken');
+  assert.equal(await elsewhere('notes', { notes: 'NO imprimir' }), 200);
+  assert.equal(await elsewhere('shipping', { carrier: '', number: 'ST-1' }), 200);
+  await closeDetail();
+  await Promise.all([
+    page.waitForResponse((response) => response.url().endsWith('/api/admin/orders')),
+    page.locator('#admin-refresh').click()
+  ]);
+  await page.waitForFunction(() => !document.querySelector('#board-message').textContent);
+  await openDetail(ANA);
+  await page.getByLabel('Guardar la nota de la reserva ' + ANA).click();
+  await saidOnBoard('«NO imprimir»');
+  assert.equal(await note(ANA).inputValue(), 'Llamar el martes');
+  // Lo de la otra cuenta queda junto al campo, también al actualizar, hasta que se guarde.
+  const other = detail.getByText('Guardado por otra cuenta o pestaña: «NO imprimir»');
+  await other.waitFor();
+  await closeDetail();
+  await Promise.all([
+    page.waitForResponse((response) => response.url().endsWith('/api/admin/orders')),
+    page.locator('#admin-refresh').click()
+  ]);
+  await page.waitForFunction(() => !document.querySelector('#board-message').textContent);
+  await openDetail(ANA);
+  await other.waitFor();
+  await page.getByLabel('Guardar el envío de la reserva ' + ANA).click();
+  await saidOnBoard('«ST-1»');
+  assert.equal(await page.locator('#shipping-number-' + ANA).inputValue(), 'ST-1', 'el número que no se tocó aquí');
+  const ana = async () => (await savedOrders()).find((order) => order.code === ANA);
+  assert.equal((await ana()).internalNotes, 'NO imprimir');
+  await page.getByLabel('Guardar la nota de la reserva ' + ANA).click();
+  await saidOnBoard('guardada');
+  assert.equal(await other.count(), 0);
+  await page.getByLabel('Guardar el envío de la reserva ' + ANA).click();
+  await saidOnBoard('guardado');
+  assert.equal((await ana()).internalNotes, 'Llamar el martes');
+  assert.deepEqual((await ana()).shipping, { carrier: 'Starken', number: 'ST-1' });
+  // "Enviada" sin número: la pregunta no promete un correo que todavía no sale.
+  await page.locator('#shipping-number-' + ANA).fill('');
+  let asked = '';
+  page.once('dialog', (dialog) => {
+    asked = dialog.message();
+    dialog.dismiss();
+  });
+  await status(ANA).selectOption('enviada');
+  assert.match(asked, /Sin número de seguimiento todavía no se avisa/);
+  // Otra cuenta la pasó a fabricación y cambió el número: aquí no se cancela ni se envía sin haberlo visto. Lo escrito
+  // sin guardar en el envío sigue en su campo.
+  assert.equal(await elsewhere('status', { status: 'fabricacion' }), 200);
+  answerConfirm(true);
+  await status(ANA).selectOption('cancelada');
+  await saidOnBoard('Ahora está en fabricación. Tu cambio no se guardó.');
+  assert.equal(await status(ANA).inputValue(), 'fabricacion');
+  assert.equal(await page.locator('#shipping-number-' + ANA).inputValue(), '');
+  await page.locator('#shipping-number-' + ANA).fill('ST-1');
+  assert.equal(await elsewhere('shipping', { carrier: 'Starken', number: 'ST-2' }), 200);
+  answerConfirm(true);
+  await status(ANA).selectOption('enviada');
+  await saidOnBoard('Ahora está en fabricación, con el envío «Starken · ST-2». Tu cambio no se guardó.');
+  assert.equal(await page.locator('#shipping-number-' + ANA).inputValue(), 'ST-2');
+  assert.equal((await ana()).status, 'fabricacion');
+  // El correo de "enviada" no salió: la tarjeta lo dice, y al guardar el envío se quita solo cuando el correo sale.
+  const failed = 'El correo no salió: guarda el envío otra vez';
+  const reply = (kind, data, status = 200) =>
+    page.route(
+      '**/' + ANA + '/' + kind,
+      (route) =>
+        route.fulfill({ status, contentType: 'application/json', body: JSON.stringify({ code: ANA, ...data }) }),
+      { times: 1 }
+    );
+  const refresh = async () => {
+    await closeDetail();
+    await Promise.all([
+      page.waitForResponse((response) => response.url().endsWith('/api/admin/orders')),
+      page.locator('#admin-refresh').click()
+    ]);
+    await page.waitForFunction(() => !document.querySelector('#board-message').textContent);
+    await openDetail(ANA);
+  };
+  const shipped = { status: 'enviada', shipping: { carrier: 'Starken', number: 'ST-2' } };
+  const saveShipping = page.getByLabel('Guardar el envío de la reserva ' + ANA);
+  // Aquí todavía se ve "En fabricación", pero otra cuenta ya la envió: al guardar el número también se sabe.
+  await reply('shipping', { ...shipped, overdue: failed });
+  await saveShipping.click();
+  await saidOnBoard('guardado. ' + failed);
+  assert.equal(await status(ANA).inputValue(), 'enviada');
+  // Y si después otra cuenta la canceló, guardar el envío lo muestra, sin seguir pidiendo que se reenvíe.
+  await reply('shipping', { ...shipped, status: 'cancelada', overdue: '' });
+  await saveShipping.click();
+  await detail.locator('.order-overdue').waitFor({ state: 'hidden' });
+  assert.equal(await status(ANA).inputValue(), 'cancelada');
+  await refresh();
+  // Un cambio rechazado porque otra cuenta ya la envió también trae el aviso.
+  await reply('status', { code: 'cambio', error: 'x', current: { ...shipped, overdue: failed } }, 409);
+  answerConfirm(true);
+  await status(ANA).selectOption('cancelada');
+  await saidOnBoard('Ahora está enviada. Tu cambio no se guardó.');
+  await detail.locator('.order-overdue').getByText(failed).waitFor();
+  await refresh();
+  await reply('status', { status: 'enviada', changed: true, overdue: failed });
+  answerConfirm(true);
+  await status(ANA).selectOption('enviada');
+  await saidOnBoard('marcada como enviada. ' + failed);
+  await detail.locator('.order-overdue').getByText(failed).waitFor();
+  assert.match(await summary(ANA).textContent(), /El correo no salió/);
+  await reply('shipping', { ...shipped, overdue: failed });
+  await saveShipping.click();
+  await saidOnBoard('guardado. ' + failed);
+  await reply('shipping', { ...shipped, overdue: '' });
+  await saveShipping.click();
+  await page.waitForFunction(() => document.querySelector('#board-message').textContent.endsWith('guardado.'));
+  assert.equal(await detail.locator('.order-overdue').isHidden(), true);
+  assert.doesNotMatch(await summary(ANA).textContent(), /El correo no salió/);
+  await closeDetail();
+  // Si solo fallan los mensajes, las reservas se ven y el aviso queda a la vista.
+  await page.route('**/api/admin/contact', (route) =>
+    route.fulfill({
+      status: 502,
+      contentType: 'application/json',
+      body: '{"error":"No se pudieron leer los mensajes."}'
+    })
+  );
+  await page.locator('#admin-refresh').click();
+  await saidOnBoard('No se pudieron leer los mensajes.');
 
   // Salir vuelve al ingreso.
   await page.locator('#admin-logout').click();

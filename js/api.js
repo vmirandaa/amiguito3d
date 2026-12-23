@@ -25,14 +25,15 @@ async function readJson(response) {
 
 // Como fetch, pero si algo falla lanza un error con mensaje para la persona: sin conexión, CONNECTION_ERROR
 // (en vez de "Failed to fetch", que cada navegador escribe distinto); con un error del servidor, el que él mandó
-// o `fallback`. El error lleva status y code para los casos que deciden según el motivo.
+// o `fallback`. El error lleva status, code y current (lo que hay guardado, si otro lo cambió) para los casos que deciden según el motivo.
 export async function request(url, options, fallback) {
   const response = await fetch(url, options).catch(() => {
     throw new Error(CONNECTION_ERROR);
   });
   if (!response.ok) {
     const result = await readJson(response);
-    throw Object.assign(new Error(result.error || fallback), { status: response.status, code: result.code });
+    const { code, current } = result;
+    throw Object.assign(new Error(result.error || fallback), { status: response.status, code, current });
   }
   return response;
 }
@@ -51,10 +52,10 @@ function fetchPass() {
   );
 }
 // Lo usan generar (creador) y el formulario de contacto. Pide el pase al abrir la página y devuelve
-// send(makeRequest), que llama makeRequest(pase). Si el servidor rechaza el pase (vencido, por ejemplo tras reiniciarse,
+// send(makeRequest), que llama makeRequest(cabeceras) con el pase y lo que agregue `extraHeaders` (js/turnstile.js). Si el servidor rechaza el pase (vencido, por ejemplo tras reiniciarse,
 // o ya usado), pide otro, espera a que valga (no se acepta en sus primeros 4 s) y reintenta una vez. Al terminar pide
 // uno nuevo: cada pase sirve una vez.
-export function passSender() {
+export function passSender(extraHeaders = async () => ({})) {
   let pass = '';
   const refresh = async () => {
     pass = await fetchPass();
@@ -62,12 +63,13 @@ export function passSender() {
   refresh();
   return async (makeRequest) => {
     if (!pass) await refresh();
+    const attempt = async () => makeRequest({ 'x-amiguito-pass': pass, ...(await extraHeaders()) });
     try {
-      return await makeRequest(pass).catch(async (error) => {
+      return await attempt().catch(async (error) => {
         if (error.status !== 403 || error.code !== 'pass') throw error;
         await refresh();
         await new Promise((resolve) => setTimeout(resolve, 4500));
-        return makeRequest(pass);
+        return attempt();
       });
     } finally {
       refresh();

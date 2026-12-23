@@ -49,6 +49,7 @@
   padding: var(--space-sm) var(--space-md);
   font-size: var(--text-md);
   font-weight: 600;
+  overflow-wrap: anywhere; // un enlace largo citado de una nota
   color: var(--color-ink);
   background: var(--color-surface);
   border: var(--rule-hair) solid var(--color-edge);
@@ -226,12 +227,6 @@
   border-top: var(--rule-hair) solid var(--color-rule);
   font-size: var(--text-sm);
   color: var(--color-ink-2);
-  // Transferencia por comprobar: el texto en tinta (el naranja de "nueva" no llega a AA en el modo claro) y un punto naranja.
-  .tile-payment.is-pending {
-    color: var(--color-ink);
-    font-weight: 600;
-    &::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 0.4em; border-radius: 50%; background: var(--color-st-nueva); vertical-align: 0.1em; }
-  }
   .tile-receipt.is-pending { color: var(--color-overdue-ink); font-weight: 600; }
 }
 // Datos a la izquierda y el ícono de "Vista detallada" abajo a la derecha, en la misma fila.
@@ -463,8 +458,13 @@
 // Reserva atrasada (plazos ALERT_* del .env): borde y aviso en el rojo de los errores.
 .order-card.is-overdue { box-shadow: inset 3px 0 0 var(--color-overdue); padding-left: var(--space-sm); }
 .order-card dd .order-overdue { color: var(--color-overdue-ink); font-weight: 600; }
-// Transferencia por comprobar: en el color de las reservas nuevas, para que se vea qué falta revisar en la cuenta.
-.order-card dd .order-payment.is-pending { color: var(--color-st-nueva); font-weight: 600; }
+// Pago por comprobar, en la cartita y en el detalle: el texto en tinta (el naranja de "nueva" no llega a AA en el modo
+// claro) y un punto naranja.
+.order-tile .tile-payment.is-pending, .order-card dd .order-payment.is-pending {
+  color: var(--color-ink);
+  font-weight: 600;
+  &::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 0.4em; border-radius: 50%; background: var(--color-st-nueva); vertical-align: 0.1em; }
+}
 :is(.order-card, .order-tile)[data-status="fabricacion"] { --st: var(--color-st-fabricacion); }
 :is(.order-card, .order-tile)[data-status="pagada"] { --st: var(--color-st-pagada); }
 :is(.order-card, .order-tile)[data-status="enviada"] { --st: var(--color-st-enviada); }
