@@ -107,7 +107,11 @@ const session = login.cookie;
 const admin = (pathname, options = {}) => call(handleAdmin, { cookie: session, ...options }, pathname);
 const orderPath = (kind) => '/api/admin/orders/' + CODE + '/' + kind;
 // Espera a que lleguen los correos pendientes (o a que pase un rato sin que llegue ninguno).
-const settle = () => new Promise((resolve) => setTimeout(resolve, 400));
+// Espera a que lleguen los correos esperados (con el computador ocupado tardan) y un poco más, por si sale alguno de sobra.
+const settle = async (expected = 0) => {
+  for (let i = 0; i < 100 && mails.length < expected; i++) await new Promise((resolve) => setTimeout(resolve, 100));
+  await new Promise((resolve) => setTimeout(resolve, 400));
+};
 
 test('ADMIN_ACCOUNTS suma cuentas a la de ADMIN_USER, y cada una entra solo con su clave', async () => {
   assert.deepEqual(
@@ -219,8 +223,9 @@ test('una nota con un cuerpo que no la trae se rechaza y no borra la guardada', 
 });
 
 test('"enviada" sin número no avisa; el primer número avisa con él; editar la empresa después no avisa otra vez', async () => {
+  mails.length = 0;
   await admin(orderPath('status'), { body: { status: 'pagada' } });
-  await settle();
+  await settle(1);
   mails.length = 0; // el aviso de "pagada" no es lo que se prueba aquí
 
   assert.equal((await admin(orderPath('status'), { body: { status: 'enviada' } })).body.changed, true);
@@ -228,7 +233,7 @@ test('"enviada" sin número no avisa; el primer número avisa con él; editar la
   assert.equal(mails.length, 0, 'sin número de seguimiento no sale el correo de "va en camino"');
 
   await admin(orderPath('shipping'), { body: { carrier: 'Starken', number: 'ST-123' } });
-  await settle();
+  await settle(1);
   assert.equal(mails.length, 1);
   assert.match(mails[0], /ST-123/);
   assert.match(mails[0], /Starken/);
@@ -237,13 +242,13 @@ test('"enviada" sin número no avisa; el primer número avisa con él; editar la
   await admin(orderPath('shipping'), { body: { carrier: 'Chilexpress', number: 'ST-123' } });
   await admin(orderPath('shipping'), { body: { carrier: 'Chilexpress', number: 'ST-999' } });
   await admin(orderPath('status'), { body: { status: 'enviada' } });
-  await settle();
+  await settle(1);
   assert.equal(mails.length, 1, 'ni editar el envío ni repetir el estado vuelven a avisar');
 
   // Borrar el número por error y volver a escribirlo no manda un segundo "va en camino".
   await admin(orderPath('shipping'), { body: { carrier: 'Chilexpress', number: '' } });
   await admin(orderPath('shipping'), { body: { carrier: 'Chilexpress', number: 'ST-999' } });
-  await settle();
+  await settle(1);
   assert.equal(mails.length, 1, 'el aviso de "va en camino" sale una sola vez');
 });
 
@@ -269,18 +274,19 @@ test('dos guardados del primer número casi juntos mandan un solo aviso', async 
     admin(shipPath, { body: { carrier: 'Starken', number: 'ST-1' } }),
     admin(shipPath, { body: { carrier: 'Starken', number: 'ST-1' } })
   ]);
-  await settle();
+  await settle(1);
   assert.equal(mails.length, 1);
 });
 
 test('"enviada" con el número ya guardado avisa una vez, al cambiar el estado', async () => {
   const statusPath = '/api/admin/orders/' + CODE_3 + '/status';
   await admin('/api/admin/orders/' + CODE_3 + '/shipping', { body: { carrier: 'Starken', number: 'ST-777' } });
+  mails.length = 0;
   await admin(statusPath, { body: { status: 'pagada' } });
-  await settle();
+  await settle(1);
   mails.length = 0;
   await admin(statusPath, { body: { status: 'enviada' } });
-  await settle();
+  await settle(1);
   assert.equal(mails.length, 1);
   assert.match(mails[0], /ST-777/);
 });
@@ -316,7 +322,7 @@ test('si el correo de "enviada" falla, el panel lo dice y guardar el envío lo r
   assert.equal(await ship('ST-6'), '');
   assert.equal(await listed(), '');
   await ship('ST-7');
-  await settle();
+  await settle(1);
   assert.equal(mails.length, 1);
   assert.match(mails[0], /ST-6/);
 
@@ -330,13 +336,18 @@ test('si el correo de "enviada" falla, el panel lo dice y guardar el envío lo r
   let answer;
   smtpBusy = new Promise((resolve) => (answer = resolve));
   const retry = ship('ST-7');
-  await settle();
-  assert.match(await listed(), /está saliendo/);
-  assert.match(await ship('ST-7'), /está saliendo/);
-  answer();
-  smtpBusy = null;
+  try {
+    // Con el computador ocupado, el reintento puede tardar en partir.
+    for (let i = 0; i < 100 && !/está saliendo/.test(await listed()); i++) await settle();
+    assert.match(await listed(), /está saliendo/);
+    assert.match(await ship('ST-7'), /está saliendo/);
+  } finally {
+    // Si algo falla, el servidor no queda callado: haría fallar también las pruebas que siguen.
+    answer();
+    smtpBusy = null;
+  }
   assert.equal(await retry, '');
-  await settle();
+  await settle(2);
   assert.equal(mails.length, 2);
 });
 
@@ -349,7 +360,7 @@ test('"enviada" y el primer número a la vez, desde dos cuentas: el correo sale 
   ]);
   // Si el número quedó primero, el cambio de estado se rechaza y se marca de nuevo, ya con el número a la vista.
   if (marked.status === 409) await admin(at + '/status', { body: { status: 'enviada' } });
-  await settle();
+  await settle(1);
   assert.equal(mails.length, 1);
   assert.match(mails[0], /ST-8/);
 });
@@ -369,8 +380,9 @@ test('boleta: solo en transferencias pagadas, solo PDF/JPG/PNG; se guarda, llega
   assert.equal((await admin('/api/admin/orders/F-0000BBBB/receipt', { body: pdf })).status, 404);
   assert.equal((await admin('/api/admin/receipt/' + CODE_T, { method: 'GET' })).status, 404, 'todavía no hay boleta');
 
+  mails.length = 0;
   await admin('/api/admin/orders/' + CODE_T + '/status', { body: { status: 'pagada' } });
-  await settle();
+  await settle(1);
   mails.length = 0;
   for (const body of [Buffer.from('<html>no es una boleta</html>'), Buffer.alloc(0), Buffer.from('%PD')])
     assert.equal((await admin(receiptPath, { body })).status, 400, 'archivo que no es PDF, JPG ni PNG');
@@ -428,8 +440,9 @@ test('con el panel desactualizado no se cancela ni se envía lo que otra cuenta 
   const path4 = '/api/admin/orders/' + CODE_4;
   const change = (status, base) => admin(path4 + '/status', { body: { status, base } });
   const shipping = { carrier: 'Starken', number: 'ST-4' };
+  mails.length = 0;
   assert.equal((await change('pagada', { status: 'nueva', shipping: null })).status, 200);
-  await settle();
+  await settle(1);
   mails.length = 0;
   const clash = await change('cancelada', { status: 'nueva', shipping: null });
   assert.deepEqual([clash.status, clash.body.code, clash.body.current.status], [409, 'cambio', 'pagada']);
@@ -440,6 +453,6 @@ test('con el panel desactualizado no se cancela ni se envía lo que otra cuenta 
   await settle();
   assert.equal(mails.length, 0);
   assert.equal((await change('enviada', { status: 'pagada', shipping })).body.changed, true);
-  await settle();
+  await settle(1);
   assert.equal(mails.length, 1);
 });

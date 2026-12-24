@@ -98,6 +98,7 @@
   --color-overdue: oklch(74% 0.14 18);
   --color-overdue-ink: oklch(56% 0.21 20);
   --color-success: oklch(45% 0.1 150);
+  --color-logo-plate: oklch(99.3% 0.004 70);
   --color-scrim: oklch(18% 0.02 40 / 0.55);
   --color-figure-shadow: oklch(18% 0.02 40 / 0.18);
   --color-dusk-blue: oklch(74% 0.09 50);
@@ -2605,6 +2606,53 @@ legend {
 .order-panel .size-option strong {
   color: var(--color-ink-2);
   white-space: nowrap;
+}
+.order-panel .pay-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+  border-top: 0;
+}
+.order-panel .pay-options .size-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  padding: var(--space-md) var(--space-xs);
+  border: var(--rule-hair) solid var(--color-edge);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  text-align: center;
+}
+.order-panel .pay-options .size-option::before {
+  content: none;
+}
+.order-panel .pay-options .size-option svg {
+  width: 56px;
+  height: 56px;
+  color: var(--color-ink-2);
+}
+.order-panel .pay-options .size-option img {
+  width: 100%;
+  max-width: 152px;
+  height: 48px;
+  margin: var(--space-2xs) 0;
+  padding: 0 var(--space-sm);
+  object-fit: contain;
+  border-radius: var(--radius-field);
+  background: var(--color-logo-plate);
+}
+.order-panel .pay-options .size-option small {
+  text-align: center;
+}
+.order-panel .pay-options .size-option:hover {
+  border-color: var(--color-ink-2);
+}
+.order-panel .pay-options .size-option:has(input:checked) {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+  background: color-mix(in oklab, var(--color-accent) 7%, var(--color-surface));
+}
+.order-panel .pay-options .size-option:has(input:checked) svg {
+  color: var(--color-accent-text);
 }
 .order-panel .finish-note {
   padding-top: var(--space-sm);

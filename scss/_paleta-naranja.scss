@@ -40,6 +40,8 @@
   --color-overdue: oklch(74% 0.14 18);
   --color-overdue-ink: oklch(56% 0.21 20);
   --color-success: oklch(45% 0.1 150);
+  // Placa bajo logos ajenos de colores oscuros (Webpay): clara en los dos modos, por eso no se repite en el oscuro.
+  --color-logo-plate: oklch(99.3% 0.004 70);
   --color-scrim: oklch(18% 0.02 40 / 0.55);
   --color-figure-shadow: oklch(18% 0.02 40 / 0.18);
   --color-dusk-blue: oklch(74% 0.09 50);
